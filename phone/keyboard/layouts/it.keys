@@ -7,7 +7,7 @@ short IT
 q w e r t y u i o p
 a s d f g h j k l
 shift*1.5 z x c v b n m ' delete*1.5
-page:signs:?123*1.5 hide , globe space*3 . enter*1.5
+page:signs:?123*1.25 hide emoji , globe space*2.5 . enter*1.25
 
 [more]
 q 1

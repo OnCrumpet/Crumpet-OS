@@ -6,6 +6,7 @@ check "Crumpet's own phone interface starts" wait_for 90 own_phone
 # polkit is asked for something that needs a password. Nobody has one, so our program says no at
 # once. Without a program to ask, polkit answers something else, and Plasma's would wait.
 asks() { LC_ALL=C timeout $((20 * slower)) pkcheck -u --action-id org.freedesktop.policykit.exec --process "$(pgrep -u crumpet -x crumpet-phone)" 2>&1 | tee /dev/stderr | grep -q "^Not authorized"; }
+check "the keyboard finds its emoji" grep -q "^# group: Flags" /usr/share/unicode/emoji/emoji-test.txt
 check "Bluetooth starts with the phone" systemctl is-enabled bluetooth.service
 check "it is what asks for a PIN" wait_for 30 asks
 check "it starts locked" wait_for 30 locked true

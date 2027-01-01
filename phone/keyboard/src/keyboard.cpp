@@ -36,6 +36,17 @@ Keyboard::Keyboard(const QString &ours, InputMethod *method)
         layouts << read(u"en"_s);
     m_board.setLayouts(layouts, read(u"signs"_s));
     m_board.setLanguage(m_settings.value("language").toString());
+    m_board.setEmoji(emojiList(), m_settings.value("emoji").toStringList());
+}
+
+Emoji Keyboard::emojiList() const
+{
+    for (const QString &name : {m_theirs + u"/emoji-test.txt"_s, u"/usr/share/unicode/emoji/emoji-test.txt"_s})
+        if (QFile file(name); file.open(QIODevice::ReadOnly))
+            if (const Emoji emoji = Emoji::read(QString::fromUtf8(file.readAll())); !emoji.isEmpty())
+                return emoji;
+    qWarning("There is no list of emoji, so there is no key for them");
+    return {};
 }
 
 Layout Keyboard::read(const QString &name) const
@@ -133,6 +144,8 @@ void Keyboard::after()
         case Act::Hide: break;
         }
     }
+    if (m_board.recentEmoji() != m_settings.value("emoji").toStringList())
+        m_settings.setValue("emoji", m_board.recentEmoji());
     if (m_board.busy() != m_tick.isActive())
         m_board.busy() ? m_tick.start() : m_tick.stop();
     if (m_board.keys() != m_shownKeys) {
@@ -153,11 +166,11 @@ void Keyboard::after()
 
 QVariantList Keyboard::keys() const
 {
-    static const QString kinds[] = {u"letter"_s, u"space"_s, u"shift"_s, u"delete"_s, u"enter"_s, u"page"_s, u"globe"_s, u"hide"_s, u"gap"_s};
+    static const QString kinds[] = {u"letter"_s, u"space"_s, u"shift"_s, u"delete"_s, u"enter"_s, u"page"_s, u"globe"_s, u"hide"_s, u"emoji"_s, u"group"_s, u"gap"_s};
     QVariantList all;
     for (const Key &key : m_shownKeys)
         all << QVariantMap{{u"x"_s, key.place.x()}, {u"y"_s, key.place.y()}, {u"wide"_s, key.place.width()}, {u"high"_s, key.place.height()},
-                           {u"kind"_s, kinds[key.kind]}, {u"lower"_s, key.lower}, {u"upper"_s, key.upper}};
+                           {u"kind"_s, kinds[key.kind]}, {u"lower"_s, key.lower}, {u"upper"_s, key.upper}, {u"page"_s, key.page}};
     return all;
 }
 

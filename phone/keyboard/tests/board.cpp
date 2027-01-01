@@ -68,7 +68,7 @@ struct Typist {
     void up(int finger = 0) { board.up(finger, now); take(); }
     void tap(const QString &key, int ms = 45) { down(key); wait(ms); up(); wait(45); }
     void type(const QString &all) { for (const QChar c : all) tap(QString(c)); }
-    static inline const QStringList words = {u""_s, u"space"_s, u"shift"_s, u"delete"_s, u"enter"_s, u"page"_s, u"globe"_s, u"hide"_s, u"gap"_s};
+    static inline const QStringList words = {u""_s, u"space"_s, u"shift"_s, u"delete"_s, u"enter"_s, u"page"_s, u"globe"_s, u"hide"_s, u"emoji"_s, u"group"_s, u"gap"_s};
 };
 
 class Tests : public QObject
@@ -394,6 +394,110 @@ private Q_SLOTS:
         one.type(u","_s);
         one.tap(u"hide"_s);
         QCOMPARE(one.acts.last(), Act{Act::Hide});
+    }
+    // In the form of Unicode's list, which the real one is read from as well, below.
+    static Emoji few()
+    {
+        QString list = u"# group: Smileys & Emotion\n"_s;
+        for (int i = 0; i < 40; ++i)
+            list += QString::number(0x1F600 + i, 16) + u" ; fully-qualified # x E1.0 face\n"_s;
+        list += u"263A ; unqualified # x\n# group: People & Body\n1F44B ; fully-qualified # x E0.6 waving hand\n"_s;
+        for (int tone = 0x1F3FB; tone <= 0x1F3FF; ++tone)
+            list += u"1F44B "_s + QString::number(tone, 16) + u" ; fully-qualified # x\n"_s;
+        list += u"1F9D1 1F3FB 200D 1F91D 200D 1F9D1 1F3FC ; fully-qualified # two people\n"_s;
+        list += u"# group: Component\n1F3FB ; fully-qualified # x\n# group: Flags\n1F1E8 1F1E6 ; fully-qualified # x\n"_s;
+        return Emoji::read(list);
+    }
+    void readsEmoji()
+    {
+        const Emoji emoji = few();
+        QCOMPARE(emoji.groups.size(), 2);
+        QCOMPARE(emoji.groups[0].all.size(), 41);
+        QCOMPARE(emoji.groups[0].all.last(), u"👋"_s);
+        QCOMPARE(emoji.groups[1].all, QStringList{u"🇨🇦"_s});
+        QCOMPARE(emoji.tones.size(), 1);
+        QCOMPARE(emoji.tones[u"👋"_s].size(), 6);
+        QCOMPARE(emoji.tones[u"👋"_s].first(), u"👋"_s);
+        QVERIFY(Emoji::read(u"<html>"_s).isEmpty());
+
+        QFile file(u"/usr/share/unicode/emoji/emoji-test.txt"_s);
+        if (!file.open(QIODevice::ReadOnly))
+            QSKIP("Unicode's list is not here");
+        const Emoji all = Emoji::read(QString::fromUtf8(file.readAll()));
+        QCOMPARE(all.groups.size(), 8);
+        for (const auto &group : all.groups)
+            QVERIFY2(group.all.size() > 50, qPrintable(group.sign));
+        for (const QStringList &tones : all.tones)
+            QCOMPARE(tones.size(), 6);
+    }
+    void swipe(Typist &one, double dx)
+    {
+        const QPointF at = one.where(one.board.keys().first().lower) + QPointF(100, 0);
+        one.board.down(0, at, one.now);
+        for (int i = 1; i <= 10; ++i)
+            one.board.move(0, at + QPointF(dx * i / 10, 0), one.now);
+        one.up();
+    }
+    void emoji()
+    {
+        Typist one;
+        const double height = one.board.height();
+        for (const Key &key : one.board.keys())
+            QVERIFY(key.kind != Key::Emoji); // without a list there is no key
+        one.board.setEmoji(few(), {});
+        one.tap(u"emoji"_s);
+        QCOMPARE(one.board.page(), u"emoji"_s);
+        QCOMPARE(one.board.height(), height);
+        QCOMPARE(one.board.leaf().of, 2);
+        QCOMPARE(one.board.group(), u"1"_s); // none used yet, so the faces
+        one.tap(u"😀"_s);
+        one.tap(u"😃"_s);
+        QCOMPARE(one.text, u"😀😃"_s);
+        QCOMPARE(one.board.page(), u"emoji"_s);
+        QCOMPARE(one.board.recentEmoji(), (QStringList{u"😃"_s, u"😀"_s}));
+
+        swipe(one, -80);
+        QCOMPARE(one.board.leaf().at, 1);
+        QCOMPARE(one.text, u"😀😃"_s); // a swipe types nothing
+        one.down(u"👋"_s);
+        one.wait(400);
+        QCOMPARE(one.board.choices().texts.size(), 6);
+        one.move(u"👋"_s, one.board.choices().chosen == 0 ? 40 : -40);
+        one.up();
+        QCOMPARE(one.text, u"😀😃👋🏻"_s);
+        swipe(one, -80);
+        QCOMPARE(one.board.group(), u"2"_s);
+        swipe(one, -80); // the end
+        QCOMPARE(one.board.group(), u"2"_s);
+        swipe(one, 80);
+        QCOMPARE(one.board.group(), u"1"_s);
+        QCOMPARE(one.board.leaf().at, 1);
+
+        one.tap(u"page"_s);
+        QCOMPARE(one.board.page(), u"letters"_s);
+        one.tap(u"emoji"_s);
+        QCOMPARE(one.board.group(), u"0"_s); // those used last
+        QCOMPARE(one.board.keys().first().lower, u"👋🏻"_s);
+        one.tap(u"😀"_s);
+        QCOMPARE(one.board.keys().first().lower, u"👋🏻"_s); // nothing moves under the finger
+        QCOMPARE(one.board.recentEmoji().first(), u"😀"_s);
+    }
+    void emojiOnlyWhereTheyBelong()
+    {
+        Typist one;
+        one.board.setEmoji(few(), {u"😀"_s});
+        const auto there = [&] { return std::any_of(one.board.keys().begin(), one.board.keys().end(), [](const Key &key) { return key.kind == Key::Emoji; }); };
+        QVERIFY(there());
+        for (const uint purpose : {5u, 6u, 8u, 12u}) { // address, email, password, terminal
+            one.board.begin(Wants::from(0, purpose));
+            QVERIFY2(!there(), qPrintable(QString::number(purpose)));
+        }
+        one.board.begin(Wants::from(0x80, 0)); // sensitive
+        QVERIFY(one.board.wants().secret == !there());
+        one.board.begin({});
+        one.tap(u"emoji"_s);
+        one.board.setWants(Wants::from(0xc0, 0)); // the field turns into a secret one
+        QVERIFY(one.board.page() != u"emoji"_s);
     }
 };
 

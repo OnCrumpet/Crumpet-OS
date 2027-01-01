@@ -24,6 +24,11 @@ class Keyboard : public QObject
     Q_PROPERTY(bool sliding READ sliding NOTIFY changed)
     /// What Enter does here: "enter" for a new line, "go", or "done".
     Q_PROPERTY(QString enter READ enter NOTIFY changed)
+    /// Emoji are shown. Then which page of how many, and which group: as its key says in `page`.
+    Q_PROPERTY(bool emoji READ emoji NOTIFY keysChanged)
+    Q_PROPERTY(int leaf READ leaf NOTIFY keysChanged)
+    Q_PROPERTY(int leaves READ leaves NOTIFY keysChanged)
+    Q_PROPERTY(QString group READ group NOTIFY keysChanged)
     Q_PROPERTY(double head READ head CONSTANT)
 public:
     Keyboard(const QString &ours, InputMethod *method);
@@ -41,6 +46,10 @@ public:
     bool locked() const { return m_board.shift() == Board::Locked; }
     bool sliding() const { return m_board.sliding(); }
     QString enter() const;
+    bool emoji() const { return leaves() > 0; }
+    int leaf() const { return m_board.leaf().at; }
+    int leaves() const { return m_board.leaf().of; }
+    QString group() const { return m_board.group(); }
     double head() const { return 58; }
 Q_SIGNALS:
     void keysChanged();
@@ -51,6 +60,7 @@ private:
     void setShown(bool shown);
     void size();
     void after();
+    Emoji emojiList() const;
     Layout read(const QString &name) const;
 
     QString m_ours, m_theirs;

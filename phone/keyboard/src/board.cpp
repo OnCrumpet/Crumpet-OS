@@ -5,6 +5,8 @@ using namespace Qt::StringLiterals;
 
 // An application answers a while after it was told to type. Until then what it says is old.
 static constexpr int settles = 120;
+/// Rows of emoji on a page, how wide each is at least, and how many of the last ones are remembered.
+static constexpr int emojiRows = 4, emojiWide = 44, recentKept = 32;
 
 static int length(const QString &text)
 {
@@ -43,6 +45,98 @@ void Board::setSize(double width, double keysWide, double head, double rowHeight
     place();
 }
 
+void Board::setEmoji(const Emoji &emoji, const QStringList &recent)
+{
+    m_emoji = emoji;
+    m_recent = recent.mid(0, recentKept);
+    place();
+}
+
+bool Board::offersEmoji() const
+{
+    return !m_emoji.isEmpty() && !m_wants.secret && (m_wants.field == Field::Text || m_wants.field == Field::Name);
+}
+
+int Board::across() const
+{
+    return qMax(6, int(m_keysWide / emojiWide));
+}
+
+const QStringList &Board::shownEmoji() const
+{
+    return m_group == 0 ? m_recentShown : m_emoji.groups[m_group - 1].all;
+}
+
+Board::Leaf Board::leaf() const
+{
+    const int each = across() * emojiRows;
+    return m_page == "emoji"_L1 ? Leaf{m_leaf, qMax(1, int((shownEmoji().size() + each - 1) / each))} : Leaf{};
+}
+
+void Board::openEmoji(int group)
+{
+    m_recentShown = m_recent;
+    m_group = group == 0 && m_recentShown.isEmpty() ? 1 : group;
+    m_leaf = 0;
+    show(u"emoji"_s);
+}
+
+/// To the next page, and from the last one to the next group.
+void Board::turn(bool onward)
+{
+    if (onward ? m_leaf + 1 < leaf().of : m_leaf > 0) {
+        m_leaf += onward ? 1 : -1;
+        place();
+        return;
+    }
+    const int next = m_group + (onward ? 1 : -1);
+    if (next > m_emoji.groups.size() || next < (m_recentShown.isEmpty() ? 1 : 0))
+        return;
+    openEmoji(next);
+    if (!onward) {
+        m_leaf = leaf().of - 1;
+        place();
+    }
+}
+
+/// Rows of emoji and one to choose the group, together as high as the letters, so that the app keeps its size.
+QList<Key> Board::emojiKeys() const
+{
+    static constexpr double units = 12;
+    Rows rows;
+    const auto &all = shownEmoji();
+    for (int row = 0, at = m_leaf * across() * emojiRows; row < emojiRows; ++row) {
+        rows << QList<Key>();
+        for (int i = 0; i < across(); ++i, ++at) {
+            Key key;
+            key.wide = units / across();
+            if (at < all.size()) {
+                key.lower = key.upper = all[at];
+                key.more = key.moreUpper = m_emoji.tones.value(all[at]);
+            } else {
+                key.kind = Key::Gap;
+            }
+            rows.last() << key;
+        }
+    }
+    const auto add = [&](Key::Kind kind, const QString &says, const QString &page, double wide) {
+        Key key;
+        key.kind = kind;
+        key.lower = key.upper = says;
+        key.page = page;
+        key.wide = wide;
+        rows.last() << key;
+    };
+    rows << QList<Key>();
+    const double each = (units - 3) / double(m_emoji.groups.size() + 1);
+    add(Key::Page, u"abc"_s, pageFor(m_wants.field), 1.5);
+    add(Key::Group, u"recent"_s, u"0"_s, each);
+    for (int i = 0; i < m_emoji.groups.size(); ++i)
+        add(Key::Group, m_emoji.groups[i].sign, QString::number(i + 1), each);
+    add(Key::Delete, {}, {}, 1.5);
+    return placed(rows, (m_width - m_keysWide) / 2, m_head, m_keysWide, m_rowHeight * 4 / (emojiRows + 1));
+}
+
 void Board::begin(const Wants &wants)
 {
     m_fingers.clear();
@@ -62,7 +156,7 @@ void Board::setWants(const Wants &wants)
 {
     if (wants == m_wants)
         return;
-    const bool other = wants.field != m_wants.field;
+    const bool other = wants.field != m_wants.field || wants.secret != m_wants.secret;
     m_wants = wants;
     if (other)
         show(pageFor(wants.field));
@@ -91,8 +185,10 @@ void Board::show(const QString &page)
 void Board::place()
 {
     m_keys.clear();
-    if (!m_layouts.isEmpty())
-        m_keys = placed(rowsFor(m_layouts[m_language], m_shared, m_page, m_wants.field, m_layouts.size() > 1),
+    if (m_page == "emoji"_L1)
+        m_keys = emojiKeys();
+    else if (!m_layouts.isEmpty())
+        m_keys = placed(rowsFor(m_layouts[m_language], m_shared, m_page, m_wants.field, m_layouts.size() > 1, offersEmoji()),
                         (m_width - m_keysWide) / 2, m_head, m_keysWide, m_rowHeight);
 }
 
@@ -129,7 +225,19 @@ void Board::finish(Finger finger, qint64 now)
 {
     const Key &key = finger.key;
     switch (key.kind) {
+    case Key::Emoji:
+        openEmoji(0);
+        break;
+    case Key::Group:
+        openEmoji(key.page.toInt());
+        break;
     case Key::Letter:
+        if (m_page == "emoji"_L1) {
+            const QString one = finger.choices.isEmpty() ? key.lower : finger.choices[finger.chosen];
+            m_recent.removeAll(one);
+            m_recent.prepend(one);
+            m_recent = m_recent.mid(0, recentKept);
+        }
         type(finger.choices.isEmpty() ? cased(key.lower, key.upper) : finger.choices[finger.chosen], now);
         break;
     case Key::Space:
@@ -190,7 +298,8 @@ void Board::down(int id, QPointF at, qint64 now)
 
     Finger finger;
     press(finger, at, now);
-    if (finger.key.kind == Key::Gap)
+    // A swipe may begin where a page of emoji is not full.
+    if (finger.key.kind == Key::Gap && m_page != "emoji"_L1)
         return;
     if (finger.key.kind == Key::Shift) {
         if (m_shift != Locked && now - m_shiftTapped < doubleTap) {
@@ -247,6 +356,16 @@ void Board::move(int id, QPointF at, qint64 now)
         }
         if (finger.slides)
             slideTo(finger);
+        return;
+    }
+    if (m_page == "emoji"_L1 && (finger.key.kind == Key::Letter || finger.key.kind == Key::Gap)) {
+        const QPointF went = at - finger.from;
+        if (qAbs(went.x()) > swipe && qAbs(went.x()) > qAbs(went.y())) {
+            m_fingers.erase(found); // One page for each swipe, and nothing is typed.
+            turn(went.x() < 0);
+        } else if (qAbs(went.y()) > m_rowHeight) {
+            m_fingers.erase(found);
+        }
         return;
     }
     if (finger.key.kind == Key::Shift || finger.key.place.adjusted(-slip / 2, -slip / 2, slip / 2, slip / 2).contains(at))
