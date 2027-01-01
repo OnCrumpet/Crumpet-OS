@@ -156,6 +156,8 @@ private Q_SLOTS:
         // A few words that grow into gigabytes
         const QByteArray bomb = "<?xml version=\"1.0\"?><!DOCTYPE r [<!ENTITY a \"xxxxxxxxxx\"><!ENTITY b \"&a;&a;&a;&a;&a;&a;\">]>" + feed(item("1", "&b;")).sliced(21);
         QVERIFY(readFeed(bomb, at).show.name.isEmpty());
+        // Each that is open costs memory, and so this one is not read to its end.
+        QVERIFY(readFeed(feed(item("1", "One") + QByteArray("<a>").repeated(1500)), at).episodes.isEmpty());
         // Deeper than anything real
         QVERIFY(readFeed(feed(QByteArray("<a>").repeated(100'000)), at).episodes.isEmpty());
         QCOMPARE(readFeed(feed(QByteArray("<a>").repeated(200) + QByteArray("</a>").repeated(200) + item("1", "One")), at).episodes.size(), 1);
@@ -183,6 +185,76 @@ private Q_SLOTS:
         QVERIFY(!marks.of(u"d"_s).done);
         marks.forget();
         QCOMPARE(Marks(file).of(u"a"_s).at, 0);
+    }
+    void nothingIsFetchedWithoutEnd()
+    {
+        Server server;
+        const QString much = u"https://feeds.example.com/much"_s, little = u"https://feeds.example.com/little"_s;
+        server.answers = {{much, QByteArray(300'000, 'x')}, {little, QByteArray(900, 'x')}};
+        QNetworkAccessManager net;
+        for (const QString &address : {much, little}) {
+            std::unique_ptr<QNetworkReply> reply(askWebsite(net, address, 1000, server.way()));
+            QTRY_VERIFY(reply->isFinished());
+            QCOMPARE(reply->error() == QNetworkReply::NoError, address == little);
+        }
+    }
+    void aChildSeesNothingForGrownUps()
+    {
+        QTemporaryDir folder;
+        Server server;
+        const QString from = u"https://lists.example.com/podcasts-1.gz"_s, rude = u"https://feeds.example.com/rude"_s, said = u"https://feeds.example.com/said"_s;
+        // One is marked only in the list, the other only in its feed, and both as a whole.
+        server.answers = {{from, packed(list)}, {rude, feed(item("1", "One"))}, {said, feed(item("1", "One"), "<itunes:explicit>yes</itunes:explicit>")}};
+        {
+            Kept kept(folder.filePath(u"kept.json"_s));
+            Marks marks(folder.filePath(u"marks.json"_s));
+            // From a time when nobody knew.
+            for (const QString &address : {rude, said}) {
+                kept.setShow({.feed = address, .name = u"Show"_s}, true);
+                kept.heard({.kind = u"episode"_s, .album = address + u"\n1"_s, .name = u"One"_s, .feed = address, .address = u"https://sound.example.com/1.mp3"_s});
+            }
+            for (const QString &address : {rude, said}) {
+                QFile::remove(folder.filePath(u"podcasts-1.gz"_s));
+                Podcasts all(&kept, &marks, folder.path(), from, u"en"_s, server.way());
+                all.setGrown(true);
+                // From the first page, so that nobody has asked for the list yet.
+                all.open(address);
+                QTRY_VERIFY(all.show()[u"grown"_s].toBool());
+                QTRY_COMPARE(all.episodes(), 1);
+                all.setGrown(false);
+                QCOMPARE(all.episodes(), 0);
+            }
+        }
+        const Kept again(folder.filePath(u"kept.json"_s));
+        QCOMPARE(again.shows().size(), 2);
+        QCOMPARE(again.lately().size(), 2);
+        for (const Show &one : again.shows())
+            QVERIFY(one.grown);
+        for (const Kept::Heard &one : again.lately())
+            QVERIFY(one.grown);
+    }
+    void podcastsSurviveAnOlderSystem()
+    {
+        QTemporaryDir folder;
+        const QString file = folder.filePath(u"kept.json"_s);
+        const auto album = [](const QString &id) { return Kept::Heard{.kind = u"album"_s, .album = id, .name = id}; };
+        {
+            Kept kept(file);
+            kept.setShow({.feed = u"https://feeds.example.com/harbour"_s, .name = u"Harbour"_s}, true);
+            kept.heard(album(u"a"_s));
+            kept.heard({.kind = u"episode"_s, .album = u"e"_s, .name = u"One"_s, .feed = u"https://feeds.example.com/harbour"_s, .address = u"https://sound.example.com/1.mp3"_s});
+            kept.heard(album(u"b"_s));
+        }
+        const auto ids = [&] { QStringList out; for (const Kept::Heard &one : Kept(file).lately()) out << one.id(); return out; };
+        QCOMPARE(ids(), (QStringList{u"b"_s, u"e"_s, u"a"_s}));
+        // What an older app leaves behind: only what it knows.
+        QFile old(file);
+        QVERIFY(old.open(QIODevice::ReadOnly) && !old.readAll().contains("episode"));
+        old.close();
+        QVERIFY(old.open(QIODevice::WriteOnly) && old.write("{\"form\":1,\"stations\":[],\"lately\":[{\"kind\":\"album\",\"album\":\"c\",\"name\":\"c\"}]}") > 0);
+        old.close();
+        QCOMPARE(ids(), (QStringList{u"c"_s, u"e"_s}));
+        QCOMPARE(Kept(file).shows().size(), 1);
     }
     void podcastsComeAndStay()
     {

@@ -78,6 +78,8 @@ public:
 Q_SIGNALS:
     void listChanged();
     void showChanged();
+    /// The list was asked for again, and nobody answered.
+    void notFetched();
 private:
     using Answer = std::function<void(const QByteArray &answer)>;
     void get(const QString &address, qint64 most, const Answer &then);

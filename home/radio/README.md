@@ -42,8 +42,8 @@ The stations, podcasts, songs and covers in these pictures are made up.
 
 ## What is sent, and to whom
 
-Nothing before somebody opens "Radio", "Podcasts", a station or an episode. The covers of kept podcasts are fetched again only
-when they are no longer kept here. Music of one's own never needs the internet.
+Nothing before somebody opens "Radio", "Podcasts", a station or an episode. The covers of podcasts that were kept or
+played are fetched again when they are no longer kept here, which the first page does. Music of one's own never needs the internet.
 
 | To whom | What | When |
 |---|---|---|
@@ -60,7 +60,7 @@ All of them see the internet address of the device. The app says that it is `Cru
 
 | What | Where |
 |---|---|
-| The stations and podcasts one keeps, and the last twelve things played | `~/.local/share/crumpet-radio/kept.json` |
+| The stations and podcasts one keeps, and the last twelve things played | `kept.json` and, for podcasts, `podcasts.json` in `~/.local/share/crumpet-radio` |
 | How far one came in an episode, for the last 2000 | `~/.local/share/crumpet-radio/marks.json` |
 | The country, the order, places that are off, the speed for podcasts | `~/.local/share/crumpet-radio/radio.conf` |
 | Lists of stations, the list of podcasts, what was found in folders, covers made small | `~/.cache/crumpet-radio` |

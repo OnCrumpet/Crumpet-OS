@@ -121,6 +121,7 @@ public:
     bool on = true;
     QStringList asked;
     QList<QTcpSocket *> lines;
+    QByteArray cover;
     Maker()
     {
         listen(QHostAddress::LocalHost);
@@ -140,7 +141,7 @@ public:
                     line->disconnectFromHost();
                     return;
                 }
-                const QByteArray &all = isFeed ? feed : sound;
+                const QByteArray &all = isFeed ? feed : words.contains(".jpg"_L1) ? cover : sound;
                 const QByteArray size = QByteArray::number(all.size());
                 line->write((from.hasMatch() ? "HTTP/1.1 206 Part\r\nContent-Range: bytes " + QByteArray::number(start) + '-' + QByteArray::number(all.size() - 1) + '/' + size : "HTTP/1.1 200 OK"_ba)
                     + "\r\nAccept-Ranges: bytes\r\nContent-Length: " + QByteArray::number(all.size() - start) + "\r\nConnection: close\r\n\r\n");
@@ -387,6 +388,53 @@ private Q_SLOTS:
         QCOMPARE(deck.place(), 59);
     }
 
+    void aChildHearsNothingForGrownUps()
+    {
+        Maker maker;
+        QFile mp3(made(u"episode.mp3"_s));
+        QVERIFY(mp3.open(QIODevice::ReadOnly));
+        maker.sound = mp3.readAll();
+        // Marked as a whole, and not each episode.
+        maker.feed = "<rss><channel><title>Night Harbour</title><itunes:explicit>yes</itunes:explicit><item><title>Fog</title><guid>1</guid><enclosure type=\"audio/mpeg\" url=\"https://sound.example.com/1.mp3\"/></item></channel></rss>";
+        const QString feed = u"https://feeds.example.com/feed"_s;
+        App app = begin();
+        Podcasts podcasts(app.radio->kept(), app.radio->marks(), at(u"cache"_s), u"https://lists.example.com/list"_s, u"en"_s, maker.way());
+        app.radio->setPodcasts(&podcasts);
+        podcasts.setGrown(true);
+        podcasts.open(feed);
+        QTRY_COMPARE(podcasts.episodes(), 1);
+        podcasts.keep(feed, true);
+        app.radio->playEpisode(0);
+        QCOMPARE(app.radio->lately().size(), 1);
+        QCOMPARE(app.radio->shows().size(), 1);
+        app.radio->deck()->stop();
+        podcasts.setGrown(false);
+        QCOMPARE(app.radio->lately().size(), 0);
+        QCOMPARE(app.radio->shows().size(), 0);
+        app.radio->playAgain(feed + u"\n1"_s);
+        app.radio->playEpisode(0);
+        QCOMPARE(app.radio->deck()->state(), Deck::Nothing);
+    }
+    void aCoverFromTheInternetIsKept()
+    {
+        Maker maker;
+        QFile picture(made(u"cover.jpg"_s));
+        QVERIFY(picture.open(QIODevice::ReadOnly));
+        maker.cover = picture.readAll();
+        const std::atomic_bool unwanted = false;
+        // As when the app is opened twice, and nobody looks for music.
+        for (int i = 0; i < 2; ++i) {
+            App app = begin();
+            app.covers->setWay(maker.way());
+            QImage image;
+            std::unique_ptr<QThread> other(QThread::create([&] { image = app.covers->open(Podcasts::coverOf(u"https://img.example.com/c.jpg"_s), {200, 200}, unwanted); }));
+            other->start();
+            QTRY_VERIFY(other->isFinished());
+            QVERIFY(!image.isNull());
+            QCOMPARE(maker.asked.size(), 1);
+            QVERIFY(app.covers->open(Podcasts::coverOf(u"https://192.168.1.1/c.jpg"_s), {200, 200}, unwanted).isNull());
+        }
+    }
     void anEpisodeGoesOnWhereItStopped()
     {
         Maker maker;

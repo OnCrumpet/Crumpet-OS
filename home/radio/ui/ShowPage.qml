@@ -35,17 +35,20 @@ FocusScope {
     }
     readonly property bool goesOn: { version; return count > 0 && (episode(first).at > 0 || episode(first).id === radio.now.id) }
     readonly property var knobs: [
-        ...(podcasts.missing ? [{ id: "again", sign: "restart", text: qsTr("Try again"), run: () => podcasts.open(page.it.id) }] : []),
-        ...(count ? [{ id: "play", sign: "begin", text: goesOn ? qsTr("Go on listening") : qsTr("Play"), run: () => page.play(page.first) }] : []),
+        // Always there, so that the remote does not land on the next button when the episodes come.
+        count ? { id: "play", sign: "begin", text: goesOn ? qsTr("Go on listening") : qsTr("Play"), run: () => page.play(page.first) }
+            : podcasts.opening ? { id: "play", sign: "clock", text: qsTr("Looking for episodes…"), run: () => {} } : { id: "play", sign: "restart", text: qsTr("Try again"), run: () => podcasts.open(page.it.id) },
         { id: "own", sign: "heart", text: own ? qsTr("Kept") : qsTr("Keep"), run: () => podcasts.keep(page.it.id, !page.own) },
-        ...(count > 1 ? [{ id: "order", sign: oldest ? "up" : "down", text: oldest ? qsTr("Oldest first") : qsTr("Newest first"), run: () => { page.turned = !page.turned; list.currentIndex = 0 } }] : []),
+        ...(count > 1 ? [{ id: "order", sign: oldest ? "up" : "down", text: oldest ? qsTr("Oldest first") : qsTr("Newest first"), run: () => { page.turned = !page.turned; page.goToLine(0) } }] : []),
         ...(radio.now.state ? [{ id: "playing", sign: "sound", text: qsTr("Playing now"), run: () => page.playing() }] : [])
     ]
     readonly property int button: Math.max(0, knobs.findIndex(one => one.id === knob))
     function goTo(index) { knob = knobs[Math.max(0, Math.min(knobs.length - 1, index))].id }
     function place(index) { return oldest ? count - 1 - index : index }
     function episode(index) { const one = podcasts.episode(place(index)); return one.id ? one : ({}) }
-    function enter() { zone = "knobs"; knob = "play"; turned = false; version++; list.currentIndex = 0; list.positionViewAtBeginning() }
+    property string stay: ""            // the episode that the remote is on
+    function goToLine(index) { list.currentIndex = Math.max(0, Math.min(count - 1, index)); stay = episode(list.currentIndex).id || "" }
+    function enter() { zone = "knobs"; knob = "play"; turned = false; version++; goToLine(0); list.positionViewAtBeginning() }
     function play(index, beginning) { radio.playEpisode(place(index), !!beginning); playing() }
     function minutes(seconds) { return qsTr("%1 min").arg(Number(Math.max(1, Math.round(seconds / 60))).toLocaleString(Qt.locale(), "f", 0)) }
     function day(seconds) { return seconds > 0 ? new Date(seconds * 1000).toLocaleDateString(Qt.locale(), Locale.ShortFormat) : "" }
@@ -60,7 +63,10 @@ FocusScope {
         function onShowChanged() {
             page.version++
             if (!page.count) page.zone = "knobs"
-            list.currentIndex = Math.max(0, Math.min(list.currentIndex, page.count - 1))
+            // A new one may have come, and the remote stays where it was.
+            let same = -1
+            if (page.zone === "list") for (let i = 0; i < page.count && same < 0; ++i) if (page.episode(i).id === page.stay) same = i
+            page.goToLine(page.zone !== "list" ? 0 : same >= 0 ? same : list.currentIndex)
         }
     }
     Connections { target: radio; function onKeptChanged() { page.version++ } }
@@ -83,10 +89,10 @@ FocusScope {
             else if (key === Qt.Key_Down) { if (count) zone = "list" }
             else if (key !== Qt.Key_Up) { event.accepted = false; press.keyDown(event) }
         }
-        else if (key === Qt.Key_Up) { if (list.currentIndex > 0) list.currentIndex--; else zone = "knobs" }
-        else if (key === Qt.Key_Down) list.currentIndex = Math.min(count - 1, list.currentIndex + 1)
-        else if (key === Qt.Key_PageUp) list.currentIndex = Math.max(0, list.currentIndex - 7)
-        else if (key === Qt.Key_PageDown) list.currentIndex = Math.min(count - 1, list.currentIndex + 7)
+        else if (key === Qt.Key_Up) { if (list.currentIndex > 0) goToLine(list.currentIndex - 1); else zone = "knobs" }
+        else if (key === Qt.Key_Down) goToLine(list.currentIndex + 1)
+        else if (key === Qt.Key_PageUp) goToLine(list.currentIndex - 7)
+        else if (key === Qt.Key_PageDown) goToLine(list.currentIndex + 7)
         else if (key === backward || key === forward) return
         else { event.accepted = false; press.keyDown(event) }
     }
@@ -135,12 +141,12 @@ FocusScope {
         }
     }
     Words {
-        visible: !page.count
+        visible: !page.count && !podcasts.opening
         anchors { left: head.left; right: head.right; top: head.bottom; topMargin: 60 * Look.u }
         wrapMode: Text.Wrap
         color: Look.dim
         font.pixelSize: 30 * Look.u
-        text: podcasts.opening ? qsTr("Looking for episodes…") : podcasts.missing ? qsTr("This podcast does not answer right now.") : qsTr("There is nothing here to hear right now.")
+        text: podcasts.missing ? qsTr("This podcast does not answer right now.") : qsTr("There is nothing here to hear right now.")
     }
     ListView {
         id: list
@@ -193,7 +199,7 @@ FocusScope {
                 radius: height / 2
                 color: line.chosen ? Look.deepAccent : Look.accent
             }
-            TapHandler { onTapped: { page.zone = "list"; list.currentIndex = line.index; page.play(line.index) } }
+            TapHandler { onTapped: { page.zone = "list"; page.goToLine(line.index); page.play(line.index) } }
         }
     }
 }

@@ -141,10 +141,15 @@ Window {
         Timer { id: gone; interval: 7000; onTriggered: note.opacity = 0 }
     }
     Connections { target: library; function onTold(text) { note.say(text) } }
+    Connections { target: podcasts; function onNotFetched() { note.say(qsTr("There is no answer from the internet")) } }
     Connections {
         target: radio
         function onTold(text) { playing.wake(); note.say(text) }
-        function onNowChanged() { if (radio.now.state === "" && window.page === "playing") window.back() }
+        function onNowChanged() {
+            if (radio.now.state !== "" || !window.path.includes("playing")) return
+            // Nor is Back to lead there any more.
+            if (window.page === "playing") window.back(); else window.path = window.path.filter(one => one !== "playing")
+        }
         function onWanted(kind) {
             window.showFullScreen(); window.raise(); window.requestActivate()
             if (!kind) return

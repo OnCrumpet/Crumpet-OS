@@ -161,8 +161,11 @@ QImage Covers::fetch(const QString &address, const std::atomic_bool &unwanted)
     QNetworkReply *reply = askWebsite(net, address, 15'000'000, m_way);
     QEventLoop wait;
     QObject::connect(reply, &QNetworkReply::finished, &wait, &QEventLoop::quit);
+    // One that sends a little now and then would keep others waiting.
+    QElapsedTimer since;
+    since.start();
     QTimer look;
-    QObject::connect(&look, &QTimer::timeout, reply, [&] { if (unwanted || m_stop) reply->abort(); });
+    QObject::connect(&look, &QTimer::timeout, reply, [&] { if (unwanted || m_stop || since.elapsed() > 30000) reply->abort(); });
     look.start(100);
     if (!reply->isFinished())
         wait.exec();

@@ -24,6 +24,7 @@ inline QNetworkReply *askWebsite(QNetworkAccessManager &net, const QString &addr
         else
             reply->abort();
     });
-    QObject::connect(reply, &QNetworkReply::downloadProgress, reply, [reply, most](qint64 got) { if (got > most) reply->abort(); });
+    // "downloadProgress" comes only now and then, and much fits in between.
+    QObject::connect(reply, &QNetworkReply::readyRead, reply, [reply, most] { if (reply->bytesAvailable() > most) reply->abort(); });
     return reply;
 }

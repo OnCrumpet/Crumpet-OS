@@ -209,7 +209,7 @@ void Radio::playEpisode(int index, bool beginning)
 void Radio::playAgain(const QString &id)
 {
     for (const auto &one : m_kept.lately())
-        if (one.kind == "episode"_L1 && one.album == id) {
+        if (one.kind == "episode"_L1 && one.album == id && (!one.grown || (m_podcasts && m_podcasts->grown()))) {
             const Kept::Heard what = one; // A copy, as that list is about to change.
             hear(what, false);
             return;

@@ -170,6 +170,14 @@ bool List::isOf(int index, const QString &feed) const
     return !rest.isEmpty() && fields[Address].trimmed().endsWith(rest) && at(index).feed == feed;
 }
 
+int List::find(const QString &feed) const
+{
+    for (int i = 0; i < m_lines.size(); ++i)
+        if (isOf(i, feed))
+            return i;
+    return -1;
+}
+
 QList<int> List::of(const QString &kind, const QString &language, bool grown) const
 {
     const char letter = kind.isEmpty() ? 0 : kind[0].toLatin1();
@@ -350,7 +358,7 @@ static void keep(Said &said, const QString &inside, const QString &name, const Q
 
 static Feed readOnce(const QByteArray &xml, const QString &address, bool *broken)
 {
-    static constexpr int most = 3000, deepest = 64;
+    static constexpr int most = 3000, deepest = 64, tooDeep = 1000;
     QXmlStreamReader in(xml);
     in.setNamespaceProcessing(false); // Many use "itunes:" without saying what it is.
     class Signs : public QXmlStreamEntityResolver { QString resolveUndeclaredEntity(const QString &name) override { const QString sign = signOf(name); return sign.isEmpty() ? u" "_s : sign; } } signs;
@@ -396,8 +404,10 @@ static Feed readOnce(const QByteArray &xml, const QString &address, bool *broken
             } else if (name == "itunes:image"_L1) {
                 (inItem ? item : show).cover = in.attributes().value("href"_L1).toString();
             }
-            // Nothing real is this deep.
-            if (++depth <= deepest)
+            // Nothing real is this deep. The reader remembers all that is open, so what goes on and on is left.
+            if (++depth > tooDeep)
+                return {};
+            if (depth <= deepest)
                 inside << name;
             words.clear();
             break;

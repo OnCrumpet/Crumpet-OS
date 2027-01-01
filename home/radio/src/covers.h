@@ -41,7 +41,7 @@ private:
     QMutex m_lock;
     QHash<QString, QString> m_bases;
     QCache<QString, QImage> m_known;
-    QSet<QString> m_failed, m_kept;
+    QSet<QString> m_failed, m_kept{QStringLiteral("web")}; // Those of podcasts stay, also before anybody looked for music.
     QThreadPool m_pool;
     std::atomic_bool m_stop = false;
     int m_asked = 0;

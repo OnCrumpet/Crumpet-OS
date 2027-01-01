@@ -26,6 +26,8 @@ public:
     const QList<shows::Show> &shows() const { return m_shows; }
     bool isShow(const QString &feed) const;
     void setShow(const shows::Show &show, bool is);
+    /// It turned out that this show is not for children. Marks it, and its episodes that were played.
+    void setGrown(const QString &feed);
     void heard(const Heard &what);
     void forgetLately();
     /// A station has moved to another address.
@@ -37,7 +39,7 @@ Q_SIGNALS:
     void couldNot();
 private:
     void save();
-    const QString m_file;
+    const QString m_file, m_showsFile;
     QList<stations::Station> m_own;
     QList<shows::Show> m_shows;
     QList<Heard> m_lately;

@@ -91,6 +91,9 @@ void Podcasts::fetch()
                 take(list);
             m_looking = false;
             m_silent = !m_list.size();
+            if (!list.size() && !m_silent && m_fresh)
+                Q_EMIT notFetched();
+            m_fresh = false;
             Q_EMIT listChanged();
         });
     });
@@ -104,6 +107,12 @@ void Podcasts::take(const shows::List &list)
     if (!m_language.isEmpty() && !m_list.languages().contains(m_language))
         m_language.clear();
     find();
+    // One can be open before the list is there, and only the list may know that it is not for children.
+    if (!m_open.feed.isEmpty() && !m_open.grown)
+        if (const int index = m_list.find(m_open.feed); index >= 0 && m_list.at(index).grown) {
+            m_open.grown = true;
+            setFeed(m_whole);
+        }
 }
 
 void Podcasts::find()
@@ -146,8 +155,8 @@ Show Podcasts::known(const QString &feed) const
     for (const Show &one : m_kept->shows())
         if (one.feed == feed)
             return one;
-    if (const int index = indexOf(feed); index >= 0)
-        return m_list.at(m_found[index]);
+    if (const int index = m_list.find(feed); index >= 0)
+        return m_list.at(index);
     return {.feed = shows::safe(feed)};
 }
 
@@ -162,6 +171,8 @@ void Podcasts::open(const QString &feed)
     m_open = is;
     m_missing = false;
     m_opening = !same;
+    if (!m_list.size())
+        look();
     if (!same)
         m_whole = m_feed = {};
     Q_EMIT showChanged();
@@ -186,6 +197,8 @@ void Podcasts::open(const QString &feed)
 void Podcasts::setFeed(const Feed &feed)
 {
     m_whole = m_feed = feed;
+    if (feed.show.grown || m_open.grown)
+        m_kept->setGrown(m_open.feed);
     if (!m_grown) {
         if (feed.show.grown || m_open.grown)
             m_feed.episodes.clear();
@@ -198,6 +211,7 @@ QVariantMap Podcasts::show() const
 {
     Show one = m_open;
     const Show &said = m_feed.show;
+    one.grown = one.grown || said.grown;
     // What it says itself is newer than the list.
     if (!said.name.isEmpty()) {
         one.name = said.name;
