@@ -1,5 +1,6 @@
 #include "sound.h"
 #include "decide.h"
+#include "night.h"
 #include <PulseAudioQt/Card>
 #include <PulseAudioQt/CardPort>
 #include <PulseAudioQt/Context>
@@ -107,7 +108,7 @@ void Sound::follow()
         disconnect(m_sink, &Sink::mutedChanged, this, nullptr);
     }
     // Without anything to play on, PipeWire has a stand-in that nobody hears.
-    if (sink && sink->name() == "auto_null"_L1)
+    if (sink && (sink->name() == "auto_null"_L1 || Night::isPart(sink->name())))
         sink = nullptr;
     if (sink != m_sink)
         m_wanted = -1;
@@ -198,7 +199,7 @@ QVariantList Sound::outputs() const
             : from == "digital"_L1 ? tr("Digital output") : from == "speakers"_L1 ? tr("Speakers") : own;
     };
     for (const Sink *sink : sinks) {
-        if (sink->name() == "auto_null"_L1)
+        if (sink->name() == "auto_null"_L1 || Night::isPart(sink->name()))
             continue;
         // "Jabra Link 370 Analog Stereo": what comes last is how it is used, not its name.
         QString own = sink->description();

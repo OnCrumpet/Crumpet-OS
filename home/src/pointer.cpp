@@ -176,6 +176,12 @@ void Pointer::toMiddle()
     m_kwin->pointer_motion_absolute(wl_fixed_from_double(screen.center().x()), wl_fixed_from_double(screen.center().y()));
 }
 
+void Pointer::put(qreal x, qreal y)
+{
+    if (able())
+        m_kwin->pointer_motion_absolute(wl_fixed_from_double(x), wl_fixed_from_double(y));
+}
+
 void Pointer::outOfTheWay()
 {
     if (!able())

@@ -5,6 +5,7 @@
 #include "ask.h"
 #include "apps.h"
 #include "batteries.h"
+#include "bedtime.h"
 #include "bluetooth.h"
 #include "clicks.h"
 #include "corner.h"
@@ -13,8 +14,10 @@
 #include "family.h"
 #include "keys.h"
 #include "listen.h"
+#include "magnifier.h"
 #include "music.h"
 #include "network.h"
+#include "night.h"
 #include "notices.h"
 #include "ownfiles.h"
 #include "pads.h"
@@ -180,6 +183,17 @@ int main(int argc, char **argv)
             device.sleep();
     });
 
+    Magnifier magnifier;
+    Night night(u"/usr/lib/crumpet-home/evener.so"_s);
+    Bedtime bedtime(QStandardPaths::writableLocation(QStandardPaths::RuntimeLocation) + u"/crumpet-home-bedtime"_s);
+    QObject::connect(&tv, &Tv::slept, &bedtime, [&bedtime] { bedtime.set(0); }); // Somebody was faster.
+    QObject::connect(&bedtime, &Bedtime::over, &device, [&] {
+        // Or the film would go on in the morning, before anybody looks.
+        corner.rest();
+        sound.pauseAll();
+        device.endTheDay();
+    });
+
     const auto load = [&](bool own) {
         auto *engine = new QQmlApplicationEngine(&app);
         const QString files = own ? withOwnFiles(ui, theirs) : ui;
@@ -214,6 +228,9 @@ int main(int argc, char **argv)
         context->setContextProperty(u"asker"_s, &asker);
         context->setContextProperty(u"listen"_s, &listen);
         context->setContextProperty(u"corner"_s, &corner);
+        context->setContextProperty(u"magnifier"_s, &magnifier);
+        context->setContextProperty(u"night"_s, &night);
+        context->setContextProperty(u"bedtime"_s, &bedtime);
         engine->load(QUrl::fromLocalFile(files + u"/Main.qml"_s));
         return engine;
     };

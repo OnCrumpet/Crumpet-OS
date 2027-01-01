@@ -1,5 +1,6 @@
 #include "music.h"
 #include "decide.h"
+#include "night.h"
 #include <PulseAudioQt/Client>
 #include <PulseAudioQt/Context>
 #include <PulseAudioQt/SinkInput>
@@ -229,7 +230,8 @@ void Music::listen()
     const bool others = std::any_of(all.cbegin(), all.cend(), [&](const PulseAudioQt::SinkInput *one) {
         const auto id = u"application.process.id"_s;
         // Before its client is known it may well be this program's.
-        return !one->isCorked() && !one->isMuted() && one->client()
+        // What makes loud sounds softer hands on what others play, and nothing of its own.
+        return !one->isCorked() && !one->isMuted() && one->client() && !Night::isPart(one->properties().value(u"node.name"_s).toString())
             && one->client()->properties().value(id, one->properties().value(id)).toString() != own;
     });
     if (others == m_others)

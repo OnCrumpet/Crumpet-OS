@@ -332,11 +332,30 @@ Window {
     QuickMenu {
         id: menu
         screen: window.screen
-        keysElsewhere: pinPage.open || ringing.open
+        keysElsewhere: pinPage.open || ringing.open || magnified.moving
+        onLookAround: magnified.begin()
+        onEndsAt: minutes => {
+            const when = new Date(Date.now() + minutes * 60000)
+            notes.say({ topic: "bedtime", icon: "clock", title: minutes ? qsTr("The TV turns off at %1").arg(bells.written(when.getHours() * 60 + when.getMinutes())) : qsTr("The sleep timer is off") })
+        }
         onOther: { windows.goHome(); window.other() }
         onWantsHelp: window.goToApp("io.github.oncrumpet.help")
         onSettings: window.settingsFrom(windows.front, "")
     }
+    Magnified {
+        id: magnified
+        screen: window.screen
+        from: window.spoken
+        covered: pinPage.open || ringing.open || menu.open
+    }
+    Connections { target: night; function onCouldNot() { notes.say({ icon: "dialog-warning", title: qsTr("Loud sounds stay as they are"), text: qsTr("The part that makes them softer did not start. Try it once more.") }) } }
+    Connections {
+        target: device
+        // At least it gets dark, and nothing plays.
+        function onStaysOn() { windows.goHome(); darkens.restart(); notes.say({ icon: "dialog-warning", title: qsTr("This device could not turn itself off") }) }
+    }
+    // Once what lay over it is gone: the pointer comes to another window then, which counts as a touch.
+    Timer { id: darkens; interval: 1500; onTriggered: if (windows.atHome) keys.resting = true }
     // The small second picture, which the quick menu makes and steers.
     Connections {
         target: corner
@@ -462,7 +481,9 @@ Window {
     property string missed: "[]"
     // Only while somebody can see it.
     Timer { interval: 60000; repeat: true; triggeredOnStart: true; running: windows.atHome && !keys.resting; onTriggered: bells.lookOut() }
-    Reader { id: reader; busy: pinPage.open; window: keys.resting ? null : pinPage.open ? pinPage : ringing.open ? ringing : menu.open ? menu : windows.atHome && !starting.shown ? window : null }
+    // Which of our windows has the remote, or none while that is with an app.
+    readonly property var spoken: keys.resting ? null : pinPage.open ? pinPage : ringing.open ? ringing : menu.open ? menu : windows.atHome && !starting.shown ? window : null
+    Reader { id: reader; busy: pinPage.open; window: window.spoken }
     // An app that opens speaks for itself, or not at all: at least its name is said.
     Connections { target: apps; function onStartingChanged() { if (apps.starting.id && !apps.starting.again) reader.tell([apps.starting.name]) } }
     // Somebody with a controller in their hands would think that the game is broken.
@@ -480,7 +501,7 @@ Window {
             notes.say({ topic: "plugged", icon: "input-gaming", title: qsTr("A controller is connected"), text: [name, leads].filter(one => one).join("\n") })
         }
     }
-    Notes { id: notes; screen: window.screen; menuOpen: menu.open; calm: windows.atHome && !window.wayCovered && !window.shut && !window.tvOff && !keys.resting && !starting.shown && !sheet.shown && !keyboard.visible && !listening.visible; onNoteChanged: if (note && !note.again) reader.tell([note.title, note.text], note.id) }
+    Notes { id: notes; screen: window.screen; seen: magnified.visible ? magnified.seen : null; menuOpen: menu.open; calm: windows.atHome && !window.wayCovered && !window.shut && !window.tvOff && !keys.resting && !starting.shown && !sheet.shown && !keyboard.visible && !listening.visible; onNoteChanged: if (note && !note.again) reader.tell([note.title, note.text], note.id) }
 
     property string cameFrom: ""       // the window that asked for a page of the settings
     function goToApp(id) {
@@ -598,6 +619,7 @@ Window {
     function power() {
         sheet.from = front
         sheet.ask({ title: qsTr("Power"), choices: [
+            { kind: "go", label: qsTr("Sleep timer"), sign: "timer", says: bedtime.chosen ? qsTr("%1 min").arg(bedtime.left) : "", run: () => menu.showBedtime() },
             { label: qsTr("Sleep"), sign: "sleep", run: () => device.sleep() },
             { label: qsTr("Restart"), sign: "restart", run: () => device.restart() },
             { label: qsTr("Turn off"), sign: "power", run: () => device.turnOff() }] })

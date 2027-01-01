@@ -32,3 +32,9 @@ windowviewEnabled=false
 
 [Effect-hidecursor]
 InactivityDuration=5
+
+# The magnifier, which src/magnifier.h steers: it follows the pointer, and what is typed in an app.
+[Effect-zoom]
+MouseTracking=1
+EnableTextCaretTracking=true
+ZoomFactor=1.4142135623730951

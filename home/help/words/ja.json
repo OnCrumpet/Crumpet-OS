@@ -273,5 +273,18 @@
  "Hold Home for the quick menu and choose {Small picture in a corner}.": "ホームボタンを長押ししてクイックメニューを開き、{Small picture in a corner}を選びます。",
  "Open what you want to see large. The remote and the controller are for that one.": "大きく見たいものを開きます。リモコンとコントローラーはそちらを操作します。",
  "Two websites cannot be seen at once. Opening another one, such as YouTube, closes the small one. The TV asks first, unless another app opens it.": "ウェブサイトを二つ同時に見ることはできません。YouTube など別のサイトを開くと小さいほうは閉じます。その前にテレビが確認しますが、ほかのアプリが開いたときは確認しません。",
- "Hold Home again to hear the small one too, to move it to another corner, to change places or to close it. Some apps stop when they are not in front.": "もう一度ホームボタンを長押しすると、小さいほうの音も出したり、別の隅へ動かしたり、入れ替えたり、閉じたりできます。前面にないと止まるアプリもあります。"
+ "Hold Home again to hear the small one too, to move it to another corner, to change places or to close it. Some apps stop when they are not in front.": "もう一度ホームボタンを長押しすると、小さいほうの音も出したり、別の隅へ動かしたり、入れ替えたり、閉じたりできます。前面にないと止まるアプリもあります。",
+ "Can a part of the screen be made larger?": "画面の一部を拡大できますか？",
+ "Open {Picture} and switch on {Magnifier}. On the home screen and in the quick menu it follows the remote.": "{Picture}を開き、{Magnifier}をオンにします。ホーム画面とクイックメニューでは、リモコンで選んでいる場所について動きます。",
+ "In an app, hold Home for the quick menu and choose {Look around with the arrows}. OK goes back to the app.": "アプリの中では、ホームボタンを長押ししてクイックメニューを開き、{Look around with the arrows}を選びます。OK でアプリに戻ります。",
+ "The line {Magnifier} in the quick menu makes it stronger or weaker, or ends it.": "クイックメニューの{Magnifier}で、倍率を上げ下げしたり、オフにしたりできます。",
+ "A mouse moves it too, and while you type it goes along with the words in many apps.": "マウスでも動かせます。多くのアプリでは、文字の入力中に入力位置について動きます。",
+ "Bangs are too loud and voices too quiet": "爆発音は大きすぎ、声は小さすぎます",
+ "Open {Sound} in the settings, or hold Home for the quick menu, and switch on {Softer loud sounds}.": "設定の{Sound}を開くか、ホームボタンを長押ししてクイックメニューを開き、{Softer loud sounds}をオンにします。",
+ "Turn up {Volume} until you understand the voices. Loud sounds are then held back.": "声が聞き取れるまで{Volume}を上げます。大きな音は抑えられます。",
+ "It works in every app. While it is on, films with sound all around play as ordinary stereo.": "どのアプリでも働きます。オンの間は、サラウンドの映画もふつうのステレオで再生されます。",
+ "Can it turn itself off when I fall asleep?": "眠ってしまったとき、自動で切れるようにできますか？",
+ "Hold Home for the quick menu and choose {Sleep timer}.": "ホームボタンを長押ししてクイックメニューを開き、{Sleep timer}を選びます。",
+ "Choose the minutes. In the last one you are asked whether it should stay on.": "時間を選びます。最後の 1 分に、つけたままにするか確認が出ます。",
+ "What plays is paused then. Whether the TV turns off along with it is set under {TV and its remote}. An alarm does not ring while this device is off or asleep.": "そのとき再生中のものは一時停止します。テレビも一緒に切れるかどうかは、{TV and its remote}で設定します。このデバイスの電源が切れている間やスリープ中は、アラームは鳴りません。"
 }

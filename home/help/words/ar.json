@@ -273,5 +273,18 @@
  "Hold Home for the quick menu and choose {Small picture in a corner}.": "اضغط مطولًا على زر الرئيسية لفتح القائمة السريعة واختر {Small picture in a corner}.",
  "Open what you want to see large. The remote and the controller are for that one.": "افتح ما تريد رؤيته كبيرًا. جهاز التحكم وذراع اللعب يتحكمان به.",
  "Two websites cannot be seen at once. Opening another one, such as YouTube, closes the small one. The TV asks first, unless another app opens it.": "لا يمكن رؤية موقعين في الوقت نفسه. فتح موقع آخر، مثل يوتيوب، يغلق الموقع الصغير. يسألك التلفاز أولًا، إلا إذا فتحه تطبيق آخر.",
- "Hold Home again to hear the small one too, to move it to another corner, to change places or to close it. Some apps stop when they are not in front.": "اضغط مطولًا على زر الرئيسية مرة أخرى لسماع الصغيرة أيضًا أو نقلها إلى زاوية أخرى أو تبديل المكانين أو إغلاقها. تتوقف بعض التطبيقات عندما لا تكون في المقدمة."
+ "Hold Home again to hear the small one too, to move it to another corner, to change places or to close it. Some apps stop when they are not in front.": "اضغط مطولًا على زر الرئيسية مرة أخرى لسماع الصغيرة أيضًا أو نقلها إلى زاوية أخرى أو تبديل المكانين أو إغلاقها. تتوقف بعض التطبيقات عندما لا تكون في المقدمة.",
+ "Can a part of the screen be made larger?": "هل يمكن تكبير جزء من الشاشة؟",
+ "Open {Picture} and switch on {Magnifier}. On the home screen and in the quick menu it follows the remote.": "افتح {Picture} وشغّل {Magnifier}. على الشاشة الرئيسية وفي القائمة السريعة يتبع جهاز التحكم.",
+ "In an app, hold Home for the quick menu and choose {Look around with the arrows}. OK goes back to the app.": "داخل التطبيق، اضغط مطوّلًا على زر الرئيسية لفتح القائمة السريعة واختر {Look around with the arrows}. زر OK يعيدك إلى التطبيق.",
+ "The line {Magnifier} in the quick menu makes it stronger or weaker, or ends it.": "سطر {Magnifier} في القائمة السريعة يزيد التكبير أو يقلّله أو ينهيه.",
+ "A mouse moves it too, and while you type it goes along with the words in many apps.": "يمكن تحريكه بالفأرة أيضًا، وأثناء الكتابة يرافق النص في كثير من التطبيقات.",
+ "Bangs are too loud and voices too quiet": "الانفجارات عالية جدًا والأصوات خافتة جدًا",
+ "Open {Sound} in the settings, or hold Home for the quick menu, and switch on {Softer loud sounds}.": "افتح {Sound} في الإعدادات، أو اضغط مطوّلًا على زر الرئيسية لفتح القائمة السريعة، وشغّل {Softer loud sounds}.",
+ "Turn up {Volume} until you understand the voices. Loud sounds are then held back.": "ارفع {Volume} حتى تفهم الأصوات. وعندها تُكبح الأصوات العالية.",
+ "It works in every app. While it is on, films with sound all around play as ordinary stereo.": "يعمل ذلك في كل تطبيق. وأثناء تشغيله تُسمع الأفلام ذات الصوت المحيطي بصوت ستيريو عادي.",
+ "Can it turn itself off when I fall asleep?": "هل يمكن أن ينطفئ تلقائيًا عندما أنام؟",
+ "Hold Home for the quick menu and choose {Sleep timer}.": "اضغط مطوّلًا على زر الرئيسية لفتح القائمة السريعة واختر {Sleep timer}.",
+ "Choose the minutes. In the last one you are asked whether it should stay on.": "اختر عدد الدقائق. وفي الدقيقة الأخيرة تُسأل إن كان ينبغي أن يبقى يعمل.",
+ "What plays is paused then. Whether the TV turns off along with it is set under {TV and its remote}. An alarm does not ring while this device is off or asleep.": "عندها يتوقف مؤقتًا ما يُشغَّل. أما انطفاء التلفزيون معه فيُضبط ضمن {TV and its remote}. ولا يرنّ المنبّه ما دام هذا الجهاز مطفأً أو في وضع السكون."
 }

@@ -8,6 +8,8 @@ Item {
     width: 1920; height: 1080
     // Found by their names, as the real ones are.
     QtObject { id: sound; property bool works: true; property bool muted: false; property real volume: 40; property var outputs: []; function step(by) { volume += by } function mute() { muted = !muted } }
+    QtObject { id: night; property bool able: true; property bool on: false }
+    QtObject { id: magnifier; property bool able: true; property bool offered: false; property int level: 0 }
     QtObject { id: music; property bool able: true; property bool on: true; property int volume: 50 }
     QtObject { id: device; property real size: 1; property bool contrast: false; property bool calm: true; property var modes: []; property string behind; function clearBehind() { behind = "" } property bool clicks: true; property string update; property var added: []; property string version; property string heldBack; property string automatic; property string previous; property bool erasing: false; property bool trial: false; property string updateSays; property string looked; property string updateVersion; property int updateDone; function readPicture() {} function readSystem() {} function regions() { return [] } }
     QtObject { id: network; property string kind: "cable"; property string name; property string address; property bool hasWifi: false; property bool wifiOn: false; function look() {} signal couldNotJoin(string name, string why, bool wrongPassword) }
@@ -41,6 +43,24 @@ Item {
             verify(at > 0)
             // The hint stands with the resolutions, not at the end of the page.
             compare(labels.slice(at + 1, at + 4), ["3840 × 2160, 60 Hz", "More resolutions", "Is a resolution or rate missing?"])
+        }
+        function test_softerLoudSoundsAndTheMagnifier() {
+            const sounds = () => page.soundLines().find(line => line.label === "Softer loud sounds")
+            sounds().run()
+            verify(night.on && sounds().value)
+            night.able = false
+            compare(sounds(), undefined)
+            night.able = true; night.on = false
+            const glass = () => page.pictureLines().find(line => line.label === "Magnifier")
+            // It shows at once what it does, and is all gone when it is off.
+            glass().run()
+            verify(magnifier.offered); compare(magnifier.level, 1)
+            magnifier.level = 3
+            glass().run()
+            verify(!magnifier.offered); compare(magnifier.level, 0)
+            magnifier.able = false
+            compare(glass(), undefined)
+            magnifier.able = true
         }
         function test_aPictureBehindTheHomeScreen() {
             const line = () => page.homeLines().find(one => one.label === "Picture behind the home screen")
@@ -142,7 +162,7 @@ Item {
         // The home screen's music has a volume of its own, which is there only while the music is on.
         function test_theMusicHasItsOwnVolume() {
             page.show("sound")
-            for (const key of [Qt.Key_Down, Qt.Key_Down]) keyClick(key)
+            for (const key of [Qt.Key_Down, Qt.Key_Down, Qt.Key_Down]) keyClick(key)
             keyClick(Qt.Key_Down)
             keyClick(Qt.Key_Right)
             compare(music.volume, 55)
