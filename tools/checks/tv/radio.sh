@@ -1,7 +1,7 @@
-# Radio and music. There is no radio without the internet here, so it plays a song from this device. What it does
+# Listen. There is no radio without the internet here, so it plays a song from this device. What it does
 # with stations is tested while it is built.
 radio_says() { bus --json=short get-property org.mpris.MediaPlayer2.crumpetradio /org/mpris/MediaPlayer2 org.mpris.MediaPlayer2.Player PlaybackStatus Metadata | tee /dev/stderr | tr -d '\n' | grep -q "$1.*Check Song"; }
-radio_player() { pgrep -u crumpet -x mpv -a | grep "Radio and music" | head -1 | cut -d' ' -f1; }
+radio_player() { pgrep -u crumpet -x mpv -a | grep -e "--audio-client-name=Listen" | head -1 | cut -d' ' -f1; }
 # What plays sees the folder with the music, nothing else of the person, and no network.
 radio_wall() {
   local pid; pid=$(radio_player) && [ -n "$pid" ] || { echo "there is no mpv"; return 1; }
@@ -14,7 +14,7 @@ radio_wall() {
 radio_sound() {
   local at=/run/user/1000/crumpet-radio-sound/native pid; pid=$(radio_player) && [ -n "$pid" ] || return 1
   [ "$(stat -Lc %d:%i "/proc/$pid/root/run/sound/native")" = "$(stat -Lc %d:%i $at)" ] || return 1
-  person pactl -s unix:$at list sink-inputs | tee /dev/stderr | grep -q 'application.name = "Radio and music"' || return 1
+  person pactl -s unix:$at list sink-inputs | tee /dev/stderr | grep -q 'application.name = "Listen"' || return 1
   ! person pactl -s unix:$at load-module module-null-sink sink_name=checked
 }
 radio_home=$(getent passwd crumpet | cut -d: -f6)
@@ -25,7 +25,7 @@ person ffmpeg -v error -f lavfi -i sine=440:duration=600 "$radio_music/Check Alb
 # As if the album had been played before, so that it is on the first page.
 person sh -c "cat > ~/.local/share/crumpet-radio/kept.json" <<< '{"form":1,"stations":[],"lately":[{"kind":"album","album":"device\nf\n'"$radio_music"'/Check Album","name":"Check Album"}]}'
 as_user --unit=try-radio --setenv=LC_ALL=en_US.UTF-8 --setenv=LANGUAGE=en crumpet-radio
-check "Radio and music opens a window" wait_for 60 has_window radio
+check "Listen opens a window" wait_for 60 has_window radio
 echo "CHECK shot radio"; sleep 8
 # A key that comes too early does nothing. Once it plays, OK would pause it.
 for radio_try in $(seq 15); do

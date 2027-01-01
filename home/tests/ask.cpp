@@ -253,7 +253,7 @@ private Q_SLOTS:
             {"open the settings", "place:! | "},
             {"install minecraft", "market:minecraft | video:minecraft | "},
             {"play a game of chess", "market:chess | video:chess | "},
-            {"open Radio and music", "app:radio!"},
+            {"open Listen", "app:radio!"},
             {"download the radio", "app:radio | market:radio | "},
             {"install Angry Birds Star Wars Two", "market:Angry Birds Star Wars Two | "},
             {"play Hello by Adele", "video:Hello by Adele | web:Hello by Adele | market:Hello by Adele"},

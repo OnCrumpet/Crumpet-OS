@@ -1,5 +1,5 @@
 // Plays stations and songs, one list at a time. mpv does the work, in a program of its own behind a wall
-// (cell.h): for a station it may use the internet and sees no files, for songs it sees them and has no internet.
+// (cell.h): for a station or a podcast it may use the internet and sees no files, for songs it sees them and has no internet.
 #pragma once
 #include <QHash>
 #include <QJsonArray>
@@ -17,6 +17,8 @@ struct Track {
     QString address = {}; // On the internet, or where the file is now
     QString title = {}, by = {}, album = {}, cover = {};
     int length = 0;  // Seconds, if somebody knows
+    bool episode = false; // Of a podcast: it comes over the internet, and has a beginning and an end
+    int from = 0;    // Where to begin, in seconds
 };
 
 class Deck : public QObject
@@ -38,6 +40,9 @@ public:
     void previous();
     void seek(int to);
     void stop();
+    /// How fast an episode is played. Everything else goes as it was made.
+    void setSpeed(double speed);
+    double speed() const { return m_speed; }
     /// The address of this station changed. If it is the one that is on, it is tried once more.
     void renew(const QString &id, const QString &address);
 
@@ -46,7 +51,8 @@ public:
     int at() const { return m_at; }
     int count() const { return int(m_tracks.size()); }
     const QStringList &folders() const { return m_folders; }
-    bool hasNext() const { return m_at + 1 < m_tracks.size() || (m_tracks.size() > 1 && track().station); }
+    /// In an episode these go on and back within it.
+    bool hasNext() const { return track().episode || m_at + 1 < m_tracks.size() || (m_tracks.size() > 1 && track().station); }
     bool hasPrevious() const { return !m_tracks.isEmpty() && (!track().station || m_tracks.size() > 1); }
     /// What the station says that it plays, if it says anything of use.
     QString said() const { return m_said; }
@@ -58,6 +64,10 @@ Q_SIGNALS:
     void changed();
     /// Only the place in the song.
     void moved();
+    /// It is left here, or paused: to go on from there another time.
+    void rested(const Track &track, int place, int length);
+    /// This episode was heard to its end.
+    void heard(const Track &track);
     /// The last song is over.
     void finished();
     /// It cannot be played, or stopped and did not come back. A station stays the one that is chosen.
@@ -74,11 +84,12 @@ private:
     void over(const QString &why);
     void set(State state) { m_state = state; Q_EMIT changed(); }
     void turn(int to);
+    void rest();
     void clear();
     const Wall m_wall;
     QList<Track> m_tracks;
     QStringList m_folders;
-    int m_at = -1, m_place = 0, m_length = 0, m_tries = 0, m_bad = 0, m_asked = 0, m_turn = 0;
+    int m_at = -1, m_place = 0, m_began = 0, m_length = 0, m_tries = 0, m_bad = 0, m_asked = 0, m_turn = 0;
     State m_state = Nothing;
     QString m_said;
     QProcess *m_process = nullptr;
@@ -89,4 +100,5 @@ private:
     QHash<int, int> m_entries; // mpv's number of what is to come, and which of the list it is
     int m_entry = -1;
     QTimer m_again;
+    double m_speed = 1;
 };

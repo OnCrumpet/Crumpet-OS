@@ -209,7 +209,7 @@ private Q_SLOTS:
         QCOMPARE(got, QStringList{"Harbour"});
         QVERIFY(good);
         // It says what it is, and nothing about who asks.
-        QVERIFY(server.heard.contains("User-Agent: CrumpetOS-Radio/1.0\r\n"));
+        QVERIFY(server.heard.contains("User-Agent: CrumpetOS-Listen/1.0\r\n"));
         QVERIFY(!server.heard.toLower().contains("accept-language: "_ba + QLocale().bcp47Name().toLatin1()) || QLocale().bcp47Name() == "en"_L1);
         finder.country(u"CA"_s, false, done);
         QCOMPARE(called, 2);

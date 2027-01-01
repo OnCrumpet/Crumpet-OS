@@ -1,13 +1,16 @@
 #include "covers.h"
 #include "../../photos/src/pictures.h"
+#include "shows.h"
 #include <QCryptographicHash>
 #include <QDateTime>
 #include <QDir>
 #include <QDirIterator>
 #include <QElapsedTimer>
+#include <QEventLoop>
 #include <QProcess>
 #include <QSaveFile>
 #include <QTemporaryFile>
+#include <QTimer>
 #include <QUrl>
 
 using namespace Qt::StringLiterals;
@@ -83,11 +86,12 @@ static QString keptName(const QString &id) { return codeOf(id.section(u'\n', 2, 
 
 void Covers::keepOnly(const QStringList &places)
 {
-    QStringList stay;
+    // Those of podcasts belong to no place.
+    QStringList stay{codeOf(u"web"_s)};
     for (const QString &place : places)
         stay << codeOf(place);
     const QMutexLocker locked(&m_lock); // What is written now looks afterwards whether its place is still there.
-    m_kept = QSet<QString>(places.begin(), places.end());
+    m_kept = QSet<QString>(places.begin(), places.end()) << u"web"_s;
     for (const QString &folder : QDir(m_folder).entryList(QDir::Dirs | QDir::NoDotAndDotDot))
         if (!stay.contains(folder))
             QDir(m_folder + u'/' + folder).removeRecursively();
@@ -105,7 +109,7 @@ QQuickImageResponse *Covers::requestImageResponse(const QString &encoded, const 
 QImage Covers::open(const QString &id, const QSize &wanted, const std::atomic_bool &unwanted)
 {
     const QString place = id.section(u'\n', 2, 2), path = id.section(u'\n', 4), kept = m_folder + u'/' + keptName(id);
-    const bool inside = id.startsWith("inside\n"_L1), keep = id.section(u'\n', 1, 1) == "keep"_L1;
+    const bool web = id.startsWith("web\n"_L1), inside = id.startsWith("inside\n"_L1), keep = id.section(u'\n', 1, 1) == "keep"_L1;
     const QString known = id + u'@' + QString::number(wanted.width());
     QString base;
     bool there = false, failed = false;
@@ -113,7 +117,7 @@ QImage Covers::open(const QString &id, const QSize &wanted, const std::atomic_bo
         const QMutexLocker locked(&m_lock);
         if (const QImage *image = m_known.object(known))
             return *image;
-        there = m_bases.contains(place);
+        there = web || m_bases.contains(place);
         base = m_bases.value(place);
         failed = m_failed.contains(id);
     }
@@ -121,10 +125,11 @@ QImage Covers::open(const QString &id, const QSize &wanted, const std::atomic_bo
     if (keep)
         image = photo::open(kept, largest, false, false);
     if (image.isNull() && there && !failed && !unwanted && !m_stop) {
-        image = make(base + path, inside, unwanted);
+        image = web ? fetch(path, unwanted) : make(base + path, inside, unwanted);
         if (image.isNull() && !unwanted && !m_stop) {
             const QMutexLocker locked(&m_lock);
-            if (m_bases.value(place) == base)
+            // The internet may only have been away.
+            if (!web && m_bases.value(place) == base)
                 m_failed << id;
         }
         if (keep && !image.isNull()) {
@@ -146,6 +151,29 @@ QImage Covers::open(const QString &id, const QSize &wanted, const std::atomic_bo
     const QMutexLocker locked(&m_lock);
     m_known.insert(known, new QImage(image), qMax(1, int(image.sizeInBytes() / 1024)));
     return image;
+}
+
+QImage Covers::fetch(const QString &address, const std::atomic_bool &unwanted)
+{
+    if (shows::safe(address) != address)
+        return {};
+    QNetworkAccessManager net; // Each thread needs its own.
+    QNetworkReply *reply = askWebsite(net, address, 15'000'000, m_way);
+    QEventLoop wait;
+    QObject::connect(reply, &QNetworkReply::finished, &wait, &QEventLoop::quit);
+    // One that sends a little now and then would keep others waiting.
+    QElapsedTimer since;
+    since.start();
+    QTimer look;
+    QObject::connect(&look, &QTimer::timeout, reply, [&] { if (unwanted || m_stop || since.elapsed() > 30000) reply->abort(); });
+    look.start(100);
+    if (!reply->isFinished())
+        wait.exec();
+    const QByteArray out = reply->error() == QNetworkReply::NoError ? reply->readAll() : QByteArray();
+    QTemporaryFile file;
+    if (out.isEmpty() || !file.open() || file.write(out) != out.size() || !file.flush())
+        return {};
+    return photo::open(file.fileName(), largest, false, false);
 }
 
 QImage Covers::make(const QString &path, bool inside, const std::atomic_bool &unwanted)
