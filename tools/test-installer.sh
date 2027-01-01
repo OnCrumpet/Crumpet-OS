@@ -7,7 +7,8 @@ set -uo pipefail
 [ "$(id -u)" = 0 ] || { echo "This needs root, for loop devices."; exit 1; }
 top=$(dirname "$(dirname "$(readlink -f "$0")")")
 for one in sfdisk systemd-repart jq losetup mdir mkfs.vfat mkfs.ext4 mkfs.ntfs; do command -v $one > /dev/null || { echo "$one is missing."; exit 1; }; done
-export WORK; WORK=$(mktemp -d)
+# Not in /tmp, which is in memory and can be too small for all the disks.
+export WORK; WORK=$(mktemp -d "${TMPDIR:-/var/tmp}/crumpet-installer.XXXXXX")
 loops=()
 trap 'umount "$WORK"/run/* 2>/dev/null; losetup -d "${loops[@]}" 2>/dev/null; rm -rf "$WORK"' EXIT
 mkdir "$WORK"/{bin,lib,run}
