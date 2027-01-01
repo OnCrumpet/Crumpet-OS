@@ -83,9 +83,11 @@ is_asked_for() { # PARTITION
 ask() { # PARTITION
   mkdir -p /run/crumpet-os && touch /run/crumpet-os/asked # For crumpet-os-deadline.service.
   while sleep 60; do systemd-notify EXTEND_TIMEOUT_USEC=300000000; done > /dev/null 2>&1 & local waiting=$!
-  # To be read from a sofa too. In the letters of the start it is one thin line.
-  setfont --double --console=/dev/tty1 2> /dev/null
-  local wrong= ok
+  # To be read from a sofa too. In the letters of the start it is one thin line. The screen only gets its letters from
+  # the first one that is written there, a moment later, and until then none can be chosen.
+  local wrong= ok tries=25
+  printf '.\r' 2> /dev/null > "${CRUMPET_SCREEN:-/dev/tty1}"
+  until setfont --double --console=/dev/tty1 2> /dev/null || [ $((tries--)) = 0 ]; do sleep .2; done
   while :; do
     lock=$(systemd-ask-password --timeout=0 --id=crumpet-data "${wrong}Passphrase for the files on this device:") || { kill $waiting; return 1; }
     open_with "$1"; ok=$?
