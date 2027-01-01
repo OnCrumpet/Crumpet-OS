@@ -126,5 +126,8 @@
  "Will be deleted, with all files there": "Wird gelöscht, mit allen Dateien darauf",
  "May no longer start: %1": "Startet vielleicht nicht mehr: %1",
  "Its files stay, but you are deleting what starts it.": "Die Dateien bleiben, aber du löschst, was es startet.",
- "Crumpet OS, or a part of it such as its files, is already on this disk, and two would get in each other's way.": "Crumpet OS oder ein Teil davon, etwa seine Dateien, ist schon auf diesem Laufwerk, und zwei würden sich in die Quere kommen."
+ "Crumpet OS, or a part of it such as its files, is already on this disk, and two would get in each other's way.": "Crumpet OS oder ein Teil davon, etwa seine Dateien, ist schon auf diesem Laufwerk, und zwei würden sich in die Quere kommen.",
+ "In Crumpet OS, hold Home and choose to restart into it. Or without Crumpet OS:": "Halte in Crumpet OS Home gedrückt und wähle dort den Neustart damit. Oder ohne Crumpet OS:",
+ "In Crumpet OS, open “%1” among the apps. Or without Crumpet OS:": "Öffne in Crumpet OS „%1“ bei den Apps. Oder ohne Crumpet OS:",
+ "Restart into another system": "Mit einem anderen System neu starten"
 }

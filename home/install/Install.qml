@@ -212,6 +212,11 @@ Window {
             unclear: qsTr("The list of partitions on this disk is damaged."),
             ours: qsTr("Crumpet OS, or a part of it such as its files, is already on this disk, and two would get in each other's way.") })[one.beside]
     }
+    /// The easier way, where there is one: docs/OTHER-SYSTEMS.md.
+    function restartsInto() {
+        return setup.edition === "tv" ? qsTr("In Crumpet OS, hold Home and choose to restart into it. Or without Crumpet OS:") + " "
+            : setup.edition === "desk" ? qsTr("In Crumpet OS, open “%1” among the apps. Or without Crumpet OS:").arg(qsTr("Restart into another system")) + " " : ""
+    }
     function linesNow() {
         if (leaving) return []
         if (page === "language") return setup.languages.map(one => ({ id: one.id, label: one.name, likely: one.id === setup.language, run: () => { setup.setLanguage(one.id); window.open("what") } }))
@@ -235,7 +240,7 @@ Window {
             { label: qsTr("Restart"), sign: "restart", run: () => window.leave("restart") },
             { label: qsTr("Turn off"), sign: "power", run: () => window.leave("off") },
             ...(notes.includes("order") ? [{ kind: "says", sign: "info", label: qsTr("If something else starts"), about: qsTr("This device did not put Crumpet OS first. Choose it in the device's start menu. Its key is often F12, F11, F8 or Esc, right after switching on.") }] : []),
-            ...(how === "beside" && leftOn(disk) && !startGoes(disk) ? [{ kind: "says", sign: "info", label: qsTr("To start %1").arg(leftOn(disk)), about: qsTr("Choose it in the device's start menu. Its key is often F12, F11, F8 or Esc, right after switching on.") }] : [])]
+            ...(how === "beside" && leftOn(disk) && !startGoes(disk) ? [{ kind: "says", sign: "info", label: qsTr("To start %1").arg(leftOn(disk)), about: restartsInto() + qsTr("Choose it in the device's start menu. Its key is often F12, F11, F8 or Esc, right after switching on.") }] : [])]
         return [ // failed
             { label: qsTr("Choose a disk again"), sign: "undo", run: () => window.open("where") },
             { label: qsTr("Turn off"), sign: "power", run: () => window.leave("off") },

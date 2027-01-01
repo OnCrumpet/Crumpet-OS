@@ -126,5 +126,8 @@
  "Will be deleted, with all files there": "Se eliminará, con todos sus archivos",
  "May no longer start: %1": "Puede que ya no arranque: %1",
  "Its files stay, but you are deleting what starts it.": "Sus archivos se quedan, pero eliminas lo que lo arranca.",
- "Crumpet OS, or a part of it such as its files, is already on this disk, and two would get in each other's way.": "Crumpet OS, o una parte como sus archivos, ya está en este disco, y dos se estorbarían."
+ "Crumpet OS, or a part of it such as its files, is already on this disk, and two would get in each other's way.": "Crumpet OS, o una parte como sus archivos, ya está en este disco, y dos se estorbarían.",
+ "In Crumpet OS, hold Home and choose to restart into it. Or without Crumpet OS:": "En Crumpet OS, mantén pulsado Inicio y elige reiniciar con él. O sin Crumpet OS:",
+ "In Crumpet OS, open “%1” among the apps. Or without Crumpet OS:": "En Crumpet OS, abre «%1» entre las aplicaciones. O sin Crumpet OS:",
+ "Restart into another system": "Reiniciar con otro sistema"
 }

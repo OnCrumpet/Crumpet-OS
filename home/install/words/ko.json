@@ -126,5 +126,8 @@
  "Will be deleted, with all files there": "안에 있는 파일과 함께 모두 삭제됩니다",
  "May no longer start: %1": "더 이상 시작하지 않을 수 있음: %1",
  "Its files stay, but you are deleting what starts it.": "파일은 남지만, 시작에 필요한 것을 삭제하게 됩니다.",
- "Crumpet OS, or a part of it such as its files, is already on this disk, and two would get in each other's way.": "Crumpet OS 또는 그 파일 같은 일부가 이미 이 디스크에 있으며, 두 개가 있으면 서로 방해가 됩니다."
+ "Crumpet OS, or a part of it such as its files, is already on this disk, and two would get in each other's way.": "Crumpet OS 또는 그 파일 같은 일부가 이미 이 디스크에 있으며, 두 개가 있으면 서로 방해가 됩니다.",
+ "In Crumpet OS, hold Home and choose to restart into it. Or without Crumpet OS:": "Crumpet OS에서 홈을 길게 누르고 다시 시작하여 실행하는 항목을 선택하세요. Crumpet OS 없이 하려면:",
+ "In Crumpet OS, open “%1” among the apps. Or without Crumpet OS:": "Crumpet OS의 앱에서 ‘%1’을(를) 여세요. Crumpet OS 없이 하려면:",
+ "Restart into another system": "다시 시작하여 다른 시스템 실행"
 }
