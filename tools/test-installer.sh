@@ -190,7 +190,7 @@ both 900M; mount -o ro "${new}p4" "$WORK/m"; only "$new"; is "one in use" "$(wha
 touch "$WORK/hidden" # As when it runs from another Linux, in a folder of its own.
 is "  also if what is mounted does not show" "$(what "$new" | cut -d'|' -f1) $(put "$new" whole)" "used changed"
 id=$($real_sfdisk --part-uuid "$new" 4)
-is "  nor can it be deleted then" "$(put "$new" beside "" "{\"remove\": [\"$id\"]}")" changed; kept "$new"; rm "$WORK/hidden"; umount "$WORK/m"
+is "  nor can it be deleted then" "$(put "$new" beside "" "{\"remove\": [\"$id\"]}")" changed; rm "$WORK/hidden"; umount "$WORK/m"; kept "$new"
 disk 800M; other=$new; disk 800M; mkfs.btrfs -q -d raid1 -m raid1 "$other" "$new"; mount "$other" "$WORK/m"; only "$other" "$new"
 is "one of two disks that hold the same files" "$(what "$other" | cut -d'|' -f1) $(what "$new" | cut -d'|' -f1) $(put "$new" whole)" "used used changed"; umount "$WORK/m"
 disk 800M; only "$new" "$empty"; is "another disk has Crumpet OS" "$(what "$new" | cut -d'|' -f1) $(put "$new" whole)" "elsewhere changed"
