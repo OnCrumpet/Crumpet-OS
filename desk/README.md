@@ -29,8 +29,9 @@ switch it off, which its owner then sees. It is not asked before the system is c
   KDE's plugin "LockDevice", which can be switched off for each device in KDE Connect's settings.
 - **Going back to a version from before there was a password**, in the start menu or on the repair screen, opens the
   desktop without asking. That ends once the computer has had two updates.
-- Any program the person runs can type wrong passwords, and keep the person waiting, or choose a password where
-  there is none. Then the repair screen helps.
+- The lock is for people at the screen, not for programs that already run as the person. Those can open it through
+  systemd, as on other Linux desktops, and keep the person waiting with wrong passwords or open connections.
+  Where there is no password they can choose one: then the repair screen helps.
 - "Switch User" is not offered, as there is only one.
 - When the screen locks by itself is Plasma's own page, "Screen Locking". "Never require password" there
   opens the lock without this one.

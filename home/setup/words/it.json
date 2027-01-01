@@ -152,5 +152,6 @@
  "When the computer starts, wakes up, or was left alone for a while.": "Quando il computer si avvia, si riattiva o resta inutilizzato per un po’.",
  "Whoever sits down at the computer can then use it.": "Chiunque si sieda al computer potrà usarlo.",
  "The same password once more": "La stessa password ancora una volta",
- "The new password, 4 characters or more": "La nuova password, almeno 4 caratteri"
+ "The new password, 4 characters or more": "La nuova password, almeno 4 caratteri",
+ "A password needs 4 to 64 characters that can be typed.": "Una password richiede da 4 a 64 caratteri che si possano digitare."
 }

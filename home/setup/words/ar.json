@@ -152,5 +152,6 @@
  "When the computer starts, wakes up, or was left alone for a while.": "عند بدء تشغيل الحاسوب أو تنبيهه، أو بعد تركه لفترة.",
  "Whoever sits down at the computer can then use it.": "عندها يمكن لأي شخص يجلس أمام الحاسوب أن يستخدمه.",
  "The same password once more": "كلمة المرور نفسها مرة أخرى",
- "The new password, 4 characters or more": "كلمة المرور الجديدة، 4 أحرف أو أكثر"
+ "The new password, 4 characters or more": "كلمة المرور الجديدة، 4 أحرف أو أكثر",
+ "A password needs 4 to 64 characters that can be typed.": "يجب أن تتكون كلمة المرور من 4 إلى 64 حرفًا يمكن كتابتها."
 }

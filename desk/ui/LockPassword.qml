@@ -73,14 +73,12 @@ KCM.SimpleKCM {
             Kirigami.PasswordField {
                 id: fresh
                 objectName: "fresh"
-                maximumLength: 64
                 Kirigami.FormData.label: qsTr("New password:")
                 onAccepted: again.forceActiveFocus()
             }
             Kirigami.PasswordField {
                 id: again
                 objectName: "again"
-                maximumLength: 64
                 Kirigami.FormData.label: qsTr("Once more:")
                 onAccepted: page.change()
             }

@@ -152,5 +152,6 @@
  "When the computer starts, wakes up, or was left alone for a while.": "Когда компьютер включается, выходит из сна или им какое-то время не пользовались.",
  "Whoever sits down at the computer can then use it.": "Тогда компьютером сможет пользоваться любой, кто за него сядет.",
  "The same password once more": "Тот же пароль ещё раз",
- "The new password, 4 characters or more": "Новый пароль, не меньше 4 символов"
+ "The new password, 4 characters or more": "Новый пароль, не меньше 4 символов",
+ "A password needs 4 to 64 characters that can be typed.": "Пароль должен содержать от 4 до 64 символов, которые можно набрать."
 }

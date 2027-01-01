@@ -52,6 +52,14 @@ Item {
             type("abc")
             compare(kcm.lock.asked, [])
         }
+        function test_aLongOneIsNotCut() {
+            // Or the page would say that it is kept, and it would not open the lock.
+            const long = "x".repeat(65)
+            field("fresh").forceActiveFocus()
+            type(long)
+            type(long)
+            compare(kcm.lock.asked, [long + "/"])
+        }
         function test_changingNeedsTheOldOne() {
             kcm.lock.on = true
             field("fresh").text = field("again").text = "efgh"

@@ -152,5 +152,6 @@
  "When the computer starts, wakes up, or was left alone for a while.": "电脑启动、唤醒或闲置一段时间后。",
  "Whoever sits down at the computer can then use it.": "这样任何坐到电脑前的人都可以使用它。",
  "The same password once more": "再输入一次相同的密码",
- "The new password, 4 characters or more": "新密码，至少 4 个字符"
+ "The new password, 4 characters or more": "新密码，至少 4 个字符",
+ "A password needs 4 to 64 characters that can be typed.": "密码需要 4 到 64 个可输入的字符。"
 }

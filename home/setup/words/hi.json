@@ -152,5 +152,6 @@
  "When the computer starts, wakes up, or was left alone for a while.": "जब कंप्यूटर चालू हो, नींद से जागे या कुछ देर इस्तेमाल न हुआ हो।",
  "Whoever sits down at the computer can then use it.": "तब कंप्यूटर पर बैठने वाला कोई भी व्यक्ति उसे इस्तेमाल कर सकता है।",
  "The same password once more": "वही पासवर्ड एक बार और",
- "The new password, 4 characters or more": "नया पासवर्ड, 4 या ज़्यादा अक्षर"
+ "The new password, 4 characters or more": "नया पासवर्ड, 4 या ज़्यादा अक्षर",
+ "A password needs 4 to 64 characters that can be typed.": "पासवर्ड में 4 से 64 ऐसे अक्षर होने चाहिए जिन्हें टाइप किया जा सके।"
 }

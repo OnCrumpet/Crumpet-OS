@@ -39,6 +39,12 @@ class Words(unittest.TestCase):
                 self.assertEqual(one.count("%1"), other.count("%1"), (language, one))
                 self.assertNotIn("PIN", other, language)
 
+    def test_what_the_system_says_to_both_pages(self):
+        # It comes in English, and a page only translates it when it knows it word for word.
+        said, = re.findall(r'No\("(A password needs [^"]+)"\)', text("mkosi.extra/usr/lib/crumpet-os/protect"))
+        for page in ("desk/ui/LockPassword.qml", "home/setup/Setup.qml"):
+            self.assertIn(f'=== "{said}" ? qsTr("{said}")', text(page), page)
+
 
 class OnTheLockScreen(unittest.TestCase):
     def setUp(self):

@@ -152,5 +152,6 @@
  "When the computer starts, wakes up, or was left alone for a while.": "パソコンの起動時、スリープからの復帰時、しばらく使わなかったとき。",
  "Whoever sits down at the computer can then use it.": "パソコンの前に座った人なら誰でも使えるようになります。",
  "The same password once more": "同じパスワードをもう一度",
- "The new password, 4 characters or more": "新しいパスワード（4 文字以上）"
+ "The new password, 4 characters or more": "新しいパスワード（4 文字以上）",
+ "A password needs 4 to 64 characters that can be typed.": "パスワードは、入力できる文字で 4～64 文字にしてください。"
 }

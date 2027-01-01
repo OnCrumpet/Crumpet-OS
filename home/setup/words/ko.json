@@ -152,5 +152,6 @@
  "When the computer starts, wakes up, or was left alone for a while.": "컴퓨터를 켤 때, 절전 모드에서 깨울 때, 한동안 쓰지 않았을 때.",
  "Whoever sits down at the computer can then use it.": "컴퓨터 앞에 앉은 사람은 누구나 사용할 수 있게 됩니다.",
  "The same password once more": "같은 비밀번호를 한 번 더",
- "The new password, 4 characters or more": "새 비밀번호, 4자 이상"
+ "The new password, 4 characters or more": "새 비밀번호, 4자 이상",
+ "A password needs 4 to 64 characters that can be typed.": "비밀번호는 입력할 수 있는 문자 4~64자여야 합니다."
 }
