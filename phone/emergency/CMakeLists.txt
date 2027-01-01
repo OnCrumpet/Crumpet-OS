@@ -24,7 +24,7 @@ add_test(NAME emergency-numbers COMMAND emergency-numbers-test)
 install(TARGETS emergency-call RUNTIME DESTINATION lib/crumpet-os)
 
 # The page for it. It lies over the lock screen, as KDE's telephone does.
-find_package(Qt6 6.8 REQUIRED COMPONENTS Quick DBus Svg WaylandClient)
+find_package(Qt6 6.8 REQUIRED COMPONENTS Quick DBus Svg Test WaylandClient)
 find_package(ICU REQUIRED COMPONENTS i18n uc)
 find_package(KF6Config REQUIRED)
 pkg_check_modules(WAYLAND_CLIENT REQUIRED IMPORTED_TARGET wayland-client)
@@ -39,6 +39,11 @@ add_executable(crumpet-emergency src/main.cpp src/help.cpp ${shared}/weather/src
 qt_generate_wayland_protocol_client_sources(crumpet-emergency FILES ${PLASMA_PROTOCOLS}/kde-lockscreen-overlay-v1.xml)
 target_compile_definitions(crumpet-emergency PRIVATE SHARE_DIR="${CMAKE_INSTALL_FULL_DATADIR}/crumpet-home" LIB_DIR="${CMAKE_INSTALL_PREFIX}/lib/crumpet-os")
 target_link_libraries(crumpet-emergency PRIVATE Qt6::Quick Qt6::DBus Qt6::Svg Qt6::WaylandClient PkgConfig::WAYLAND_CLIENT ICU::i18n ICU::uc KF6::ConfigCore)
+
+add_executable(emergency-help-test tests/help.cpp src/help.cpp src/help.h)
+target_include_directories(emergency-help-test PRIVATE src)
+target_link_libraries(emergency-help-test PRIVATE Qt6::DBus Qt6::Test)
+add_test(NAME emergency-help COMMAND emergency-help-test)
 
 install(TARGETS crumpet-emergency RUNTIME DESTINATION ${CMAKE_INSTALL_BINDIR})
 install(DIRECTORY ui/ DESTINATION ${UI}/emergency)

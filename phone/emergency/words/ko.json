@@ -7,6 +7,7 @@
  "It rings": "신호가 가는 중",
  "Connected": "연결됨",
  "The call has ended": "통화가 끝났습니다",
+ "The modem did not confirm that the call has ended. Turn the phone off to be sure.": "모뎀이 통화가 끝났는지 확인해 주지 않았습니다. 확실히 하려면 휴대전화를 끄세요.",
  "The call did not go through. Try again, or use another phone.": "전화가 연결되지 않았습니다. 다시 시도하거나 다른 전화를 사용하세요.",
  "%1 could not be called now, so this is %2.": "지금은 %1에 전화할 수 없어 %2에 전화합니다.",
  "Delete": "지우기",

@@ -17,10 +17,11 @@ rely on Crumpet OS for help in an emergency yet.
 ```
 emergency-call numbers       the numbers for here, the best known first
 emergency-call may NUMBER    0 if it is one for emergencies, 1 if not
-emergency-call call NUMBER   calls, and says "dialing N", "ringing N", "active N", then "ended" or "failed WHY"
+emergency-call call NUMBER   calls, and says "dialing N", "ringing N", "active N", then "ended" or "failed WHY".
+                             "unconfirmed" comes before "ended" if the call may still go on
 emergency-call tone KEY      a key that the other side hears
 emergency-call state         one of those lines for a call that is going on, or "none"
-emergency-call hang-up       ends it
+emergency-call hang-up       ends it. 1 if the modem would not, 2 if ModemManager does not answer, else 0
 ```
 
 `call` ends with 0 after a call, 2 if the number is not one for emergencies, and 3 if there was none:
@@ -45,6 +46,15 @@ Any other number is refused, or a locked phone could call anybody.
   which phones may send over any network, and the page says so.
 - If a number is refused, or the call ends before it rings, it tries 112. If there is more than one modem, it tries each.
 - Another call is ended first. A second wish for help joins the call that is there.
+- It asks logind to keep the phone awake and NetworkManager to leave flight mode, but waits for neither to start. Before the
+  phone's own files are unlocked they can't.
+- If the modem refuses to hang up, ModemManager forgets the call all the same: `state` says "none" and `call` says "ended",
+  though the line may still be open. Only the 1 of `hang-up` tells, or "unconfirmed" if it was `call` that hung up. Then
+  the page says so, and a later 0 does not take it back: a second `hang-up` finds no call any more. After a 2, a `call` that
+  runs goes on trying and has the last word.
+- While ModemManager does not answer, the call counts as going on, and a wish to hang up is repeated until it does. If it
+  hangs for good, `call` does not end either. After more than 20 seconds of quiet it can say
+  "unconfirmed" although the modem did end the call.
 - The call belongs to ModemManager. If the page or this program stops, it goes on, and opening the page shows it again.
 
 The numbers at the top only fill in the number. The call is a second touch elsewhere, because pockets touch too.

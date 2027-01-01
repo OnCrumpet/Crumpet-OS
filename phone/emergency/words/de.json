@@ -7,6 +7,7 @@
  "It rings": "Es klingelt",
  "Connected": "Verbunden",
  "The call has ended": "Der Anruf ist beendet",
+ "The modem did not confirm that the call has ended. Turn the phone off to be sure.": "Das Modem hat nicht bestätigt, dass das Gespräch beendet ist. Schalte das Telefon aus, um sicherzugehen.",
  "The call did not go through. Try again, or use another phone.": "Der Anruf kam nicht durch. Versuche es noch einmal oder nimm ein anderes Telefon.",
  "%1 could not be called now, so this is %2.": "%1 war gerade nicht erreichbar, deshalb ist das %2.",
  "Delete": "Löschen",

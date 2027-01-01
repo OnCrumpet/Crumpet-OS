@@ -12,6 +12,7 @@ adapter; --pty makes a terminal instead and prints its name. On the socket CONTR
     text NUMBER WORDS       someone sends a text
     hangup                  the other side ends the call
     network off|on          it loses its network, and finds it again
+    keep on|off             it does not let go of a call when told to
     refuse NUMBER           the network does not take calls to this number any more
 
 With MODEM=no-sim in the environment there is no SIM card in it. The SIM card names one emergency number,
@@ -102,6 +103,7 @@ class Modem:
         self.texts, self.numbers, self.parts = {}, 0, 0
         self.call = None  # [direction, state, number, when it changes]
         self.sim, self.network, self.refused, self.dropped = os.environ.get("MODEM") != "no-sim", True, set(), set()
+        self.keeps = False
         self.operator_format, self.wants_body, self.next_ring = 0, None, 0
 
     def say(self, *lines):
@@ -135,6 +137,9 @@ class Modem:
             return self.say("OK")
         # The last two end one call of several, by its number, and a call that nobody has taken.
         if command in ("+CHUP", "H", "+CHLD=11", "+CHLD=0") and self.call:
+            if self.keeps:
+                happened(f"keeps {self.call[2]} at {command}")
+                return self.say("ERROR")
             happened(f"ends {self.call[2]}")
             self.call = None
             return self.say("OK")
@@ -186,6 +191,8 @@ class Modem:
         elif what == "network":
             self.network = rest == "on"
             self.say(f"+CREG: {int(self.network)}", f"+CGREG: {int(self.network)}")
+        elif what == "keep":
+            self.keeps = rest == "on"
         elif what == "refuse":
             self.refused.add(rest)
         elif what == "drop":

@@ -6,6 +6,7 @@
 #include <cerrno>
 #include <chrono>
 #include <csignal>
+#include <cstdarg>
 #include <cstddef>
 #include <cstdio>
 #include <cstdlib>
@@ -54,6 +55,15 @@ struct Modem {
 };
 
 static sd_bus *bus = nullptr;
+static bool noAnswer = false; ///< ModemManager was asked and kept quiet. That says nothing about a call: it may go on.
+
+static bool unsure = false; ///< The call that was followed last may still go on, though ModemManager knows it no more.
+
+static int heard(int r)
+{
+    noAnswer |= r == -ETIMEDOUT;
+    return r;
+}
 
 static void say(const std::string &line)
 {
@@ -81,7 +91,7 @@ static std::string string(const std::string &path, const char *interface, const 
 {
     Error error;
     char *value = nullptr;
-    if (sd_bus_get_property_string(bus, service, path.c_str(), interface, name, &error.e, &value) < 0)
+    if (heard(sd_bus_get_property_string(bus, service, path.c_str(), interface, name, &error.e, &value)) < 0)
         return {};
     std::string text = value;
     free(value);
@@ -92,7 +102,7 @@ static int number(const std::string &path, const char *interface, const char *na
 {
     Error error;
     int value = otherwise;
-    return sd_bus_get_property_trivial(bus, service, path.c_str(), interface, name, &error.e, 'i', &value) < 0 ? otherwise : value;
+    return heard(sd_bus_get_property_trivial(bus, service, path.c_str(), interface, name, &error.e, 'i', &value)) < 0 ? otherwise : value;
 }
 
 /// Goes through a{sv}, and lets `read` have each value. What it does not read is left out.
@@ -117,7 +127,7 @@ static std::vector<Modem> modems()
     std::vector<Modem> all;
     Error error;
     Message reply;
-    if (sd_bus_call_method(bus, service, "/org/freedesktop/ModemManager1", "org.freedesktop.DBus.ObjectManager", "GetManagedObjects", &error.e, &reply.m, "") < 0)
+    if (heard(sd_bus_call_method(bus, service, "/org/freedesktop/ModemManager1", "org.freedesktop.DBus.ObjectManager", "GetManagedObjects", &error.e, &reply.m, "")) < 0)
         return all;
     sd_bus_message *m = reply.m;
     if (sd_bus_message_enter_container(m, 'a', "{oa{sa{sv}}}") < 0)
@@ -239,6 +249,7 @@ static std::string words(const Call &call)
 /// of a call that was still dialling for a refusal, and try the next number.
 static int stopSocket = -1;
 static bool stopped = false;
+static std::string endedElsewhere; ///< The call that the one who said so ends itself. Asked twice, one of both is refused.
 
 /// In the person's own folder, which no sandboxed app and nobody else can reach: whoever could write here could stop
 /// every call for help. Before anyone is signed in it is the system's.
@@ -277,12 +288,12 @@ static void listenForStop()
     umask(before);
 }
 
-static void askToStop()
+static void askToStop(const std::string &ending)
 {
     sockaddr_un address;
     const int from = stopAddress(address) ? socket(AF_UNIX, SOCK_DGRAM | SOCK_CLOEXEC | SOCK_NONBLOCK, 0) : -1;
     if (from >= 0) {
-        sendto(from, "x", 1, 0, reinterpret_cast<const sockaddr *>(&address), sizeof address);
+        sendto(from, ending.data(), ending.size(), 0, reinterpret_cast<const sockaddr *>(&address), sizeof address);
         close(from);
     }
 }
@@ -319,19 +330,39 @@ static int onStarted(sd_bus_message *m, void *data, sd_bus_error *)
     auto *told = static_cast<Told *>(data);
     told->answered = true;
     told->refused = sd_bus_message_is_method_error(m, nullptr);
+    if (told->refused && sd_bus_message_get_errno(m) == ETIMEDOUT)
+        unsure = true;
     if (told->refused)
         std::fprintf(stderr, "Start: %s\n", sd_bus_message_get_error(m)->message);
     return 0;
 }
 
-/// Asks something of a call that the modem itself has to answer.
-static void ask(const std::string &path, const char *what, const char *tone = nullptr)
+/// Asks something of a call that the modem itself has to answer. False if it said no, or nothing.
+static bool ask(const std::string &path, const char *what, const char *tone = nullptr)
 {
     Error error;
     Message message, reply;
     if (sd_bus_message_new_method_call(bus, &message.m, service, path.c_str(), callInterface, what) < 0 || (tone && sd_bus_message_append(message.m, "s", tone) < 0))
+        return false;
+    if (heard(sd_bus_call(bus, message.m, std::chrono::microseconds(20s).count(), &error.e, &reply.m)) >= 0)
+        return true;
+    std::fprintf(stderr, "%s: %s\n", what, error.e.message);
+    return false;
+}
+
+/// Asks a service that helps with a call, but is not needed for it. Only if it runs already: before the phone's own files
+/// are unlocked these two can't start yet, and the bus would let the call wait for them.
+static void askIfThere(const char *service, const char *path, const char *interface, const char *what, sd_bus_message **reply, const char *types, ...)
+{
+    Error error;
+    Message message;
+    if (sd_bus_message_new_method_call(bus, &message.m, service, path, interface, what) < 0 || sd_bus_message_set_auto_start(message.m, 0) < 0)
         return;
-    if (sd_bus_call(bus, message.m, std::chrono::microseconds(20s).count(), &error.e, &reply.m) < 0)
+    va_list values;
+    va_start(values, types);
+    const int r = sd_bus_message_appendv(message.m, types, values);
+    va_end(values);
+    if (r >= 0 && sd_bus_call(bus, message.m, 0, &error.e, reply) < 0)
         std::fprintf(stderr, "%s: %s\n", what, error.e.message);
 }
 
@@ -354,9 +385,11 @@ static bool listen(std::chrono::milliseconds limit)
         limit = std::min(limit, std::chrono::milliseconds(due > here ? (due - here) / 1000 + 1 : 0));
     pollfd both[] = {{sd_bus_get_fd(bus), short(sd_bus_get_events(bus)), 0}, {stopSocket, POLLIN, 0}};
     poll(both, 2, int(limit.count()));
-    char byte;
-    if (stopSocket >= 0 && recv(stopSocket, &byte, 1, 0) > 0)
+    char path[256];
+    if (const ssize_t size = stopSocket >= 0 ? recv(stopSocket, path, sizeof path, 0) : -1; size >= 0) {
         stopped = true;
+        endedElsewhere.assign(path, size);
+    }
     return deal();
 }
 
@@ -364,7 +397,9 @@ static bool listen(std::chrono::milliseconds limit)
 static bool stay(Told &told, const std::string &number)
 {
     std::string last;
+    unsure = false;
     bool went = false, ending = false;
+    auto asks = Clock::time_point::max();
     for (auto looked = Clock::now();;) {
         if (const auto line = words({told.path, number, told.state}); told.state > Unknown && told.state < Terminated && line != last) {
             say(line);
@@ -373,9 +408,17 @@ static bool stay(Told &told, const std::string &number)
         went |= told.state >= Ringing && told.state < Terminated;
         if (stopped && !ending && told.state > Unknown) {
             ending = true;
-            ask(told.path, "Hangup");
+            // The other one may not have come to it.
+            asks = Clock::now() + (told.path == endedElsewhere ? 5s : 0s);
+        }
+        if (Clock::now() >= asks && told.state != Terminated && !told.gone) {
+            noAnswer = false;
+            unsure = !ask(told.path, "Hangup");
+            asks = noAnswer ? Clock::now() + 1s : Clock::time_point::max();
         }
         if (told.gone || told.state == Terminated) {
+            // ModemManager stopped, or forgot the call before it was over. The modem may still have it.
+            unsure |= told.state > Unknown && told.state < Terminated;
             // Someone else may have started it: KDE's telephone does so with every new call. Then our own
             // wish was refused, and only the reason tells.
             // One that ended while it was still dialling never reached anybody, whatever the modem said to the wish: many
@@ -385,18 +428,29 @@ static bool stay(Told &told, const std::string &number)
         }
         if (told.answered && told.refused && told.state == Unknown)
             return false;
-        if (!listen(1s))
+        if (!listen(1s)) {
+            unsure |= told.state > Unknown;
             return went;
+        }
         // A word can be missed, so it is asked as well.
         if (Clock::now() - looked > 5s) {
-            looked = Clock::now();
+            noAnswer = false;
             const int state = ::number(told.path, callInterface, "State", -1);
+            looked = Clock::now();
             if (state < 0)
-                told.gone = true;
+                told.gone |= !noAnswer;
             else if (state > Unknown)
                 told.state = state;
         }
     }
+}
+
+static int ended()
+{
+    if (unsure)
+        say("unconfirmed");
+    say("ended");
+    return 0;
 }
 
 /// Switches a modem on that somebody switched off, for example with the flight mode.
@@ -404,10 +458,8 @@ static void wake(const Modem &modem)
 {
     if (modem.state < Disabled || modem.state >= Enabled)
         return; // On, or it has no usable SIM card: then it can't be, and takes emergency calls as it is.
-    {
-        Error error;
-        sd_bus_set_property(bus, "org.freedesktop.NetworkManager", "/org/freedesktop/NetworkManager", "org.freedesktop.NetworkManager", "WwanEnabled", &error.e, "b", 1);
-    }
+    askIfThere("org.freedesktop.NetworkManager", "/org/freedesktop/NetworkManager", "org.freedesktop.DBus.Properties", "Set", nullptr, "ssv",
+               "org.freedesktop.NetworkManager", "WwanEnabled", "b", 1);
     Error error;
     Message ask, reply;
     if (sd_bus_message_new_method_call(bus, &ask.m, service, modem.path.c_str(), modemInterface, "Enable") < 0 || sd_bus_message_append(ask.m, "b", 1) < 0)
@@ -485,6 +537,10 @@ static int call(const std::string &typed)
     for (const auto until = Clock::now() + patience; all.empty() && !stopped && Clock::now() < until; all = modems())
         if (!listen(500ms))
             break;
+    if (stopped) {
+        say("ended");
+        return 0;
+    }
     if (all.empty()) {
         say("failed no-modem");
         return 3;
@@ -499,8 +555,7 @@ static int call(const std::string &typed)
         told.answered = true;
         sd_bus_match_signal(bus, nullptr, service, nullptr, callInterface, "StateChanged", onSignal, &told);
         stay(told, there.number);
-        say("ended");
-        return 0;
+        return ended();
     }
     // Any other call has to make room.
     for (const Modem &modem : all)
@@ -510,9 +565,8 @@ static int call(const std::string &typed)
 
     // A phone must not sleep in the middle of it. Held for as long as this runs.
     Message sleepless;
-    Error error;
-    sd_bus_call_method(bus, "org.freedesktop.login1", "/org/freedesktop/login1", "org.freedesktop.login1.Manager", "Inhibit", &error.e, &sleepless.m, "ssss", "sleep:idle",
-                       "Crumpet OS", "An emergency call", "block");
+    askIfThere("org.freedesktop.login1", "/org/freedesktop/login1", "org.freedesktop.login1.Manager", "Inhibit", &sleepless.m, "ssss", "sleep:idle", "Crumpet OS",
+               "An emergency call", "block");
 
     for (Modem &modem : all)
         wake(modem);
@@ -520,18 +574,14 @@ static int call(const std::string &typed)
     for (const std::string &number : {std::string(), std::string("112")})
         for (const Modem &modem : all) {
             listen(0ms);
-            if (stopped) {
-                say("ended");
-                return 0;
-            }
+            if (stopped)
+                return ended();
             place.onlyEmergency = modem.onlyEmergency;
             const std::string dial = number.empty() ? dialled(wanted, place) : number;
             if (!number.empty() && dialled(wanted, place) == number)
                 continue; // That was tried.
-            if (tryCall(modem, dial) || stopped) {
-                say("ended");
-                return 0;
-            }
+            if (tryCall(modem, dial) || stopped)
+                return ended();
         }
     say(all.empty() ? "failed no-modem" : "failed refused");
     return 3;
@@ -577,9 +627,10 @@ int main(int argc, char **argv)
         } else if (what == "state")
             say(there.path.empty() ? "none" : words(there));
         else {
-            askToStop();
-            if (!there.path.empty())
-                ask(there.path, "Hangup");
+            askToStop(there.path);
+            // ModemManager counts a call as over also when the modem refused to end it. Only this answer tells.
+            const bool refused = !there.path.empty() && !ask(there.path, "Hangup");
+            result = !connected || noAnswer ? 2 : refused ? 1 : 0;
         }
     }
     sd_bus_flush_close_unref(bus);

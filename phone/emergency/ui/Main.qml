@@ -149,9 +149,11 @@ Window {
                 horizontalAlignment: Text.AlignHCenter
                 wrapMode: Text.Wrap
                 maximumLineCount: 4
-                color: help.state === "failed" ? Look.bad : Look.text
+                readonly property bool unsure: help.unsure && help.state === "ended"
+                color: unsure || help.state === "failed" ? Look.bad : Look.text
                 font.pixelSize: 19 * Look.u
-                text: help.state === "calling" ? qsTr("Calling") : help.state === "ringing" ? qsTr("It rings") : help.state === "active" ? qsTr("Connected")
+                text: unsure ? qsTr("The modem did not confirm that the call has ended. Turn the phone off to be sure.")
+                    : help.state === "calling" ? qsTr("Calling") : help.state === "ringing" ? qsTr("It rings") : help.state === "active" ? qsTr("Connected")
                     : help.state === "ended" ? qsTr("The call has ended") : qsTr("The call did not go through. Try again, or use another phone.")
                 Accessible.role: Accessible.AlertMessage
                 Accessible.name: text

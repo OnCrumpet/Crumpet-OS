@@ -7,6 +7,7 @@
  "It rings": "对方响铃中",
  "Connected": "已接通",
  "The call has ended": "通话已结束",
+ "The modem did not confirm that the call has ended. Turn the phone off to be sure.": "调制解调器没有确认通话已结束。为确保结束，请关闭手机。",
  "The call did not go through. Try again, or use another phone.": "电话没有接通。请重试，或使用其他电话。",
  "%1 could not be called now, so this is %2.": "现在无法拨打 %1，因此正在拨打 %2。",
  "Delete": "删除",

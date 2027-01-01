@@ -7,6 +7,7 @@
  "It rings": "يرنّ الآن",
  "Connected": "متصل",
  "The call has ended": "انتهت المكالمة",
+ "The modem did not confirm that the call has ended. Turn the phone off to be sure.": "لم يؤكد المودم أن المكالمة انتهت. أوقف تشغيل الهاتف للتأكد.",
  "The call did not go through. Try again, or use another phone.": "لم تنجح المكالمة. حاول مرة أخرى أو استخدم هاتفًا آخر.",
  "%1 could not be called now, so this is %2.": "تعذّر الاتصال بالرقم %1 الآن، لذلك يجري الاتصال بالرقم %2.",
  "Delete": "حذف",

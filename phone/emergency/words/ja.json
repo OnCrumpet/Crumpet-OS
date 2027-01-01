@@ -7,6 +7,7 @@
  "It rings": "呼び出し中",
  "Connected": "接続しました",
  "The call has ended": "通話が終了しました",
+ "The modem did not confirm that the call has ended. Turn the phone off to be sure.": "通話が終わったことをモデムが確認できませんでした。確実に終えるには、電話の電源を切ってください。",
  "The call did not go through. Try again, or use another phone.": "電話がつながりませんでした。もう一度試すか、別の電話を使ってください。",
  "%1 could not be called now, so this is %2.": "今は %1 に発信できなかったため、%2 に発信しています。",
  "Delete": "削除",
