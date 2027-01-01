@@ -101,6 +101,15 @@ Item {
             for (let at = 0; at < 6; at++) { press(Qt.Key_Return); if (installer.looking) installer.found(...installer.disks) }
             compare(puts(), [])
         }
+        function test_aSecondPressAnswersNoPageThatNobodyHasSeen() {
+            toWhere(disk("a", {}))
+            window.unread = 1000
+            press(Qt.Key_Return); keyClick(Qt.Key_Return)
+            compare(window.page, "check")
+            compare(puts(), [])
+            press(Qt.Key_Return)
+            compare(puts().length, 1)
+        }
         function test_erasingSaysWhatGoes() {
             toWhere(disk("a", windows), disk("b", {}))
             choose("Use the whole disk")
