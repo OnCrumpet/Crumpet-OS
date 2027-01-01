@@ -404,8 +404,9 @@ bool Setup::canProtect(const QString &page) const
         return false;
     // Changing a choice needs the PIN of before, and is for the settings.
     const auto status = QJsonDocument::fromJson(process.readAllStandardOutput()).object();
-    // Files always open somehow, so for them it is the choice of before only if it is a code.
-    return page == u"files"_s ? status["mode"_L1] == "open"_L1 : status.contains("mode"_L1) && status["mode"_L1].isNull();
+    // Files always open somehow, so for them it is the choice of before only if it is a code. It needs the PIN of the
+    // system if there is one, which this setup has not heard.
+    return page == u"files"_s ? status["mode"_L1] == "open"_L1 && status["pin"_L1] != "system"_L1 : status.contains("mode"_L1) && status["mode"_L1].isNull();
 }
 
 void Setup::protect(const QString &page, const QString &mode, const QString &pin)
@@ -414,8 +415,10 @@ void Setup::protect(const QString &page, const QString &mode, const QString &pin
     if (std::exchange(m_protecting, true))
         return;
     auto *process = new QProcess(this);
-    connect(process, &QProcess::finished, this, [this, process](int code, QProcess::ExitStatus how) {
+    connect(process, &QProcess::finished, this, [this, process, page, mode, pin](int code, QProcess::ExitStatus how) {
         m_protecting = false;
+        if (code == 0)
+            m_lock = page == u"lock"_s && mode == u"ask"_s ? pin : QString();
         if (const QString key = QString::fromLatin1(process->readAllStandardOutput()).trimmed(); code == 0 && !key.isEmpty())
             Q_EMIT recoveryKey(key);
         if (code == 0 && how == QProcess::NormalExit)
@@ -434,6 +437,8 @@ void Setup::protect(const QString &page, const QString &mode, const QString &pin
     });
     process->start(protector(page), about(page, {u"choose"_s, mode}));
     // Not as an argument: every program can read those.
+    if (page == u"files"_s && !pin.isEmpty())
+        process->write(m_lock.toUtf8() + '\n'); // It was chosen a page before, and a first start code needs it.
     if (!pin.isEmpty())
         process->write(pin.toUtf8() + '\n');
     process->closeWriteChannel();

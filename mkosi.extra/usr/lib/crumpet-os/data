@@ -82,7 +82,10 @@ copy_header() { # PARTITION
   dd if="$1" of=$header bs=4K count=256 iflag=direct conv=noerror,sync status=none; truncate -s 16M $header
 }
 unlock() { # PARTITION
-  open_with "$1" || each_copy "$1" 0 1
+  # A start code that came and went leaves the keys in other places than the first two.
+  open_with "$1" && return
+  local slots; slots=$(about "$1" | jq -r '.keyslots | keys[]')
+  each_copy "$1" ${slots:-0 1}
 }
 each_copy() { # PARTITION SLOT...
   local slot part=$1; shift

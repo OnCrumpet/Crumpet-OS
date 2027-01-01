@@ -78,8 +78,14 @@ start_code() { as_user --pipe --wait crumpet-os-start-code "$@"; }
 opens_with() { printf %s "$1" | cryptsetup open --test-passphrase --key-file - /dev/disk/by-partlabel/crumpet-data; }
 code=4071938265
 choose_start_code() {
-  check "a start code can be chosen without a password" start_code choose ask <<< $code
+  # Whoever holds the open phone must not lock its owner out.
+  check "the phone has a PIN" as_user --pipe --wait crumpet-os-protect lock-screen choose ask <<< 2580
+  check "a start code needs that" is "$(start_code status)" '{"mode": "open", "pin": "lock-screen"}'
+  no_start_code() { ! printf '%s\n' 1111 $code | start_code choose ask && is "$(jq -r .mode <<< "$(start_code status)")" open; }
+  check "  and takes no other one" no_start_code
+  check "a start code can be chosen" start_code choose ask < <(printf '%s\n' 2580 $code)
   local said; said=$(cat /tmp/check.out)
+  check "the PIN can go again" as_user --pipe --wait crumpet-os-protect lock-screen choose open <<< 2580
   check "there is a recovery key" grep -qxE '[0-9]{30}' <<< "$said"
   check "the phone says that it has a start code" is "$(start_code status)" '{"mode": "ask"}'
   check "the files open with it" opens_with $code

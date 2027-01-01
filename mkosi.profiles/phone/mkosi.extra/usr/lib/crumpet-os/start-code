@@ -12,6 +12,8 @@ import contextlib, fcntl, json, os, re, secrets, subprocess, sys
 OPENED = "crumpet-data"
 IN_MEMORY = "/run/crumpet-os"
 EDITION = "/usr/lib/crumpet-os/edition"
+PINS = "/var/lib/crumpet-os"
+PROTECT = "/usr/lib/crumpet-os/protect"
 NO_SECRET = "crumpet"  # As in "data".
 TOKEN = "crumpet-start-code"
 LEAST = 10
@@ -101,11 +103,32 @@ class Keys:
         if self.slots != set(keep):
             raise OSError("An old key is still there.")
 
+    def left(self):
+        """A key from before that still opens everything, as it could not be destroyed."""
+        return bool(self.token) and self.slots != set(self.token["keyslots"])
+
+
+def guard():
+    """Whose PIN the first code needs, if there is one: whoever chooses a code and tells nobody has as good as erased
+    the phone at its next restart. The system's PIN is there against that."""
+    for which, place in ("system", "protection"), ("lock-screen", "lock-screen"):
+        with contextlib.suppress(FileNotFoundError), open(f"{PINS}/{place}/mode") as f:
+            if f.read().strip() == "ask":
+                return which
+    return None
+
+
+def check_pin(which, pin):
+    done = subprocess.run([PROTECT, "check", *([which] if which != "system" else [])], input=pin, capture_output=True, text=True)
+    if done.returncode:
+        raise No(done.stdout.strip() or "That is not the PIN.")
+
 
 def easy(code):
-    """What everybody tries first: one or two digits over and over, or counting up or down."""
+    """What everybody tries first: one or two digits over and over, a short code twice, or counting up and down. Of the
+    codes that chance makes, this refuses one in some hundreds."""
     steps = {(int(b) - int(a)) % 10 for a, b in zip(code, code[1:])}
-    return len(set(code)) < 3 or len(steps) == 1 or any(code == (code[:n] * len(code))[:len(code)] for n in range(1, 5))
+    return len(set(code)) < 3 or len(steps) < 4 or any(code == (code[:n] * len(code))[:len(code)] for n in range(1, len(code) // 2 + 1))
 
 
 def language():
@@ -117,7 +140,8 @@ def language():
 
 
 def choose(mode, code, old):
-    """The new recovery key, if there is a code now."""
+    """What to answer: with a code, the new recovery key. "old" is the code of before or its recovery key, or for a
+    first one the PIN that guard() names."""
     if mode not in ("ask", "open"):
         raise No("There is no such choice.")
     with open(EDITION) as f:
@@ -134,8 +158,10 @@ def choose(mode, code, old):
         if not old or not keys.opens(keys.of(which), old):
             raise No("That is not the start code.")
     elif mode == "open":
-        return None
+        return {}
     else:
+        if which := guard():
+            check_pin(which, old)
         old = NO_SECRET
         if not keys.opens(sorted(keys.slots), old):
             raise No("The files have a passphrase from the installer already.")
@@ -143,8 +169,9 @@ def choose(mode, code, old):
         new = [keys.add(NO_SECRET, old, QUICK) for _ in range(2)]
         # From here on nobody is asked. The old ones only open what is open to everyone now.
         must("token", "remove", "--token-id", keys.number, keys.part)
-        keys.only(new)
-        return None
+        with contextlib.suppress(OSError):  # They open nothing that is not open anyway, and go with the next code.
+            keys.only(new)
+        return {}
     recovery = "".join(secrets.choice("0123456789") for _ in range(RECOVERY))
     # Twice, as one bad spot on the disk must not cost everything.
     new = [keys.add(code, old, SLOW) for _ in range(2)]
@@ -157,9 +184,10 @@ def choose(mode, code, old):
     try:
         keys.only(token["keyslots"])
     except OSError as error:
+        # The code counts, so its recovery key has to be told all the same.
         print(error, file=sys.stderr)
-        raise No("The code counts, but an old key could not be destroyed. Restart the phone and choose a code once more.") from None
-    return recovery
+        return {"recovery": recovery, "left": True}
+    return {"recovery": recovery}
 
 
 @contextlib.contextmanager
@@ -180,10 +208,14 @@ def main():
             raise ValueError
         with alone():
             if request.get("status"):
-                answer = {"mode": "ask" if Keys().token else "open"}
+                keys = Keys()
+                answer = {"mode": "ask" if keys.token else "open"}
+                if keys.left():
+                    answer["left"] = True
+                if not keys.token and (which := guard()):
+                    answer["pin"] = which
             else:
-                recovery = choose(*wanted)
-                answer = {"recovery": recovery} if recovery else {}
+                answer = choose(*wanted)
     except No as no:
         answer = {"error": str(no)}
     except (ValueError, AttributeError, KeyError, TypeError) as error:

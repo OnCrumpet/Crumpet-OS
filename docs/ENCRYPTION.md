@@ -32,6 +32,10 @@ refused, a birthday is not.
 **The recovery key** has 30 digits and is made by chance. It is shown once, to be written down. Each new start code comes
 with a new one, and the old one stops working. Whoever loses both loses the files: there is no other way in, for us neither.
 
+**The first code needs the PIN** of the system, or else that of the lock screen, if there is one. Otherwise anyone who
+holds the open phone for a minute, or a program on it, could lock the files with a code that nobody else knows. With
+neither PIN nothing stops that, just as nothing stops them from deleting the files.
+
 What it means to have one:
 
 - After a restart the phone asks for it with a page of digits. Nobody is called back or woken until then:
@@ -41,16 +45,19 @@ What it means to have one:
   tried**, and whether both sides hear each other is not known: the desktop's sound has not started by then.
 - Nobody can call back before the files are open, the emergency services neither.
 - The page is in the language that the phone had when the code was chosen.
-- "Forgot the start code?" there takes the recovery key, or erases everything.
+- "Forgot the start code?" there takes the recovery key, or erases everything. Erasing waits for an hour in which
+  anyone can cancel it, as on the repair screen without the PIN: whether there is one is among the files that are locked.
+- The settings show the recovery key for a quarter of an hour at most, or whoever holds the open phone later could read it.
 - A phone that is on and only locked has its files open. Somebody who can get past the lock screen, or read the memory
   of a running phone, needs no start code.
 - It protects the files, not the system. Somebody who had the phone in their hands could have put a system there that
   writes down what is typed. Only Secure Boot would show that.
 - A memory chip may keep an old copy of a spot that was written over. So the key that was locked with no secret could
-  still be found by someone who takes the chip apart, if the code was chosen later. Encrypting
+  still be found by someone who takes the chip apart. Every phone begins with such a key, also one whose code was chosen in
+  the first setup. Encrypting
   everything anew would end that, and is not offered yet.
 - Going back to a version from before there were start codes does not work while there is one: that version cannot ask
-  for it, and shows its repair screen. Switch the code off first.
+  for it, and shows its repair screen. Switch the code off first. No such version was ever published.
 
 ### How it is kept
 

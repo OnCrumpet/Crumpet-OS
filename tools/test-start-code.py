@@ -5,7 +5,7 @@ what it locks, and that nobody is locked out and nothing stays open when the pow
 What stands between is the real "data", "start-code" and "ask-start-code". Made up are the disk's table, the screen and
 whoever sits at it. Keys are made quicker to guess here than on a phone, but for one check that looks at that.
 """
-import json, os, shutil, subprocess, sys, tempfile
+import json, os, re, shutil, subprocess, sys, tempfile
 
 top = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
 work = tempfile.mkdtemp()
@@ -23,6 +23,7 @@ def program(name, text):
     os.chmod(f"{work}/{name}", 0o755)
 
 
+# While there is a "bad", the disk has a spot that cannot be read: cryptsetup gives up there, and not on a copy.
 # What is in "cut" kills whoever runs it, as when the power goes: "3 before" or "3 after" is the third change to the
 # keys, and "3 fails" only fails.
 program("bin/cryptsetup", f'''#!/bin/bash
@@ -34,6 +35,7 @@ for a; do case $a in
 esac; done
 [ "$1" != --batch-mode ] || what=$2; what=${{what:-$1}}
 [ "$what" != status ] || {{ echo "  device:  {part}"; exit; }}
+if [ -e {work}/bad ] && [[ $what == @(open|luksDump) && $* == *" {part}"* && " $* " != *" --header "* ]]; then exit 1; fi
 if [ "$what" = open ] && [[ " $* " != *" --test-passphrase "* ]]; then
   opens=yes; unset 'args[-1]'; args+=(--test-passphrase)
 fi
@@ -54,8 +56,10 @@ table = json.dumps({"partitiontable": {"partitions": [{"name": "crumpet-data", "
 program("bin/sfdisk", f"#!/bin/bash\necho '{table}'\n")
 program("bin/findmnt", "#!/bin/bash\necho /dev/disk1\n")
 program("bin/lsblk", "#!/bin/bash\necho disk\n")
-for name in "systemctl", "systemd-notify", "udevadm":
-    program(f"bin/{name}", f"#!/bin/bash\necho {name} $* >> {work}/did\n")
+for name, ends in ("systemctl", "[[ $* != *crumpet-os-reset* ]]"), ("systemd-notify", ""), ("udevadm", ""), ("mount", ""), ("umount", ""), ("bootctl", "exit 1"):
+    program(f"bin/{name}", f"#!/bin/bash\necho {name} $* >> {work}/did\n{ends}\n")
+# The right PIN and whose it is are in "pin".
+program("lib/protect", f"#!/bin/bash\n[ \"$*:$(cat)\" = \"$(cat {work}/pin)\" ] || {{ echo 'That is not the PIN.'; exit 1; }}\n")
 program("bin/systemd-ask-password", f"#!/bin/bash\nIFS= read -r line < {work}/typed || exit 1; sed -i 1d {work}/typed; echo \"$line\"\n")
 # Somebody at the screen: for each page, an answer from "typed". What the pages said is in "pages".
 program("lib/crumpet-repair-screen", f'''#!/bin/bash
@@ -81,8 +85,11 @@ def copy(source, name, *changes):
 
 
 copy("mkosi.extra/usr/lib/crumpet-os/data", "data", ("[ -b ", "[ -f "), ("iflag=direct ", ""))
-copy("repair/ask-start-code", "ask-start-code")
-copy("mkosi.profiles/phone/mkosi.extra/usr/lib/crumpet-os/start-code", "start-code", ("/etc/locale.conf", f"{work}/locale.conf"))
+copy("repair/ask-start-code", "ask-start-code", ("/sys/firmware/efi/efivars", work))
+with open(f"{work}/LoaderDevicePartUUID-4a67b082-0a4c-41cf-b6c7-440b29bb8c4f", "wb") as f:
+    f.write(b"\0\0\0\0" + "ABC-1\0".encode("utf-16-le"))
+copy("mkosi.profiles/phone/mkosi.extra/usr/lib/crumpet-os/start-code", "start-code", ("/etc/locale.conf", f"{work}/locale.conf"),
+     ("/var/lib/crumpet-os", f"{work}/pins"))
 with open(f"{work}/locale.conf", "w") as f:
     f.write("LANG=de_DE.UTF-8\n")
 environment = {**os.environ, "PATH": f"{work}/bin:{path}"}
@@ -159,7 +166,7 @@ fresh()
 check("without a code it says so", request(status=True), {"mode": "open"})
 check("and nobody is asked at the start", (start(), said("pages", "title")), ((0, True), False))
 for bad, why in (("407193826", "at least 10"), ("40719x8265", "at least 10"), ("4" * 30, "at least 10"), ("", "at least 10"), ("1111111111", "easy"),
-                 ("1234567890", "easy"), ("0987654321", "easy"), ("1212121212", "easy"), ("2580258025", "easy")):
+                 ("1234567890", "easy"), ("0987654321", "easy"), ("1212121212", "easy"), ("2580258025", "easy"), ("1234512345", "easy"), ("1122334455", "easy"), ("1234567899", "easy"), ("1234554321", "easy")):
     check(f"{bad or 'nothing'} is not taken", why in request(mode="ask", code=bad).get("error", ""))
 edition("tv")
 check("only on a phone", "Only a phone" in request(mode="ask", code=CODE)["error"])
@@ -188,6 +195,20 @@ check("  and says when it was wrong", said("pages", "text That is not the recove
 check("nobody can go past it", start("forgot", "cancel", "forgot", "recovery", "cancel", "cancel", "pin 3"), (1, False))
 start("forgot", "erase", "cancel", "cancel")
 check("erasing is asked about first", said("did", "crumpet-os-reset"), False)
+start("forgot", "erase", "yes", "cancel", "cancel")
+check("and can be cancelled for an hour", (said("pages", "wait 3600 go"), said("did", "crumpet-os-reset")), (True, False))
+os.makedirs(run, exist_ok=True)
+start("forgot", "erase", "yes", "go", "cancel", "cancel")
+with open(f"{work}/did") as f:
+    did = [line.strip() for line in f if line.startswith(("mount", "umount")) or "crumpet-os-reset" in line]
+at = "/efi" if os.path.isdir("/efi") else "/boot"
+check("then it erases, with the start files where it looks for them", did,
+      [f"mount -t vfat -o umask=0077 /dev/disk/by-partuuid/abc-1 {at}", "systemctl start --job-mode=ignore-dependencies crumpet-os-reset.service", f"umount {at}"])
+check("  and says when that did not work", said("pages", "title Erasing did not work"))
+open(f"{work}/bad", "w").close()
+check("a bad spot does not hide that there is a code", start("pin " + CODE), (0, True))
+check("  nor is a wrong one right there", data("try", typed=OTHER + "\n"), (2, False))
+os.unlink(f"{work}/bad")
 open(f"{work}/no-screen", "w").close()
 check("without a screen it asks in letters", start("12", "", CODE), (0, True))
 os.unlink(f"{work}/no-screen")
@@ -202,6 +223,37 @@ newer = request(mode="ask", code=OTHER, old=recovery)["recovery"]
 check("who forgot the code can choose another", [opens(one) for one in (OTHER, newer, CODE, recovery, "crumpet")], [True, True, False, False, False])
 check("it can be switched off", (request(mode="open", old=OTHER), keys(), opens("crumpet"), opens(OTHER), opens(newer)), ({}, (["pbkdf2", "pbkdf2"], []), True, False, False))
 check("and nobody is asked then", start(), (0, True))
+open(f"{work}/bad", "w").close()
+check("  and a bad spot is still no matter", start(), (0, True))
+os.unlink(f"{work}/bad")
+
+# Whoever chooses a code and tells nobody has as good as erased the phone.
+fresh()
+for folder, which, word in ("lock-screen", "lock-screen", "check lock-screen:2580"), ("protection", "system", "check:1357"):
+    os.makedirs(f"{work}/pins/{folder}")
+    put(f"pins/{folder}/mode", "ask\n")
+    put("pin", word)
+    check(f"a first code needs the PIN ({which})", (request(status=True), request(mode="ask", code=CODE), request(mode="ask", code=CODE, old="1111")),
+          ({"mode": "open", "pin": which}, *[{"error": "That is not the PIN."}] * 2))
+check("  and changed nothing without it", keys(), (["pbkdf2", "pbkdf2"], []))
+check("  and takes the right one", "recovery" in request(mode="ask", code=CODE, old="1357"))
+check("  the code itself is enough for another", "recovery" in request(mode="ask", code=OTHER, old=CODE))
+shutil.rmtree(f"{work}/pins")
+
+# Two at once: the second finds the code of the first.
+fresh()
+both = [subprocess.Popen([f"{work}/lib/start-code", "serve"], stdin=subprocess.PIPE, stdout=subprocess.PIPE, stderr=subprocess.DEVNULL, text=True, env=environment) for _ in range(2)]
+for one, code in zip(both, (CODE, OTHER)):
+    one.stdin.write(json.dumps({"mode": "ask", "code": code}) + "\n")
+    one.stdin.flush()
+answers = [json.loads(one.communicate()[0]) for one in both]
+check("of two at once, one is told no", sorted(key for answer in answers for key in answer), ["error", "recovery"])
+
+# What the programs on the screen know it by.
+with open(f"{top}/phone/src/startcode.cpp") as f, open(f"{top}/home/setup/Setup.qml") as g:
+    known = re.findall(r'\{u"([^"]+)"_s, *tr\(|\{u"([^"]+)"_s,\n|why == "([^"]+)"', f.read()) + [("", "", one) for one in re.findall(r'why === "(That code[^"]+)"', g.read())]
+spoken = "".join(open(f"{top}/{name}").read() for name in ("mkosi.profiles/phone/mkosi.extra/usr/lib/crumpet-os/start-code", "mkosi.profiles/phone/mkosi.extra/usr/bin/crumpet-os-start-code"))
+check("they know it by the words that it says", (len(known) >= 6, [one for found in known for one in found if one and one not in spoken]), (True, []))
 
 # The power goes, or the disk fails, at each change to the keys.
 fresh()
@@ -224,7 +276,10 @@ for what, disk, changes, asked in (("choosing one", never, 6, {"mode": "ask", "c
             # Whoever comes next tries the code that they know now, and else the one of before.
             worked = start(f"pin {asked.get('code') or CODE}", f"pin {CODE}")
             kinds, tokens = keys()
-            right = reached and worked == (0, True) and (answer is None if how != "fails" else "error" in answer)
+            # From the token on it counts, and a key that stays is no reason to say otherwise.
+            counts = bool(keys()[1]) and opens(asked["code"]) if "code" in asked else not keys()[1]
+            right = reached and worked == (0, True) and (answer is None if how != "fails" else ("error" in answer) != counts)
+            right = right and (how != "fails" or "recovery" not in (answer or {}) or answer.get("left") is True)
             # Either it asks, and then only for what was chosen, or it does not.
             right = right and opens("crumpet") != bool(tokens) and (not tokens or kinds == ["argon2id"] * 3)
             check(f"{what}, {how} change {number}", right)

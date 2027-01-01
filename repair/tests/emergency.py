@@ -28,6 +28,10 @@ for line in sys.stdin:
             sys.exit()
         if answer:
             print(answer, flush=True)
+    elif os.path.exists(work + "/late"):
+        # The call is over, and somebody presses what was there until now.
+        os.unlink(work + "/late")
+        print("end", flush=True)
     page = []
 """
 # data: only 4071938265 opens the files.
@@ -38,7 +42,7 @@ read -r code; [ "$code" = 4071938265 ] || exit 2
 PHONE = """#!/bin/bash
 work=$(dirname "$0"); echo "$*" >> "$work/asked"
 case $1 in
-  numbers) echo 999000; echo 999111 ;;
+  numbers) sleep .3; echo 999000; echo 999111 ;;
   may) [ ! -e "$work/broken" ] || exit 127; [ "$2" = 999000 ] ;;
   hang-up) touch "$work/over" ;;
   call)
@@ -47,7 +51,7 @@ case $1 in
     if [ -e "$work/fails" ]; then why=$(cat "$work/fails"); rm "$work/fails"; echo "failed $why"; exit 3; fi
     echo "ringing $2"; echo "active $2 0"
     until [ -e "$work/over" ]; do sleep .05; done
-    rm "$work/over"; echo ended ;;
+    rm "$work/over"; echo ended; touch "$work/late" ;;
 esac
 """
 
@@ -60,7 +64,7 @@ def run(plan, phone=True, **files):
                 f.write(text)
             os.chmod(f"{work}/{name}", mode)
         with open(f"{here}/ask-start-code") as f:
-            script, changed = re.subn(r"^here=.*$", f"here={work}", f.read(), flags=re.M)
+            script, changed = re.subn(r"^here=\S+", f"here={work}", f.read(), flags=re.M)
         assert changed == 1
         write("ask-start-code", script)
         write("crumpet-repair-screen", SCREEN)

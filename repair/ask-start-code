@@ -6,7 +6,7 @@
 #
 # This decides and does. crumpet-repair-screen only shows, and says what was chosen (README.md).
 set -uo pipefail
-here=/usr/lib/crumpet-os
+here=/usr/lib/crumpet-os run=/run/crumpet-os
 log() { echo "$*" >&2; }
 # The graphics driver takes over from the firmware's picture. Better before anything is shown.
 udevadm settle --timeout=20
@@ -53,16 +53,39 @@ recovery() {
     try "That is not the recovery key."
   done
 }
+# Erasing first sees to it that what starts next is a version that can. systemd only mounts the start files once this
+# page is done, so that needs help here. Says where they are if it had to.
+start_files() {
+  bootctl -x > /dev/null 2>&1 && return
+  local var=/sys/firmware/efi/efivars/LoaderDevicePartUUID-4a67b082-0a4c-41cf-b6c7-440b29bb8c4f id at=/boot
+  [ ! -d /efi ] || at=/efi
+  id=$(tail -c +5 $var 2> /dev/null | tr -d '\0' | tr A-F a-f)
+  [ -n "$id" ] && mount -t vfat -o umask=0077 "/dev/disk/by-partuuid/$id" $at >&2 && echo $at
+}
 erase() {
-  page "Erase everything?" "All files, apps, accounts and settings on this device are erased. This cannot be undone."
+  page "Erase everything?" "All files, apps, accounts and settings on this device are erased. This cannot be undone." \
+    "Everything on this device is then erased after one hour, on its own. Until then anyone can cancel it here." \
+    "Leave the device plugged in and this page open."
   item cancel "Cancel"
-  item yes "Erase everything"
+  item yes "Start the hour"
   ask
   [ "$answer" = yes ] || return
+  # Whether erasing needs the owner's PIN is among the files that are locked. So it takes the hour that it takes on the
+  # repair screen without that PIN, or any restart would be a way round it.
+  page "Everything will be erased" "Leave the device plugged in. Unplugging it cancels too."
+  put "wait ${CRUMPET_FORGOT_WAIT:-3600} go"$'\t'"Erasing in %1"
+  item cancel "Cancel"
+  ask
+  [ "$answer" = go ] || return
   busy "Erasing everything" "This can take a few minutes, and the device restarts twice. Leave it plugged in."
   # The rest of the system has not started, and this does not need it.
+  rm -f $run/error
+  local mounted
+  mounted=$(start_files)
   systemctl start --job-mode=ignore-dependencies crumpet-os-reset.service && sleep 300
-  page "Erasing did not work" "Nothing was changed."; item cancel "Back"; ask
+  [ -z "$mounted" ] || umount "$mounted"
+  local why; why=$(cat $run/error 2> /dev/null)
+  page "Erasing did not work" "${why:-Nothing was changed.}"; item cancel "Back"; ask
 }
 forgot() {
   while :; do
@@ -119,6 +142,9 @@ call() { # NUMBER. Ends when the call does, and $said is then what the next page
     esac
   done
   exec {line}<&-
+  # Somebody may still press what was there. That is no answer to the next page.
+  busy "Ending the call"
+  while read -t .2 -r _ <&"$from"; do :; done
   wait $caller; ok=$?
   case $ok in
     0) said="The call has ended."; return ;;

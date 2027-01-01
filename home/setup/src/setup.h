@@ -98,6 +98,7 @@ private:
     /// Whether these are answers of this run, where one leads to the next, or what the device uses.
     bool m_asking = true;
     bool m_protecting = false;
+    QString m_lock; // the PIN of the lock screen, for the page after it
     bool traditional() const;
     QString m_folder, m_keyboard, m_language = QStringLiteral("en"), m_country, m_zone, m_edition;
     bool m_languageKnown = false;

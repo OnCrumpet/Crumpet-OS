@@ -20,7 +20,7 @@ is_in() { [ -e "$WORK/$1" ] && while IFS= read -r what; do [[ $line != *$what* ]
 stub cryptsetup <<< "$says crypt=$crypt"'
 if [ -e "$WORK/real" ] && [ $1 != close ]; then
   # On the disk itself it gives up at a bad spot. Opening is only tried, as nothing is mounted here.
-  [[ $1 != @(open|luksDump) || ! -s $WORK/bad || $line == *" --header "* || $line == *"luksDump $WORK/run/header "* ]] || exit 1
+  [[ $1 != @(open|luksDump) || ! -s $WORK/bad || $line == *" --header "* || $line == *" luksDump "*"$WORK/run/header "* ]] || exit 1
   args=(); for arg; do case $arg in crumpet-data | crumpet-installing | --allow-discards | --persistent) ;; *) args+=("$arg") ;; esac; done
   [ $1 != open ] || args+=(--test-passphrase)
   "$crypt" "${args[@]}" || exit

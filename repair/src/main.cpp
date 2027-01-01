@@ -16,7 +16,7 @@
 
 using namespace std::chrono_literals;
 
-// For the tests, which also say what someone does: "press down", "touch 100 200", "later".
+// For the tests, which also say what someone does: "press down", "touch 100 200", "drag 50", "later".
 static int picture(Page &page, int w, int h, const char *file)
 {
     static const std::map<std::string, Key> keys{{"up", Key::Up}, {"down", Key::Down}, {"left", Key::Left}, {"right", Key::Right},
@@ -32,6 +32,8 @@ static int picture(Page &page, int w, int h, const char *file)
             sscanf(line.c_str(), "touch %d %d", &x, &y);
             page.hover(x, y); // As a finger comes down, and is lifted.
             page.touch(x, y);
+        } else if (what == "drag") {
+            page.drag(std::atoi(line.c_str() + 4));
         } else if (what == "later") {
             page.pass(Clock::now() + 24h);
         } else if (!page.hear(line)) {

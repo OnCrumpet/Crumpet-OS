@@ -1,10 +1,11 @@
 #!/usr/bin/python3 -I
-"""crumpet-os-start-code status        {"mode": "ask" | "open"}
+"""crumpet-os-start-code status        {"mode": "ask" | "open"}, and with "ask" maybe "left": true: an old key
+                                    could not be destroyed. With "open" maybe "pin": "system" | "lock-screen"
 crumpet-os-start-code choose ask    lock the files of this phone with a code that is asked for after every restart
 crumpet-os-start-code choose open   don't
 
 The code is a line on standard input, at least 10 digits. If there is one already, that one comes first, on a line of
-its own, or the recovery key instead of it. "choose ask" prints a new recovery key. It opens the files too, is shown only
+its own, or the recovery key instead of it. A first one comes after the PIN that "status" names. "choose ask" prints a new recovery key. It opens the files too, is shown only
 once, and has to be kept somewhere else than on the phone. Whoever loses both loses the files.
 For whoever is signed in at the device. The first setup and the settings depend on this.
 """
@@ -36,7 +37,7 @@ if what == ["status"]:
     print(json.dumps(now))
     sys.exit()
 request = {"mode": what[1]}
-if now["mode"] == "ask":
+if now["mode"] == "ask" or "pin" in now and what[1] == "ask":
     request["old"] = line()
 if what[1] == "ask":
     request["code"] = line()
@@ -45,3 +46,5 @@ if "error" in answer:
     sys.exit(answer["error"])
 if "recovery" in answer:
     print(answer["recovery"])
+if "left" in answer:
+    print("The code counts, but an old key could not be destroyed. Restart the phone and choose a code once more.", file=sys.stderr)

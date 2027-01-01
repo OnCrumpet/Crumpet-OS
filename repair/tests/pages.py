@@ -54,6 +54,7 @@ check("it does nothing on other pages", answers(PIN + press("power", 7, "down", 
 CALL = ["title Calling %1\t110", "item end\tEnd the call", "rest 5 button", "show"]
 check("a cheek does not wake the page of a call", answers(CALL + ["later", "touch 1300 110", "touch 1300 110"]), [])
 check("nor when someone answers meanwhile", answers(CALL + ["later"] + CALL + ["touch 1300 110", "touch 1300 110"]), [])
+check("nor one that slides", answers(CALL + ["later", "drag 20", "touch 1300 110", "touch 1300 110"]), [])
 check("the power button does", answers(CALL + ["later"] + press("power") + ["touch 1300 110"]), ["end"])
 check("and the page after the call can be touched", answers(CALL + ["later"] + MENU + ["show", "touch 1300 110"]), ["one"])
 
