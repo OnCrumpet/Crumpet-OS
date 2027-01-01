@@ -81,7 +81,7 @@ is_asked_for() { # PARTITION
 }
 # Whoever is at the keyboard takes as long as they need. Until then nothing may take this for a start that is stuck.
 ask() { # PARTITION
-  systemctl stop crumpet-os-deadline.timer
+  mkdir -p /run/crumpet-os && touch /run/crumpet-os/asked # For crumpet-os-deadline.service.
   while sleep 60; do systemd-notify EXTEND_TIMEOUT_USEC=300000000; done > /dev/null 2>&1 & local waiting=$!
   # To be read from a sofa too. In the letters of the start it is one thin line.
   setfont --double --console=/dev/tty1 2> /dev/null

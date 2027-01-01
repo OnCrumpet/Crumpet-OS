@@ -16,7 +16,7 @@ guess (argon2id, 512 MB).
 - It is asked for at every start, in plain letters on the screen. That needs a keyboard, and takes it as an English one,
   as what the person set is among the files that are still locked.
 - The start waits for as long as it takes, and only then counts how long the rest of it may take
-  (`crumpet-os-deadline-unlocked.timer`).
+  (`crumpet-os-deadline.service`).
 - Switching the device off twice at that question, right after an update, can take it back to the version before. The
   files are not touched by that.
 - It protects the files, not the system: that is the same on every device, and someone who had the device in their hands

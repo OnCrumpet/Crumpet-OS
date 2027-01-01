@@ -9,7 +9,7 @@ Conflicts=shutdown.target
 [Timer]
 OnBootSec=6min
 AccuracySec=1s
-Unit=crumpet-os-give-up.service
+Unit=crumpet-os-deadline.service
 
 [Install]
 WantedBy=sysinit.target

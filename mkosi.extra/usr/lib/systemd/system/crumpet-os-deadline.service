@@ -1,0 +1,11 @@
+# When the time of a new version is up. Not if somebody was asked for a passphrase: then it counts from the moment that
+# was typed (crumpet-os-deadline-unlocked.timer).
+[Unit]
+Description=Check Whether a New Version of Crumpet OS Took Too Long
+DefaultDependencies=no
+IgnoreOnIsolate=yes
+ConditionPathExists=!/run/crumpet-os/asked
+
+[Service]
+Type=oneshot
+ExecStart=systemctl start --no-block crumpet-os-give-up.service
