@@ -126,5 +126,6 @@
  "The call did not go through": "電話がつながりませんでした",
  "Try again": "もう一度試す",
  "This phone found no modem to call with.": "電話をかけるためのモデムが見つかりませんでした。",
- "No network took the call. It may work in a moment, or at another place.": "どのネットワークにもつながりませんでした。少し待つか、場所を変えるとつながるかもしれません。"
+ "No network took the call. It may work in a moment, or at another place.": "どのネットワークにもつながりませんでした。少し待つか、場所を変えるとつながるかもしれません。",
+ "The modem did not confirm that the call has ended. Turn the phone off to be sure.": "通話が終わったことをモデムが確認できませんでした。確実に終えるには、電話の電源を切ってください。"
 }

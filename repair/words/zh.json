@@ -126,5 +126,6 @@
  "The call did not go through": "电话没有接通",
  "Try again": "再试一次",
  "This phone found no modem to call with.": "这部手机没有找到可用来打电话的调制解调器。",
- "No network took the call. It may work in a moment, or at another place.": "没有网络接受这次呼叫。稍后或换个地方也许可以。"
+ "No network took the call. It may work in a moment, or at another place.": "没有网络接受这次呼叫。稍后或换个地方也许可以。",
+ "The modem did not confirm that the call has ended. Turn the phone off to be sure.": "调制解调器没有确认通话已结束。为确保结束，请关闭手机。"
 }
