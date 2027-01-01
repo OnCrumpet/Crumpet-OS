@@ -126,5 +126,8 @@
  "Will be deleted, with all files there": "将连同其中的所有文件一起删除",
  "May no longer start: %1": "可能无法再启动：%1",
  "Its files stay, but you are deleting what starts it.": "其文件会保留，但您正在删除用来启动它的内容。",
- "Crumpet OS, or a part of it such as its files, is already on this disk, and two would get in each other's way.": "此磁盘上已有 Crumpet OS 或其中一部分（例如它的文件），两个系统会互相干扰。"
+ "Crumpet OS, or a part of it such as its files, is already on this disk, and two would get in each other's way.": "此磁盘上已有 Crumpet OS 或其中一部分（例如它的文件），两个系统会互相干扰。",
+ "In Crumpet OS, hold Home and choose to restart into it. Or without Crumpet OS:": "在 Crumpet OS 中长按主页键，然后选择重新启动到它。或者不通过 Crumpet OS：",
+ "In Crumpet OS, open “%1” among the apps. Or without Crumpet OS:": "在 Crumpet OS 的应用中打开“%1”。或者不通过 Crumpet OS：",
+ "Restart into another system": "重新启动到其他系统"
 }
