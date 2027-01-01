@@ -20,6 +20,8 @@ KCM.SimpleKCM {
         worked = said
         lock.choose(password, lock.on ? old.text : "")
     }
+    /// The page for a PIN never hears this one.
+    function inWords(trouble) { return trouble === "A password needs 4 to 64 characters that can be typed." ? qsTr("A password needs 4 to 64 characters that can be typed.") : trouble }
     function change() {
         if (!set.enabled) return
         send(fresh.text, lock.on ? qsTr("The password was changed.") : qsTr("The lock screen now asks for this password."))
@@ -32,7 +34,7 @@ KCM.SimpleKCM {
         function onChosen(trouble, wrong) {
             page.waiting = false
             answer.type = trouble ? Kirigami.MessageType.Error : Kirigami.MessageType.Positive
-            answer.text = trouble || page.worked
+            answer.text = page.inWords(trouble) || page.worked
             answer.visible = true
             if (wrong) { old.clear(); old.forceActiveFocus() }
             if (!trouble) for (const field of [old, fresh, again]) field.clear()
@@ -41,6 +43,7 @@ KCM.SimpleKCM {
 
     header: Kirigami.InlineMessage {
         id: answer
+        objectName: "answer"
         position: Kirigami.InlineMessage.Position.Header
         showCloseButton: true
     }
@@ -62,17 +65,22 @@ KCM.SimpleKCM {
             Kirigami.PasswordField {
                 id: old
                 visible: page.lock.on
+                objectName: "old"
                 Kirigami.FormData.label: qsTr("Password now:")
                 // After a wrong one the others are still filled in.
                 onAccepted: set.enabled ? page.change() : fresh.forceActiveFocus()
             }
             Kirigami.PasswordField {
                 id: fresh
+                objectName: "fresh"
+                maximumLength: 64
                 Kirigami.FormData.label: qsTr("New password:")
                 onAccepted: again.forceActiveFocus()
             }
             Kirigami.PasswordField {
                 id: again
+                objectName: "again"
+                maximumLength: 64
                 Kirigami.FormData.label: qsTr("Once more:")
                 onAccepted: page.change()
             }
@@ -91,6 +99,7 @@ KCM.SimpleKCM {
                     onClicked: page.change()
                 }
                 QQC2.Button {
+                    objectName: "no"
                     text: qsTr("Don't ask any more")
                     icon.name: "unlock"
                     visible: page.lock.on

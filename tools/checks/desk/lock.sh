@@ -2,7 +2,8 @@
 lock_pass() { as_user --pipe --wait crumpet-os-protect lock-screen "${@:2}" < <(printf "$1"); }
 starts_locked() { person sh -c '. /etc/xdg/plasma-workspace/env/crumpet-lock.sh; kreadconfig6 --file kscreenlockerrc --group Daemon --key LockOnStart'; }
 check "without a password a start is not locked" is "$(starts_locked)" false
-lock_now() { loginctl lock-sessions; wait_for 30 lock_is true; sleep $((8 * slower)); }
+check "and this one is not" lock_is false
+lock_now() { loginctl lock-sessions; wait_for 30 lock_is true && sleep $((8 * slower)); }
 check "the screen locks" lock_now
 echo "CHECK shot lock-open"; sleep 8
 type_on_lock
@@ -13,6 +14,11 @@ check "the page for it is in System Settings" test -e /usr/lib/qt6/plugins/plasm
 as_user --unit=try-lock-page systemsettings kcm_crumpet_lock
 check "it opens, in the language of the computer" wait_for 60 has_window verrouillage
 sleep $((8 * slower))
+# A page that cannot be loaded has the same name, and says why in the journal. So does the start of the unit,
+# without which an empty answer would say nothing.
+page_log() { journalctl -b --no-pager _SYSTEMD_USER_UNIT=try-lock-page.service + USER_UNIT=try-lock-page.service; }
+page_loads() { page_log | tee /dev/stderr | grep -q . && ! page_log | grep -q 'kcm_crumpet_lock/.*\.qml\|Error loading QML'; }
+check "and is not a page of errors" page_loads
 echo "CHECK shot lock-page"; sleep 8
 systemctl --machine=crumpet@.host --user stop try-lock-page
 check "the screen locks with a password" lock_now

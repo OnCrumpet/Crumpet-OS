@@ -31,4 +31,8 @@ install(PROGRAMS ../phone/session/no-pin DESTINATION lib/crumpet-desk RENAME no-
 install(PROGRAMS check-password DESTINATION lib/crumpet-desk)
 
 enable_testing()
+# The page itself, with a stand-in for the system. Nothing else notices when a new Plasma cannot load it.
+find_program(QMLTESTRUNNER qmltestrunner HINTS /usr/lib/qt6/bin REQUIRED)
+add_test(NAME page COMMAND ${QMLTESTRUNNER} -input ${CMAKE_CURRENT_SOURCE_DIR}/tests/tst_page.qml)
+set_tests_properties(page PROPERTIES ENVIRONMENT "QT_QPA_PLATFORM=offscreen;QT_QUICK_BACKEND=software;QT_FORCE_STDERR_LOGGING=1")
 add_test(NAME lock COMMAND Python3::Interpreter ${CMAKE_CURRENT_SOURCE_DIR}/tests/lock.py)

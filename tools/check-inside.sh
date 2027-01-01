@@ -66,7 +66,8 @@ lock_is() { bus call org.freedesktop.ScreenSaver /ScreenSaver org.freedesktop.Sc
 type_on_lock() { echo "CHECK key shift"; sleep $((4 * slower)); echo "CHECK key $* ret"; }
 after_restart_locked() {
   check "a restart does not get round the lock" wait_for 60 lock_is true
-  sleep $((10 * slower))
+  # A locked screen goes dark after a minute without a key.
+  sleep $((8 * slower)); echo "CHECK key shift"; sleep $((2 * slower))
   echo "CHECK shot locked-after-restart"; sleep 8
   type_on_lock l e t spc m e spc i n
   check "the password opens it after a restart" wait_for 60 lock_is false

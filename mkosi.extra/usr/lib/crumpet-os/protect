@@ -196,7 +196,9 @@ def choose(mode, pin, old):
         salt = secrets.token_bytes(16)
         # Before the mode, or the device would ask for a PIN that nobody has.
         write("pin", f"{salt.hex()} {scramble(pin, salt)}", 0o600)
-    write("mode", mode, 0o644)
+    # A new one counts as soon as it is written. Were the disk full now, the person would be told that it was not kept.
+    if read("mode") != mode:
+        write("mode", mode, 0o644)
     count(0)
     # Whoever chooses knows by now that it was off.
     with contextlib.suppress(FileNotFoundError):

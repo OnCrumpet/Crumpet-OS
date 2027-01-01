@@ -25,6 +25,12 @@ switch it off, which its owner then sees. It is not asked before the system is c
   a password, and otherwise asks `check-password`. That one also says how long to wait, in the device's language.
 - `/etc/xdg/kscreenlockerrc` locks every start. `/etc/xdg/plasma-workspace/env/crumpet-lock.sh` takes
   that back where there is no password. If it ever fails, a start is locked once too often, never too seldom.
+- A computer or phone that was paired in KDE Connect may be able to open the lock from afar, without the password. That is
+  KDE's plugin "LockDevice", which can be switched off for each device in KDE Connect's settings.
+- **Going back to a version from before there was a password**, in the start menu or on the repair screen, opens the
+  desktop without asking. That ends once the computer has had two updates.
+- Any program the person runs can type wrong passwords, and keep the person waiting, or choose a password where
+  there is none. Then the repair screen helps.
 - "Switch User" is not offered, as there is only one.
 - When the screen locks by itself is Plasma's own page, "Screen Locking". "Never require password" there
   opens the lock without this one.
@@ -34,7 +40,7 @@ switch it off, which its owner then sees. It is not asked before the system is c
 
 ## Trying it
 
-`tests/lock.py` and `tools/test-protect.py` take seconds. Each image build locks the screen of the real thing, types a
+`tests/` and `tools/test-protect.py` take seconds. Each image build locks the screen of the real thing, types a
 wrong and the right password, and looks whether a restart comes back locked (`tools/checks/desk/lock.sh`).
 
 ## Not there yet
