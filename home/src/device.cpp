@@ -10,6 +10,7 @@
 #include <QDBusConnection>
 #include <QDBusMessage>
 #include <QDBusPendingCallWatcher>
+#include <QDBusPendingReply>
 #include <QDir>
 #include <QFile>
 #include <QFileInfo>
@@ -237,13 +238,15 @@ void Device::setSize(qreal size)
 
 // --- Power
 
-void Device::power(const QString &method)
+void Device::power(const QString &method, bool unasked)
 {
     auto call = QDBusMessage::createMethodCall(u"org.freedesktop.login1"_s, u"/org/freedesktop/login1"_s, u"org.freedesktop.login1.Manager"_s, method);
     call << false; // No password: there may be no keyboard.
     auto *watcher = new QDBusPendingCallWatcher(QDBusConnection::systemBus().asyncCall(call), this);
-    connect(watcher, &QDBusPendingCallWatcher::finished, this, [this, watcher] {
-        if (watcher->isError())
+    connect(watcher, &QDBusPendingCallWatcher::finished, this, [this, watcher, unasked] {
+        if (watcher->isError() && unasked)
+            Q_EMIT staysOn();
+        else if (watcher->isError())
             Q_EMIT couldNot(watcher->error().message());
         watcher->deleteLater();
     });
@@ -274,6 +277,18 @@ void Device::restartInto(const QString &id)
         m_leaving = worked;
         if (!worked)
             Q_EMIT couldNot(inWords(why));
+    });
+}
+
+void Device::endTheDay()
+{
+    const auto call = QDBusMessage::createMethodCall(u"org.freedesktop.login1"_s, u"/org/freedesktop/login1"_s, u"org.freedesktop.login1.Manager"_s, u"CanSuspend"_s);
+    auto *watcher = new QDBusPendingCallWatcher(QDBusConnection::systemBus().asyncCall(call), this);
+    connect(watcher, &QDBusPendingCallWatcher::finished, this, [this, watcher] {
+        const QDBusPendingReply<QString> reply = *watcher;
+        // "na" is a device that cannot, and the others would ask somebody.
+        power(!reply.isError() && reply.value() == "yes"_L1 ? u"Suspend"_s : u"PowerOff"_s, true);
+        watcher->deleteLater();
     });
 }
 

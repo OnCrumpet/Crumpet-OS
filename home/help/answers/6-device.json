@@ -25,6 +25,20 @@
    }
   },
   {
+   "id": "sleep-timer", "ask": "Can it turn itself off when I fall asleep?", "child": true,
+   "do": [
+    "Hold Home for the quick menu and choose {Sleep timer}.",
+    "Choose the minutes. In the last one you are asked whether it should stay on."
+   ],
+   "then": "What plays is paused then. Whether the TV turns off along with it is set under {TV and its remote}. An alarm does not ring while this device is off or asleep.",
+   "rests": {
+    "home/ui/QuickMenu.qml": ["label: qsTr(\"Sleep timer\")"],
+    "home/ui/Ringing.qml": ["qsTr(\"30 more minutes\")"],
+    "home/src/main.cpp": ["device.endTheDay()"],
+    "home/ui/SettingsPage.qml": ["tv.rests = !tv.rests", "label: qsTr(\"TV and its remote\")"]
+   }
+  },
+  {
    "id": "tv-together", "ask": "Can it turn on and off together with the TV?", "open": "tv",
    "do": [
     "Open {TV and its remote}. Under {Turning on and off} are three switches for it."

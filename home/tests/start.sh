@@ -127,9 +127,12 @@ has() { # the button that KWin should remember, or "no list", when
 echo home=bigscreen > "$list"
 sign_in crumpet 10 own "Crumpet's own, the first time"; has home=ours "in Crumpet's own"
 sign_in crumpet 10 own "Crumpet's own, after a restart"
+# The magnifier is led by our own home screen only.
+zoom=$place/config/kwinrc; printf '[Effect-zoom]\nInitialZoom=2\nother=1\n' > "$zoom"
 sign_in bigscreen 10 bigscreen "back to Bigscreen"; has home=bigscreen "back in Bigscreen"
-echo home=changed > "$list"
-sign_in bigscreen 10 bigscreen "Bigscreen once more"; has home=changed "a button changed in Bigscreen"
+[ "$(cat "$zoom")" = $'[Effect-zoom]\nother=1' ] || { echo "Bigscreen starts enlarged, or lost another setting"; bad=1; }
+echo home=changed > "$list"; echo InitialZoom=3 >> "$zoom"
+sign_in bigscreen 10 bigscreen "Bigscreen once more"; grep -qx InitialZoom=3 "$zoom" || { echo "what was enlarged in Bigscreen itself is lost"; bad=1; }; has home=changed "a button changed in Bigscreen"
 sign_in crumpet 10 own "Crumpet's own, the second time"
 sign_in bigscreen 10 bigscreen "back again"; has home=changed "back in Bigscreen again"
 # Where nobody has seen Bigscreen yet, it makes its own.

@@ -17,6 +17,20 @@
    }
   },
   {
+   "id": "magnifier", "ask": "Can a part of the screen be made larger?", "open": "picture",
+   "do": [
+    "Open {Picture} and switch on {Magnifier}. On the home screen and in the quick menu it follows the remote.",
+    "In an app, hold Home for the quick menu and choose {Look around with the arrows}. OK goes back to the app.",
+    "The line {Magnifier} in the quick menu makes it stronger or weaker, or ends it."
+   ],
+   "then": "A mouse moves it too, and while you type it goes along with the words in many apps.",
+   "rests": {
+    "home/ui/SettingsPage.qml": ["magnifier.offered = !magnifier.offered"],
+    "home/ui/QuickMenu.qml": ["label: qsTr(\"Look around with the arrows\")", "magnifier.level += by"],
+    "home/session/kwinrc": ["EnableTextCaretTracking=true"]
+   }
+  },
+  {
    "id": "aloud", "ask": "Can the screen be read to me?", "open": "picture",
    "do": [
     "Open {Picture} and switch on {Read the screen aloud}.",

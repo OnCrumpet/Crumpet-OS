@@ -1,0 +1,18 @@
+[Unit]
+Description=Makes loud sounds softer, as switched on in the settings of the TV
+# Bigscreen has no switch to end it.
+PartOf=crumpet-home.target
+BindsTo=pipewire.service
+After=pipewire.service wireplumber.service
+
+[Service]
+ExecStart=/usr/bin/pipewire -c /usr/share/crumpet-home/night.conf
+Restart=on-failure
+RestartSec=1
+Slice=session.slice
+NoNewPrivileges=yes
+MemoryDenyWriteExecute=yes
+RestrictNamespaces=yes
+RestrictAddressFamilies=AF_UNIX
+SystemCallArchitectures=native
+SystemCallFilter=@system-service

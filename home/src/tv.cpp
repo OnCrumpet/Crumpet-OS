@@ -320,6 +320,7 @@ void Tv::leave()
 void Tv::sleeping(bool begins)
 {
     if (begins) {
+        Q_EMIT slept();
         leave();
         return;
     }

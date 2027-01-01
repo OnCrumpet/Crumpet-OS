@@ -53,6 +53,16 @@ large one and closes it. The radio and Cast cannot be small. It is silent at fir
 Only one app plays at a time, but for that small picture: when another begins, the home screen pauses the one before. Both have to tell
 the system, as below.
 
+**In the evening.** "Sleep timer" in the quick menu turns the device off after 15 to 120 minutes. In the last one it
+asks over whatever plays, with "30 more minutes" first. Then what plays is paused and the device sleeps, or turns off
+where it cannot sleep; the TV goes along if [that is switched on](#the-tvs-own-remote). If something rings meanwhile, it
+waits until seven minutes after. "Softer loud sounds" holds back explosions and adverts: [how](night/README.md).
+
+**The magnifier** in Settings > Picture enlarges part of the screen, up to four times and in every app. KWin does that
+around its pointer, and `ui/Magnified.qml` leads the pointer to what the remote is on. An app does not say where
+it is in there, so "Look around with the arrows" in the quick menu moves the view until OK is pressed.
+In apps that tell KWin where somebody types, the view goes along, and so it does with a mouse.
+
 The quick menu shows what plays, in any app that tells the system (MPRIS): OK stops it or goes on,
 left and right go to the one before and the next. Beside the time it has the batteries of controllers,
 remotes and headphones that say how full they are.
@@ -268,6 +278,7 @@ ordinary program beside it, so an app that crashes does not take it along.
 | `files/` | [Crumpet Files](files/README.md): files on the device and in shared folders at home, a program of its own |
 | `live/` | [Live TV](live/README.md): television from an aerial, with a USB tuner, a program of its own |
 | `films/` | [Crumpet Films](films/README.md): films and series with their covers, a program of its own |
+| `night/` | ["Softer loud sounds"](night/README.md): what evens out the sound |
 | `words/` | The texts in other languages |
 | `speech/` | What fetches the download that understands speech |
 | `ask/` | The words that "Find something" understands, for each language |
@@ -328,6 +339,10 @@ KWin only tells an installed program about other windows, so "Open now" stays em
   the languages has read them. YouTube's search page was tried in a
   test image with Crumpet Browser, not on a real TV.
 - Nothing from inside apps is on the home screen.
+- The magnifier does not follow the remote inside apps, Crumpet's own included. A message can lie outside of what is
+  seen while the view follows somebody who types. A wide line, as in the settings, does not fit in the view, and its
+  switch on the right is then not seen. It was tried without a graphics card.
+- The sleep timer does not fade the sound out first.
 - The small second picture: a child has none, since their time is counted by the app in front. An app that
   stops when it is not in front stops here too, unless it lets others start it again (MPRIS). A game that
   only draws for the whole screen shows a part of its picture, as SuperTux does. Whether a game stays as smooth

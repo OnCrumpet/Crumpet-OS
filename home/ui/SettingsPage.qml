@@ -153,6 +153,7 @@ FocusScope {
         const lines = [
             { kind: "slider", label: qsTr("Volume"), sign: "sound", value: sound.volume, change: by => sound.step(by * 5) },
             { kind: "switch", label: qsTr("Sound off"), sign: "silent", value: sound.muted, run: () => sound.mute() },
+            ...(night.able ? [{ kind: "switch", label: qsTr("Softer loud sounds"), sign: "moon", about: qsTr("Explosions and adverts get quieter, voices stay clear. Good at night."), value: night.on, run: () => night.on = !night.on }] : []),
             { kind: "head", label: qsTr("Where it plays") }]
         for (const o of sound.outputs) lines.push({ kind: "choice", label: o.name, about: o.own || "", value: o.used, run: () => sound.use(o.id) })
         lines.push({ kind: "head", label: qsTr("Home screen") })
@@ -173,6 +174,8 @@ FocusScope {
             // Not to be changed with the arrows: Left is the way back to the list, and made the letters smaller again.
             { kind: "go", label: qsTr("Size of words and pictures"), sign: "screen", about: qsTr("Here, and in many apps when they are opened again"), says: Math.round(device.size * 100) + "%", run: () => go("sizes") },
             { kind: "switch", label: qsTr("High contrast"), sign: "contrast", about: qsTr("White on black, with a line around what can be chosen."), value: device.contrast, run: () => device.contrast = !device.contrast }]
+        if (magnifier.able) lines.push({ kind: "switch", label: qsTr("Magnifier"), sign: "zoom", about: qsTr("Enlarges a part of the screen, in every app. The quick menu then has a line for how much."), value: magnifier.offered,
+            run: () => { magnifier.offered = !magnifier.offered; magnifier.level = magnifier.offered ? 1 : 0 } })
         // Also where the voice does not know the language, or nobody could switch it off.
         if (aloud.able || aloud.on) lines.push({ kind: "switch", label: qsTr("Read the screen aloud"), sign: "sound", about: qsTr("Here and in the quick menu. Apps have to do it themselves."), value: aloud.on, run: () => aloud.on = !aloud.on })
         if (sharper.able) {

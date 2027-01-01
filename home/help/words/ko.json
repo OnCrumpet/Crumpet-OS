@@ -277,5 +277,18 @@
  "Hold Home again to hear the small one too, to move it to another corner, to change places or to close it. Some apps stop when they are not in front.": "홈을 다시 길게 누르면 작은 화면의 소리도 듣거나, 다른 모서리로 옮기거나, 자리를 바꾸거나, 닫을 수 있습니다. 앞에 있지 않으면 멈추는 앱도 있습니다.",
  "I also have Windows here. How do I start it?": "여기에 Windows도 있습니다. 어떻게 시작하나요?",
  "Below {Restart} is the other system, such as Windows. Press that line twice.": "{Restart} 아래에 Windows 같은 다른 시스템이 있습니다. 그 줄을 두 번 누르세요.",
- "That is only for this one time. When you restart or switch on again later, this device starts as usual. If no other system is listed, the device's own start menu may still have it: the key is often F12, F11, F8 or Esc, right after switching on.": "이번 한 번만 적용됩니다. 나중에 다시 시작하거나 다시 켜면 이 기기는 평소처럼 시작됩니다. 다른 시스템이 보이지 않으면 기기 자체의 시작 메뉴에 있을 수 있습니다. 켠 직후에 누르는 키는 보통 F12, F11, F8 또는 Esc입니다."
+ "That is only for this one time. When you restart or switch on again later, this device starts as usual. If no other system is listed, the device's own start menu may still have it: the key is often F12, F11, F8 or Esc, right after switching on.": "이번 한 번만 적용됩니다. 나중에 다시 시작하거나 다시 켜면 이 기기는 평소처럼 시작됩니다. 다른 시스템이 보이지 않으면 기기 자체의 시작 메뉴에 있을 수 있습니다. 켠 직후에 누르는 키는 보통 F12, F11, F8 또는 Esc입니다.",
+ "Can a part of the screen be made larger?": "화면의 일부를 크게 볼 수 있나요?",
+ "Open {Picture} and switch on {Magnifier}. On the home screen and in the quick menu it follows the remote.": "{Picture} 페이지를 열고 {Magnifier} 스위치를 켜세요. 홈 화면과 빠른 메뉴에서는 리모컨으로 고른 곳을 따라갑니다.",
+ "In an app, hold Home for the quick menu and choose {Look around with the arrows}. OK goes back to the app.": "앱에서는 홈 버튼을 길게 눌러 빠른 메뉴를 열고 {Look around with the arrows} 항목을 고르세요. OK를 누르면 앱으로 돌아갑니다.",
+ "The line {Magnifier} in the quick menu makes it stronger or weaker, or ends it.": "빠른 메뉴의 {Magnifier} 항목에서 더 크게, 더 작게 하거나 끌 수 있습니다.",
+ "A mouse moves it too, and while you type it goes along with the words in many apps.": "마우스로도 움직이며, 많은 앱에서 입력하는 동안 글자를 따라갑니다.",
+ "Bangs are too loud and voices too quiet": "폭발음은 너무 크고 목소리는 너무 작아요",
+ "Open {Sound} in the settings, or hold Home for the quick menu, and switch on {Softer loud sounds}.": "설정에서 {Sound} 페이지를 열거나 홈 버튼을 길게 눌러 빠른 메뉴를 열고 {Softer loud sounds} 스위치를 켜세요.",
+ "Turn up {Volume} until you understand the voices. Loud sounds are then held back.": "목소리가 잘 들릴 때까지 {Volume} 값을 올리세요. 큰 소리는 눌러 줍니다.",
+ "It works in every app. While it is on, films with sound all around play as ordinary stereo.": "모든 앱에서 작동합니다. 켜져 있는 동안에는 서라운드 영화도 일반 스테레오로 재생됩니다.",
+ "Can it turn itself off when I fall asleep?": "잠들면 저절로 꺼지게 할 수 있나요?",
+ "Hold Home for the quick menu and choose {Sleep timer}.": "홈 버튼을 길게 눌러 빠른 메뉴를 열고 {Sleep timer} 항목을 고르세요.",
+ "Choose the minutes. In the last one you are asked whether it should stay on.": "시간을 고르세요. 마지막 1분에 계속 켜 둘지 물어봅니다.",
+ "What plays is paused then. Whether the TV turns off along with it is set under {TV and its remote}. An alarm does not ring while this device is off or asleep.": "그때 재생 중인 것은 일시정지됩니다. TV도 함께 꺼질지는 {TV and its remote} 페이지에서 정합니다. 이 기기가 꺼져 있거나 절전 상태일 때는 알람이 울리지 않습니다."
 }

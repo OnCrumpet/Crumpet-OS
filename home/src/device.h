@@ -106,6 +106,8 @@ public:
     Q_INVOKABLE void setZone(const QString &zone);
 
     Q_INVOKABLE void sleep() { power(QStringLiteral("Suspend")); }
+    /// Sleeps, or turns off where it cannot sleep. For the sleep timer: nobody is there to choose.
+    void endTheDay();
     Q_INVOKABLE void restart() { power(QStringLiteral("Reboot")); }
     Q_INVOKABLE void lookForOthers();
     /// Into one of the others, once. Ask first.
@@ -146,13 +148,15 @@ Q_SIGNALS:
     void othersChanged();
     void pictureChanged();
     void couldNot(const QString &what);
+    /// The sleep timer is over, and the device neither sleeps nor turns off.
+    void staysOn();
     void wentBack();
 
 private:
     void lookBehind();
     void tick();
     QString clock(const QDateTime &when) const;
-    void power(const QString &method);
+    void power(const QString &method, bool unasked = false);
     void askProgram(const QString &program, const QStringList &arguments, const std::function<void(bool, const QByteArray &, const QString &)> &then);
     void ask(const QStringList &arguments, const std::function<void(bool, const QByteArray &, const QString &)> &then);
     void change(const QStringList &what);

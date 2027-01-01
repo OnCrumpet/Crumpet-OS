@@ -26,6 +26,9 @@ buttons=$config/kglobalshortcutsrc put_away=$config/crumpet-home/bigscreen-butto
 # KWin's list has a part for our own home screen from then on.
 taken() { grep -qsxF '[crumpet-home]' "$buttons"; }
 if [ "$choice" = bigscreen ]; then
+  # KWin keeps how much the magnifier enlarges. Bigscreen has nothing to move it or to end it with a remote.
+  # Only after our own home screen: what somebody set in Bigscreen itself stays.
+  if [ -e "$put_away" ] || taken; then sed -i '/^InitialZoom=/d' "$config/kwinrc"; fi
   if [ -e "$put_away" ]; then mv "$put_away" "$buttons"
   # They could not be put away, or this version was not there yet. Without a list, Bigscreen makes its own.
   # The old one stays beside it, for whoever had set other keys.
