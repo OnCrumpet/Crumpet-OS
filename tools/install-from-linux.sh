@@ -32,4 +32,5 @@ mount -t erofs -o ro "$system" "$root"
 for one in dev proc sys run; do mount --rbind "/$one" "$root/$one"; done
 mount -t tmpfs tmpfs "$root/tmp"
 mount -t tmpfs tmpfs "$root/var"
-chroot "$root" /usr/bin/env -i PATH=/usr/bin LANG=C.UTF-8 /usr/lib/crumpet-os/installer < <(printf '%s\n' "$request")
+# Or systemd's programs do nothing in there, such as waiting for udev.
+chroot "$root" /usr/bin/env -i PATH=/usr/bin LANG=C.UTF-8 SYSTEMD_IGNORE_CHROOT=1 /usr/lib/crumpet-os/installer < <(printf '%s\n' "$request")
