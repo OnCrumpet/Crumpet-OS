@@ -117,7 +117,7 @@ write_to "$disk" whole && new_parts "$disk" || stop "The disk could not be writt
 say "Checking what was written."
 system_is_right || stop "What is on the disk is not what was written." "The disk or the memory may be bad. Do not sell this one."
 start_files_are_right || stop "The start files are not what was written."
-real_types "$disk" || stop "The disk could not be written." "$(tail -n 3 "$work/log")"
+real_types "$disk" && can_start || stop "The disk could not be written." "$(tail -n 3 "$work/log")"
 start_first || note="${note:+$note; }the firmware did not take the start entry: $(tail -n 1 "$work/log")"
 let_go || stop "The disk could not be written."
 

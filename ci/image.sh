@@ -52,8 +52,8 @@ mkdir -p keep
 # the most that the updater unpacks, and takes it 140 MB of memory. -15 and up save little for their time.
 zstd -T0 -12 --long=27 "out/$name.root.raw" -o "keep/$name.root.raw.zst"
 echo "::endgroup::"
-# GitHub takes no larger file into a release. Looked at for every change, since a release would
-# only find out after everything was built.
+# GitHub takes no larger file into a release. The largest one is looked at for every change, since a release
+# would only find out after everything was built.
 small_enough() {
   local size most=$((2 ** 31 - 1)); size=$(stat -c %s "$1")
   echo "$1 is $((size / 1000000)) MB, and can be $((most / 1000000)) MB."

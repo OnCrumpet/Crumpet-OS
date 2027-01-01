@@ -6,7 +6,7 @@
 set -uo pipefail
 [ "$(id -u)" = 0 ] || { echo "This needs root, for loop devices."; exit 1; }
 top=$(dirname "$(dirname "$(readlink -f "$0")")")
-for one in sfdisk systemd-repart jq losetup mkfs.vfat mkfs.ext4 mkfs.ntfs; do command -v $one > /dev/null || { echo "$one is missing."; exit 1; }; done
+for one in sfdisk systemd-repart jq losetup mdir mkfs.vfat mkfs.ext4 mkfs.ntfs; do command -v $one > /dev/null || { echo "$one is missing."; exit 1; }; done
 export WORK; WORK=$(mktemp -d)
 loops=()
 trap 'umount "$WORK"/run/* 2>/dev/null; losetup -d "${loops[@]}" 2>/dev/null; rm -rf "$WORK"' EXIT
@@ -87,10 +87,13 @@ right() {
 }
 all_there="./EFI/BOOT/BOOTX64.EFI ./EFI/Linux/crumpet-os_9.efi ./crumpet-setup.conf ./loader/loader.conf kernel own language=de aloud=yes"
 
+# What the firmware would start by itself, in any partition it can read.
+starts() { local part; for part in "$1"p*; do ! mdir -b -i "$part" ::/EFI/BOOT 2>/dev/null | grep -qi BOOTX64 || echo "$part"; done; }
 disk 800M; empty=$new; only "$empty"
 is "an empty disk" "$(what "$empty")" "||false|old|"
 is "  gets the system" "$(put "$empty" whole)" done
 is "  and all that it needs to start" "$(right "$empty")" "$all_there"
+is "  where the firmware finds it" "$(starts "$empty")" "${empty}p1"
 is "  which never goes backwards" "$(jq -s '[.[].percent // empty] | . == sort' "$WORK/said")" true
 is "  and is then known" "$(what "$empty")" "|Crumpet OS|false|ours|start,Crumpet OS"
 is "  and can be used once more, as a whole" "$(put "$empty" beside) $(put "$empty" whole)" "changed done"
@@ -133,12 +136,13 @@ for cut in "before systemd-repart" "after systemd-repart" "before --wipe never";
   is "  what was half made does not count" "$(what "$new")" "|Windows,Linux|false||start,Windows,Windows,Linux"
   is "  and the next time it works" "$(put "$new" beside) $(table "$new" | wc -l) $(right "$new")" "done 6 $all_there"; kept "$new"
   disk 800M; only "$new" "$other"; cut_off "$cut" "$new" whole
+  is "  nothing starts from it" "$(starts "$new")" ""
   is "  another disk can be taken then" "$(what "$other")" "||false|old|"
   is "  or the same one again" "$(put "$new" whole) $(right "$new")" "done $all_there"
 done
 for cut in "after --wipe never" "before bootctl" "after bootctl"; do
   both 900M; only "$new"; cut_off "$cut" "$new" beside; kept "$new"
-  is "  all that it needs to start is there" "$(right "$new")" "$all_there"
+  [ "$cut" = "after --wipe never" ] || is "  all that it needs to start is there" "$(right "$new")" "$all_there"
   is "  and it counts" "$(what "$new" | cut -d'|' -f2)" "Windows,Linux,Crumpet OS"
 done
 
@@ -150,18 +154,31 @@ disk 800M; echo something | dd of="$new" bs=1M seek=2 status=none; only "$new"
 is "nor is what nobody knows" "$(what "$new")" "||true|old|"
 disk 800M "label: dos"; echo something | dd of="$new" bs=1M seek=2 status=none; only "$new"
 is "nor is that behind an empty list" "$(what "$new")" "||true|old|"
-both 900M; partx -d "$new"; dd if=/dev/zero of="$new" bs=512 seek=1 count=1 status=none; udevadm settle; only "$new"
+both 900M; dd if=/dev/zero of="$new" bs=512 seek=1 count=1 status=none; udevadm settle; partx -d "$new" 2>/dev/null; udevadm settle; only "$new"
 is "nor is a disk with a damaged list, which the kernel does not show" "$(what "$new")" "||true|unclear|"
 both 900M; printf '\x07' | dd of="$new" bs=1 seek=466 status=none; only "$new"
 is "nothing goes beside a Windows that starts by the older list" "$(what "$new" | cut -d'|' -f4) $(put "$new" beside)" "old changed"; kept "$new"
-both 900M; printf 'Intel Raid ISM Cfg Sig. 1.0.00' | dd of="$new" bs=1 seek=$(($(blockdev --getsize64 "$new") - 1024)) status=none; udevadm settle; only "$new"
+mirror() { printf 'Intel Raid ISM Cfg Sig. 1.0.00' | dd of="$1" bs=1 seek=$(($(blockdev --getsize64 "$1") - 1024)) conv=notrunc status=none; udevadm settle; }
+disk 800M; other=$new; mirror "$other"; both 900M; mirror "$new"; only "$new" "$other"
 is "one disk of a mirror" "$(what "$new" | cut -d'|' -f1) $(put "$new" beside) $(put "$new" whole)" "raid changed changed"; kept "$new"
+only "$new"; is "  or with the marks of an old one" "$(what "$new" | cut -d'|' -f1,4) $(put "$new" beside)" "|raid changed"; kept "$new"
 disk 800M; blockdev --setro "$new"; only "$new"; is "one that can only be read" "$(what "$new" | cut -d'|' -f1) $(put "$new" whole)" "locked changed"
 disk 800M; only "$new"; now=$(seen "$new"); is "two at once" "$(exec 8> "$WORK/run/lock"; flock 8; put "$new" whole "$now" 8>&-)" twice
 disk 800M "label: gpt"; only "$new"; is "but a list with nothing in it is" "$(what "$new")" "||false||"
 disk 100M; only "$new"; is "too small a disk" "$(what "$new" | cut -d'|' -f1) $(put "$new" whole)" "small changed"
 both 900M; mount "${new}p4" "$WORK/m"; only "$new"; is "one in use" "$(what "$new" | cut -d'|' -f1) $(put "$new" whole)" "used changed"; umount "$WORK/m"
 disk 800M; only "$new" "$empty"; is "another disk has Crumpet OS" "$(what "$new" | cut -d'|' -f1) $(put "$new" whole)" "elsewhere changed"
+
+# What the first start takes over from the installer, from the start files to the settings.
+takes() { # LINES [WHERE THE NEW FILE WOULD GO]
+  local place; place=$(mktemp -d "$WORK/first.XXXX"); mkdir "$place/esp" "$place/var"
+  printf '%s\n' "$1" > "$place/esp/crumpet-setup.conf"; [ -z "${2:-}" ] || ln -s "$2" "$place/var/from-installer.new"
+  (bootctl() { echo "$place/esp"; }; eval "$(sed "s,/var/lib/crumpet-os,$place/var," "$top/mkosi.extra/usr/lib/crumpet-os/from-installer")") 2>/dev/null
+  echo "$(cat "$place/var/from-installer" 2>/dev/null | xargs)|$(ls "$place/esp")"
+}
+is "the first start takes over the language, and nothing else" "$(takes $'language=de\naloud=yes\nother=1')" "language=de aloud=yes|"
+is "  does without if there is none" "$(takes $'language=../x\nother=1')" "|"
+is "  and leaves it for the next time if it cannot be kept" "$(takes language=de /dev/full)" "|crumpet-setup.conf"
 
 [ $failed = 0 ] && echo "All as it should be." || { echo "Something failed."; cat "$WORK/err" "$WORK/run/log" 2>/dev/null | tail -n 20; }
 exit $failed

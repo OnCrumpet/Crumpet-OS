@@ -134,6 +134,7 @@ Window {
             room: one.has.includes("Windows") ? qsTr("Not enough free space. In Windows, open Disk Management, shrink the largest volume by at least %1, then come back.").arg(size(33 * 1073741824))
                 : qsTr("Not enough free space. At least %1 that belong to no partition are needed.").arg(size(33 * 1073741824)),
             old: qsTr("This disk is set up in an older way that has no room for another system."),
+            raid: whyNot("raid"),
             unclear: qsTr("The list of partitions on this disk is damaged."),
             ours: "" })[one.beside]
     }

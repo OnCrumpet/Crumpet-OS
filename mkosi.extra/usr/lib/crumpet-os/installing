@@ -31,17 +31,22 @@ all_disks() {
     [ "$candidate" != "$stick" ] && [ "$(size_of "$candidate")" -gt $((1 << 30)) ] && echo "$candidate"
   done < <(lsblk -dnrpo NAME,TYPE | awk '$2 == "disk" && $1 !~ /zram|loop|ram/ {print $1}' | sort)
 }
+is_raid() { [[ $(name FSTYPE "$1") == *_raid_member ]]; }
+for_all() { local each; for each in $(all_disks); do ! "$1" "$each" || echo "$each"; done; }
 # Why Crumpet OS cannot go on a disk, in one word, or nothing.
 why_not() {
   if [ "$(name TRAN "$1")" = usb ] || is_card "$1" || [ "$(name RM "$1")" != 0 ]; then echo outside
   elif [ "$(name RO "$1")" != 0 ]; then echo locked
   # Each disk of a mirror shows the same partitions, and only one of them would be written to.
-  elif [[ $(name FSTYPE "$1") == *_raid_member ]]; then echo raid
+  # One alone has only the marks of an old one.
+  elif is_raid "$1" && [ "$(for_all is_raid | wc -l)" -gt 1 ]; then echo raid
   elif [ "$(size_of "$1")" -le $((20 << 30)) ]; then echo small
   elif [ -n "$(lsblk -nro MOUNTPOINTS "$1" | xargs)" ]; then echo used
   fi
 }
-built_in() { local disk; for disk in $(all_disks); do [ -n "$(why_not "$disk")" ] || echo "$disk"; done; }
+# For put-on, which only goes on when there is one. Those of a RAID count, or the one beside them would be taken.
+may_count() { case $(why_not "$1") in "" | raid) ;; *) return 1 ;; esac; }
+built_in() { for_all may_count; }
 # A slow one can show up seconds after the others: only go on once COMMAND said the same for SECONDS.
 steady() { # SECONDS COMMAND
   local same=0 tries=0 before now; before=$("$2")
@@ -92,6 +97,8 @@ start_files() {
   mkdir -p "$work/start/EFI/Linux"
   mv "$work/start/crumpet-stick.efi" "$work/start/EFI/Linux/$kernel" || return
   mv "$work/start/loader/loader.conf.own" "$work/start/loader/loader.conf" || return
+  # The firmware starts whatever lies here, also what is half made. So it comes last.
+  rm -rf "$work/last"; mv "$work/start/EFI/BOOT" "$work/last" || return
   rm -rf "$work"/start/{crumpet-install.conf,crumpet-report.txt,boxes.csv,loader/random-seed,loader/entries/crumpet-*.conf}
 }
 
@@ -143,12 +150,16 @@ real_types() {
     sfdisk --quiet --no-reread --no-tell-kernel --wipe never --wipe-partitions never "$1" < "$work/list" > "$work/log" 2>&1 || return
   sync
 }
-# Puts it first in the firmware's list, before whatever the disk held. Firmware that will not take it still finds
-# the ordinary start file. Only after real_types: the firmware starts from it whatever its type is, and an update
-# would find nothing on a system that has the made-up ones.
+# The ordinary start file. Only after real_types: the firmware takes it whatever the type of its partition is, and
+# a system with the made-up ones would run, but never find an update.
+can_start() {
+  rm -rf "$work/target/EFI/BOOT"
+  cp -r "$work/last" "$work/target/EFI/BOOT" && sync && [ "$(sums "$work/last")" = "$(sums "$work/target/EFI/BOOT")" ]
+}
+# Puts it first in the firmware's list, before whatever the disk held. Firmware that will not take it still has the
+# ordinary start file. bootctl asks the disk itself for the type and number of the partition.
 start_first() {
-  # What systemd knows of the partition is still the type from before.
-  SYSTEMD_RELAX_ESP_CHECKS=1 bootctl --esp-path="$work/target" --make-entry-directory=no --random-seed=no --entry-token=machine-id install > "$work/log" 2>&1
+  bootctl --esp-path="$work/target" --make-entry-directory=no --random-seed=no --entry-token=machine-id install > "$work/log" 2>&1
 }
 # However it ends, or the disk would count as in use the next time.
 let_go() { ! mountpoint -q "$work/target" || umount "$work/target"; }

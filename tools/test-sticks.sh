@@ -45,15 +45,34 @@ from_disk() { # DISK
 }
 # An image for people lets nobody in. This is handed over from outside, as in check.py, and says what it sees.
 look_inside() {
-  local name value path more="-chardev file,id=told,path=$work/told -device virtserialport,chardev=told,name=crumpet.told"
+  local name more="-chardev file,id=told,path=$work/told -device virtserialport,chardev=told,name=crumpet.told"
   : > "$work/told"
-  while IFS='|' read -r name value; do
-    path=$work/hand-over.$name
-    printf 'io.systemd.credential.binary:%s=%s' "$name" "$(printf "$value" | base64 -w0)" > "$path"
-    more+=" -smbios type=11,path=$path"
-  done <<'U'
-systemd.unit-dropin.graphical.target|[Unit]\nWants=crumpet-told.service\n
-systemd.extra-unit.crumpet-told.service|[Unit]\nConditionPathExists=!/etc/initrd-release\nDefaultDependencies=no\nAfter=basic.target\n[Service]\nStandardOutput=file:/dev/virtio-ports/crumpet.told\nExecStart=/bin/bash -c 'until [ -e /run/user/1000/crumpet-setup-shown ]; do sleep 1; done; echo the first setup is there; cat /var/lib/crumpet-os/from-installer'\n
+  hand_over() { # NAME, and what is in it
+    printf 'io.systemd.credential.binary:%s=%s' "$1" "$(base64 -w0)" > "$work/hand-over.$1"
+    more+=" -smbios type=11,path=$work/hand-over.$1"
+  }
+  hand_over systemd.unit-dropin.graphical.target <<'U'
+[Unit]
+Wants=crumpet-told.service
+U
+  hand_over systemd.extra-unit.crumpet-told.service <<'U'
+[Unit]
+ConditionPathExists=!/etc/initrd-release
+DefaultDependencies=no
+After=basic.target
+[Service]
+ImportCredential=crumpet.told
+StandardOutput=file:/dev/virtio-ports/crumpet.told
+ExecStart=/bin/bash %d/crumpet.told
+U
+  hand_over crumpet.told <<'U'
+all=/sys/firmware/efi/efivars id=8be4df61-93ca-11d2-aa0d-00e098032b8c
+entry=$(od -An -tu2 -j4 -N2 $all/BootCurrent-$id | tr -d ' ')
+echo "entry $(tail -c +11 "$all/Boot$(printf %04X "$entry")-$id" | tr -d '\0' | head -c 18)"
+echo "type $(lsblk -no PARTTYPE "$(findmnt -no SOURCE /)")"
+until [ -e /run/user/1000/crumpet-setup-shown ]; do sleep 1; done
+echo "the first setup is there"
+cat /var/lib/crumpet-os/from-installer
 U
   echo "$more"
 }
@@ -104,6 +123,8 @@ by_hand() { # WHAT IT IS CALLED
   else
     check "$1: the first setup comes up" wait_for 300 told "the first setup is there"
     check "$1:   and knows the language from the installer" told language=en
+    check "$1: the firmware started the entry that the installer made" told "entry Linux Boot Manager"
+    check "$1: its partition has the type that updates look for" told "type 4f68bce3-e8cd-4db1-96e7-fbcaf984b709"
   fi
   vm shot "$work/$1-after.png"; pull
   [ -z "${PICTURES:-}" ] || { mkdir -p "$PICTURES"; cp "$work/$1"-*.png "$PICTURES/"; }

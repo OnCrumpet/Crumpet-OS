@@ -26,6 +26,7 @@ beside_why_not() { # DISK
   local free; free=$(largest_free "$1")
   if [ -z "$free" ] || has_second_list "$1"; then echo old
   elif [ -n "$(has_something "$1")" ]; then echo unclear
+  elif is_raid "$1"; then echo raid
   elif found_on "$1" | grep -qx "Crumpet OS"; then echo ours
   # Updates could not tell its second system from ours (docs/DUAL-BOOT.md).
   elif sfdisk --json "$1" | jq -e '[.partitiontable.partitions[]? | select(.name == "_empty")] != []' > /dev/null; then echo ours
@@ -127,7 +128,7 @@ put() { # DISK HOW SEEN LANGUAGE ALOUD
   start_files_are_right || fail bad
 
   at starting 95
-  real_types "$disk" || fail write "$(tail -n 3 "$work/log")"
+  real_types "$disk" && can_start || fail write "$(tail -n 3 "$work/log")"
   start_first || notes+=(order)
   let_go || fail write
   tell '{done: true, notes: $ARGS.positional}' --args "${notes[@]}"
