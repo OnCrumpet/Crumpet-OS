@@ -74,6 +74,7 @@ check "the SIM card's number counts" "$program" may 555012
 check "an ordinary one does not" eval '! "$program" may 5550123'
 check "911 comes first in Canada" eval '[ "$("$program" numbers | tr "\n" " ")" = "911 112 555012 " ]'
 calls 5550123; check "an ordinary number is refused" code 2
+soon 20 is_state registered; calls 999; check "999 is not one in Canada" code 2
 check "and nothing was dialled" eval '! grep -q "^calls" "$work/did"'
 
 soon 20 is_state registered
@@ -166,7 +167,8 @@ check "a number that only the SIM card knows waits for a modem that is starting"
 fresh; mmcli -m any --enable >/dev/null; soon 20 is_state registered
 tell "network off"; soon 30 eval '! is_state registered'
 calls 999
-check "999 is not one in Canada" code 2
+check "without a network nobody knows whether 999 helps here, so 112 is called" soon 30 did "calls 112"
+"$program" hang-up; code 0
 calls 555012
 check "without a network the SIM card's number goes out" soon 20 did "calls 555012"
 "$program" hang-up; code 0

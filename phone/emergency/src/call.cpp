@@ -458,9 +458,12 @@ static int call(const std::string &typed)
     // A modem that is off, starting or still looking for a network does not say which country this is. One that is not
     // there yet does not say what is on the SIM card either. It is only switched on for a number that helps somewhere.
     const auto asleep = [&] { return all.empty() || std::any_of(all.begin(), all.end(), [](const Modem &one) { return one.state >= 0 && one.state < Registered && one.state != Locked; }); };
+    std::string wanted = plain(typed);
     if (const bool unsure = isSomewhere(typed) ? asleep() : all.empty(); !isEmergency(typed, place)) {
-        const auto until = Clock::now() + patience;
-        for (bool woken = false; unsure && !stopped && Clock::now() < until && !isEmergency(typed, place); place = placeOf(all = modems())) {
+        // One that is on finds a network in this time, or there is none for its SIM card.
+        const bool on = std::any_of(all.begin(), all.end(), [](const Modem &one) { return one.state >= Enabled; });
+        const auto until = Clock::now() + (on ? std::min<Clock::duration>(patience, 8s) : Clock::duration(patience));
+        for (bool woken = false; unsure && !stopped && Clock::now() < until && place.network.empty() && !isEmergency(typed, place); place = placeOf(all = modems())) {
             if (!all.empty() && !std::exchange(woken, true))
                 for (Modem &modem : all)
                     wake(modem);
@@ -471,7 +474,10 @@ static int call(const std::string &typed)
             say("ended");
             return 0;
         }
-        if (!isEmergency(typed, place)) {
+        // It helps somewhere, and nobody can say whether here. Then it is the number that works everywhere.
+        if (!isEmergency(typed, place) && unsure && isSomewhere(typed) && place.network.empty())
+            wanted = "112";
+        if (!isEmergency(wanted, place)) {
             say("failed not-an-emergency-number");
             return 2;
         }
@@ -511,7 +517,6 @@ static int call(const std::string &typed)
     for (Modem &modem : all)
         wake(modem);
     all = modems();
-    const std::string wanted = plain(typed);
     for (const std::string &number : {std::string(), std::string("112")})
         for (const Modem &modem : all) {
             listen(0ms);

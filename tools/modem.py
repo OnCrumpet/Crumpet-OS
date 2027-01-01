@@ -148,6 +148,8 @@ class Modem:
             self.operator_format = int(m[1])
             return self.say("OK")
         if command == "+COPS?":
+            if not self.network:
+                return self.say("+COPS: 0", "OK")
             name = "30299" if self.operator_format == 2 else "Pretend network"
             return self.say(f'+COPS: 0,{self.operator_format},"{name}",2', "OK")
         if command.startswith("+CPMS") and command != "+CPMS=?":

@@ -39,6 +39,7 @@ Any other number is refused, or a locked phone could call anybody.
 
 ## What it does to get through
 
+- A number that helps in some country, while no network says which country this is: 112 is called.
 - A modem that was switched off, as in flight mode, is switched on first.
 - Without a network of its own, or without a usable SIM card, ModemManager only lets some numbers out. Then it calls 112,
   which phones may send over any network, and the page says so.
