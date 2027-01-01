@@ -282,6 +282,12 @@ Item {
             compare(installer.asked, ["look"])
             compare(installer.more, { remove: [], outside: true })
         }
+        function test_norWhoeverHasPressedSomethingOnTheFirstPage() {
+            installer.looking = true
+            press(Qt.Key_Down); press(Qt.Key_Up)
+            installer.plan = { format: 1, language: "de" }; installer.found()
+            compare(setup.language, "en")
+        }
         function test_aFailureLeadsBackToTheDisks() {
             toWhere(disk("a", {}))
             choose("Use this disk"); press(Qt.Key_Return)
