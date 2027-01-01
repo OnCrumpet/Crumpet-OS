@@ -14,7 +14,7 @@ It is for one time only. The start after it is as usual.
 ## How
 
 The firmware of a PC keeps a list of systems, and everything that installs itself adds an entry. `/usr/lib/crumpet-os/other-systems`
-reads it, leaves out ourselves, other tools, and what is on a disk that is not there, and tells the firmware which
+reads it, leaves out ourselves, other tools, USB sticks, and what is on a disk that is not there, and tells the firmware which
 one comes next (`BootNext`). Then the device restarts.
 
 | Why not | |
@@ -36,6 +36,8 @@ choice is taken back.
   itself first, a restart leads to Windows again, and coming back takes the device's start menu.
 - Another Linux that uses the same start partition and the same program there (`\EFI\systemd`) cannot be told from us.
 - Old PCs without UEFI, and most ARM boards, have no such list.
+- **The clock can be wrong after Windows**, which usually sets the device's clock to local time. It is right again once there is
+  internet.
 - Some firmwares may ignore the choice. Then Crumpet OS starts again.
 
 ## Trying it

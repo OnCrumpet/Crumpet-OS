@@ -179,6 +179,11 @@ t_menu() { # Nobody can change how the system starts from the start menu, and so
   sh "cat /proc/cmdline" | grep -q zzz && bad "the start menu can be edited" || ok "the start menu cannot be edited"
 }
 started_from() { sh "tail -c +5 /sys/firmware/efi/efivars/LoaderImageIdentifier-4a67b082-0a4c-41cf-b6c7-440b29bb8c4f | tr -d '\\0'"; }
+switches() { sh "systemd-run --quiet --user -M crumpet@ --pipe --wait crumpet-os-switch to 0A0B 2>&1 && echo done"; }
+not_chosen() { # BOOT: one question, so that no answer is not taken for a no.
+  local list; list=$(sh "cat /proc/sys/kernel/random/boot_id; ls /sys/firmware/efi/efivars")
+  [[ $list == "$1"*Boot0A0B-* && $list != *BootNext-* ]] && ok "nothing is chosen for the next start" || bad "something is chosen all the same: $list"
+}
 t_switch() { # Another system is found in the firmware's list, and starts once. A second copy of the start menu stands in for Windows.
   local windows='\EFI\Microsoft\Boot\bootmgfw.efi' usual before said
   fresh; usual=$(started_from)
@@ -204,13 +209,14 @@ P"
   [ "$(started_from)" = "$usual" ] && ok "the start after it is as usual" || bad "the start after it came from $(started_from)"
   # It was deleted, and the firmware still lists it.
   sh "rm \$(bootctl -x)/EFI/Microsoft/Boot/bootmgfw.efi && sync"; before=$(boot)
-  said=$(sh "systemd-run --quiet --user -M crumpet@ --pipe --wait crumpet-os-switch to 0A0B 2>&1; true")
-  [[ $said == *"not there any more"* ]] && ok "refused: $said" || bad "a deleted system was not refused: $said"
-  sh "ls /sys/firmware/efi/efivars" | grep -q ^Boot && ! sh "ls /sys/firmware/efi/efivars" | grep -q ^BootNext && [ "$(boot)" = "$before" ] && ok "and nothing is chosen" || bad "something is chosen all the same"
+  said=$(switches); [[ $said == *"not there any more"* ]] && ok "refused: $said" || bad "a deleted system was not refused: $said"
+  not_chosen "$before"
   # When the restart is refused, a later one must not lead there. systemd-inhibit refuses it to everyone but root.
   sh "cp \$(bootctl -x)/EFI/BOOT/BOOT*.EFI \$(bootctl -x)/EFI/Microsoft/Boot/bootmgfw.efi; systemd-run --quiet --unit=holds systemd-inhibit --what=shutdown --mode=block sleep 300; until systemd-inhibit --list | grep -q sleep; do sleep 1; done"
-  person crumpet-os-switch to 0A0B && bad "the restart was not refused" || ok "the restart is refused"
-  sh "ls /sys/firmware/efi/efivars" | grep -q ^Boot && ! sh "ls /sys/firmware/efi/efivars" | grep -q ^BootNext && [ "$(boot)" = "$before" ] && ok "and nothing is chosen then either" || bad "a later restart would lead to Windows"
+  said=$(switches); [ "$said" != done ] && ok "the restart is refused: $said" || bad "the restart was not refused"
+  # In this start it was chosen only now, as the deleted one never was.
+  [ "$(sh "journalctl -b -q -o cat -u crumpet-os-other@0A0B.service | grep -c ^Finished")" = 1 ] && ok "it had been chosen" || bad "it was never chosen, so nothing was taken back"
+  not_chosen "$before"
 }
 t_key() {
   # The key that signs is replaced, and the device has never heard of the new one.

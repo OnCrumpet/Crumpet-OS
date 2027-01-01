@@ -248,7 +248,6 @@ void Device::power(const QString &method)
     });
 }
 
-/// Once is enough: the firmware reads its list again at the next start only.
 void Device::lookForOthers()
 {
     if (QStandardPaths::findExecutable(switcher).isEmpty())

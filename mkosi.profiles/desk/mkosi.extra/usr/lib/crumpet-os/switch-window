@@ -1,8 +1,9 @@
 #!/bin/bash
 # "Restart into another system" in the desk's menu of apps. The window only asks.
 show() { QT_QUICK_CONTROLS_STYLE=org.kde.desktop /usr/lib/qt6/bin/qml --apptype widget /usr/lib/crumpet-os/switch.qml -- "$1"; }
-others=$(crumpet-os-switch list) || others='[]'
+others=$(crumpet-os-switch list) || others=failed
 show "$others"; chosen=$(($? - 10))
 # When it cannot be shown, that ends with a small number too.
 [ "$chosen" -ge 0 ] && id=$(jq -er ".[$chosen].id" <<< "$others") || exit 0
-crumpet-os-switch to "$id" || show failed
+why=$(crumpet-os-switch to "$id" 2>&1) && exit
+[[ $why == *"not there any more"* ]] && show gone || show failed

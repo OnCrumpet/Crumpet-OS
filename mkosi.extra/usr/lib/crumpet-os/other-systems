@@ -93,8 +93,18 @@ def device(part):
     return os.path.basename(os.path.realpath(path)) if os.path.exists(path) else None
 
 
+def whole_disk(block):
+    return os.path.dirname(os.path.realpath(f"{BLOCKS}/{block}"))
+
+
+def is_stick(block):
+    with contextlib.suppress(OSError), open(f"{whole_disk(block)}/removable") as f:
+        return f.read().strip() == "1"
+    return False
+
+
 def disk(block):
-    whole = os.path.dirname(os.path.realpath(f"{BLOCKS}/{block}"))
+    whole = whole_disk(block)
     for name in ("device/model", "device/name"):
         with contextlib.suppress(OSError), open(f"{whole}/{name}", errors="replace") as f:
             if model := " ".join(f.read().split()):
@@ -116,7 +126,7 @@ def others():
         folder = folders[1] if len(folders) > 2 and folders[0] == "efi" else ""
         if part == here and folder in ("systemd", "boot", "linux"):
             continue
-        if TOOLS.fullmatch(folders[-1]) or (part, file.lower()) in seen or not device(part):
+        if TOOLS.fullmatch(folders[-1]) or (part, file.lower()) in seen or not device(part) or is_stick(device(part)):
             continue
         seen.add((part, file.lower()))
         known = next((NAMES[key] for key in (folder, re.split(r"[-_ ]", folder)[0]) if key in NAMES), None)
@@ -127,7 +137,12 @@ def others():
 
 
 def listed():
-    return [{"id": n, "name": name, "disk": disk(device(part))} for n, (name, part, _) in others().items()]
+    """No two have the same name: the remote keeps its line in a list by its words."""
+    names, systems = [], []
+    for number, (name, part, _) in others().items():
+        names.append(name)
+        systems.append({"id": number, "name": f"{name} ({names.count(name)})" if names.count(name) > 1 else name, "disk": disk(device(part))})
+    return systems
 
 
 def file_is_there(part, file):

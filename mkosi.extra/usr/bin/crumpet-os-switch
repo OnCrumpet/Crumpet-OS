@@ -8,6 +8,9 @@ case "$1 $#" in
 esac
 [ -n "${id:-}" ] || { sed -n '2,4s/^# //p' "$0" >&2; exit 2; }
 unit=crumpet-os-other@$id.service
+# However this ends without a restart, a later one must not lead there.
+trap 'systemctl --no-ask-password start crumpet-os-other@none.service' EXIT
+trap 'exit 1' HUP INT TERM
 if ! systemctl --no-ask-password start "$unit" 2>/dev/null; then
   case $(systemctl show -P ExecMainStatus "$unit") in
     0) echo "This can only be done by someone at the device." >&2 ;;
@@ -16,7 +19,6 @@ if ! systemctl --no-ask-password start "$unit" 2>/dev/null; then
   esac
   exit 1
 fi
-# As the home screen restarts. If that is refused, a later restart must not lead there.
-busctl --quiet call org.freedesktop.login1 /org/freedesktop/login1 org.freedesktop.login1.Manager Reboot b false && exit
-systemctl --no-ask-password start crumpet-os-other@none.service
-exit 1
+# As the home screen restarts.
+busctl --quiet call org.freedesktop.login1 /org/freedesktop/login1 org.freedesktop.login1.Manager Reboot b false || exit
+trap - EXIT

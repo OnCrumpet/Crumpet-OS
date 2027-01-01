@@ -5,7 +5,8 @@ import contextlib, importlib.machinery, importlib.util, io, os, shutil, struct, 
 
 top = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
 sys.dont_write_bytecode = True
-OURS, WIN, LIN, GONE = (f"{n}{n}{n}{n}{n}{n}{n}{n}-aaaa-4bbb-8ccc-0123456789ab" for n in "1234")
+# Numbers with a zero in front, as one in 16 has.
+OURS, WIN, LIN, GONE = (f"0{n}{n}{n}{n}{n}{n}{n}-0aaa-4bbb-8ccc-0123456789ab" for n in "1234")
 WINDOWS = r"\EFI\Microsoft\Boot\bootmgfw.efi"
 
 
@@ -91,7 +92,8 @@ class Others(unittest.TestCase):
         self.assertEqual(self.o.listed(), [{"id": "0001", "name": "Windows", "disk": "Disk B"}])
 
     def test_windows_on_our_own_start_partition(self):
-        self.has(entry("UEFI OS", OURS, r"\EFI\BOOT\BOOTX64.EFI"), entry("Windows Boot Manager", OURS, WINDOWS.upper()))
+        self.has(entry("UEFI OS", OURS, r"\EFI\BOOT\BOOTX64.EFI"), entry("Windows Boot Manager", OURS, WINDOWS.upper()),
+                 entry("Ours", OURS, r"\EFI\Linux\crumpet-os_1.efi"))
         self.assertEqual(self.names(), ["Windows"])
 
     def test_the_path_through_the_whole_machine(self):
@@ -110,6 +112,13 @@ class Others(unittest.TestCase):
         self.has(entry("Windows Boot Manager", GONE, WINDOWS))
         self.assertEqual(self.names(), [])
 
+    def test_a_usb_stick(self):
+        self.has(entry("UEFI: Stick", LIN, r"\EFI\BOOT\BOOTX64.EFI"))
+        self.assertEqual(self.names(), ["Linux"])
+        for says, names in (("0", ["Linux"]), ("1", [])):
+            self.write(f"{self.work}/devices/2/removable", says.encode() + b"\n")
+            self.assertEqual(self.names(), names)
+
     def test_names(self):
         self.has(entry("ubuntu", LIN, r"\EFI\ubuntu\shimx64.efi"), entry("endeavouros-1234", LIN, r"\EFI\endeavouros-1234\grubx64.efi"),
                  entry("My\nown\x1b <b>Linux</b> " + "x" * 90, LIN, r"\EFI\mine\grubx64.efi"), entry("", LIN, r"\EFI\other\grubx64.efi"))
@@ -121,6 +130,10 @@ class Others(unittest.TestCase):
         self.has(entry("UEFI OS", LIN, r"\EFI\BOOT\BOOTX64.EFI"), entry("Fedora", LIN, r"\EFI\fedora\shimx64.efi"),
                  entry("Fedora", LIN, r"\EFI\Fedora\shimx64.efi"), entry("UEFI OS", WIN, r"\EFI\BOOT\BOOTX64.EFI"))
         self.assertEqual([(one["id"], one["name"]) for one in self.o.listed()], [("0001", "Fedora"), ("0003", "Linux")])
+
+    def test_two_of_one_name(self):
+        self.has(*(entry("Windows Boot Manager", part, WINDOWS) for part in (WIN, LIN, OURS)))
+        self.assertEqual([(one["id"], one["name"]) for one in self.o.listed()], [("0000", "Windows"), ("0001", "Windows (2)"), ("0002", "Windows (3)")])
 
     def test_the_order_of_the_firmware(self):
         self.has(entry("Fedora", LIN, r"\EFI\fedora\shimx64.efi"), entry("Windows Boot Manager", WIN, WINDOWS), order=[1, 7])
@@ -148,6 +161,10 @@ class Others(unittest.TestCase):
         self.there(1)
         self.assertEqual(self.run_as("next", "000A"), 0)
         self.assertEqual(self.next(), b"\x0a\0")
+        # And once more, over the one before.
+        self.assertEqual(self.run_as("next", "000A"), 0)
+        with open(f"{self.o.VARS}/BootNext-{self.o.FIRMWARE}", "rb") as f:
+            self.assertEqual(f.read(), b"\7\0\0\0\x0a\0")
         self.assertEqual(self.run_as("next", "none"), 0)
         self.assertEqual(self.next(), b"")
         self.assertEqual(self.run_as("next", "none"), 0)
@@ -155,10 +172,37 @@ class Others(unittest.TestCase):
     def test_what_cannot_be_chosen(self):
         self.has(entry("Linux Boot Manager", OURS, r"\EFI\systemd\systemd-bootx64.efi"), entry("UEFI: PXE", None, ""),
                  entry("Windows Boot Manager", WIN, WINDOWS), entry("Fedora", LIN, r"\EFI\..\..\etc\x.efi"))
+        os.makedirs(f"{self.work}/mnt2/EFI"), os.makedirs(f"{self.work}/etc")
+        self.write(f"{self.work}/etc/x.efi", b"")
         # Windows was deleted, and the firmware still lists it.
         for number in ("0000", "0001", "0002", "0003", "0009", "x", ""):
             self.assertEqual(self.run_as("next", number), 3, number)
         self.assertEqual(self.next(), b"")
+
+    def test_a_firmware_that_forgets(self):
+        self.has(entry("Windows Boot Manager", WIN, WINDOWS))
+        self.there(1)
+        read = self.o.variable
+        self.o.variable = lambda name, *more: b"" if name == "BootNext" else read(name, *more)
+        self.assertEqual(self.run_as("next", "0000"), "The firmware did not keep it.")
+
+    def test_on_a_disk_that_is_not_mounted(self):
+        # Windows on a second disk, as most have it. "mount" is a stand-in that puts a folder there.
+        self.has(entry("Windows Boot Manager", WIN, WINDOWS))
+        self.write(self.o.MOUNTS, b"")
+        os.makedirs(f"{self.work}/bin")
+        path = os.environ["PATH"]
+        self.addCleanup(os.environ.__setitem__, "PATH", path)
+        os.environ["PATH"] = f"{self.work}/bin:{path}"
+        put = f'mkdir -p "$7/EFI/Microsoft/Boot"; : > "$7/EFI/Microsoft/Boot/bootmgfw.efi"'
+        for does, ends in ((":", 3), ("exit 32", 0), (put, 0)):
+            self.write(f"{self.work}/bin/mount", f'#!/bin/sh\necho "$*" > "{self.work}/asked"; set -- x "$@"\n{does}\n'.encode())
+            os.chmod(f"{self.work}/bin/mount", 0o755)
+            self.assertEqual(self.run_as("next", "0000"), ends, does)
+            with open(f"{self.work}/asked") as f:
+                self.assertEqual(f.read().strip(), f"-t vfat -o ro,nosuid,nodev,noexec /dev/sd1 {self.o.HERE}")
+            self.assertEqual(self.next(), b"" if ends else b"\0\0")
+            self.run_as("next", "none")
 
 
 unittest.main()
