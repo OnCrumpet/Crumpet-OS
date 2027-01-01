@@ -222,7 +222,7 @@ class Command(unittest.TestCase):
             *@none*) rm -f "$AT/next" ;;
             *) [ ! -e "$AT/status" ] || exit 1
                setsid bash -c 'touch "$AT/working"; sleep "${SLOW:-0}"; echo 3 > "$AT/next"; touch "$AT/done"' &
-               until [ -e "$AT/done" ]; do sleep 0.02; done ;;
+               while [ -d "$AT" ] && [ ! -e "$AT/done" ]; do sleep 0.02; done ;;
           esac""")
         self.program("busctl", '[ ! -e "$AT/refuses" ] || { echo "Call failed: refused" >&2; exit 1; }; cp "$AT/next" "$AT/restarted"')
         self.program("crumpet-os-switch", f'[ "$1" != list ] || {{ echo \'[{{"id":"0003","name":"Windows","disk":""}}]\'; exit; }}; exec bash {ROOT}/mkosi.extra/usr/bin/crumpet-os-switch "$@"')

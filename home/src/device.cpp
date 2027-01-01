@@ -19,6 +19,7 @@
 #include <QLocale>
 #include <QProcess>
 #include <QStandardPaths>
+#include <QTimer>
 #include <QTimeZone>
 
 using namespace Qt::StringLiterals;
@@ -267,6 +268,8 @@ void Device::restartInto(const QString &id)
     if (m_leaving)
         return;
     m_leaving = true;
+    // Not for good: the restart may never come, or the command not even start.
+    QTimer::singleShot(60'000, this, [this] { m_leaving = false; });
     askProgram(switcher, {u"to"_s, id}, [this](bool worked, const QByteArray &, const QString &why) {
         m_leaving = worked;
         if (!worked)
