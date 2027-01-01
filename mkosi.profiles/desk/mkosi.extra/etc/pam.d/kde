@@ -1,0 +1,8 @@
+#%PAM-1.0
+# Plasma's lock screen. The account has no password of its own. A button opens the lock if nobody chose
+# one for it, and otherwise the password does, which crumpet-os-protect keeps and checks.
+auth       [success=done default=ignore]    pam_exec.so quiet /usr/lib/crumpet-desk/no-password
+# Several wrong ones within two seconds each, and Plasma takes the whole thing for broken and hides the field.
+auth       optional                         pam_faildelay.so delay=3000000
+auth       required                         pam_exec.so quiet stdout expose_authtok /usr/lib/crumpet-desk/check-password
+account    required                         pam_permit.so

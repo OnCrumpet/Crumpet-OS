@@ -132,6 +132,14 @@ rm "$work/pages"; repair no-home erase yes forgot yes go; is "  and after it eve
 device; echo ask > "$work/data/protection/mode"; repair no-home forgot yes go cancel; is "a forgotten PIN" "$(shown "wait 3600") $(did "protect forget")" "1 1"
 device; echo ask > "$work/data/protection/mode"; echo "populated 1" > "$work/cgroup/user.slice/cgroup.events"
 repair no-home erase yes cancel; is "  not while a program of the person runs" "$(shown "Forgot the PIN") $(did "protect forget")" "0 0"
+locked_desk() { device; echo "${1:-desk}" > "$work/lib/edition"; mkdir "$work/data/lock-screen"; echo "${2:-ask}" > "$work/data/lock-screen/mode"; }
+locked_desk; repair no-home lock yes cancel; is "the lock screen's password stays when the hour is cancelled" "$(shown "wait 3600") $(did "protect forget")" "1 0"
+locked_desk; repair no-home lock yes go cancel; is "a forgotten password of the lock screen" "$(shown "wait 3600") $(did "protect forget lock-screen$") $(did "protect forget$")" "1 1 0"
+locked_desk phone; repair no-home off; is "  a phone does not offer it" "$(shown "Forgot the lock")" 0
+locked_desk desk open; repair no-home off; is "  nor a desk without one" "$(shown "Forgot the lock")" 0
+locked_desk; echo "populated 1" > "$work/cgroup/user.slice/cgroup.events"
+repair no-home off; is "  nor while a program of the person runs" "$(shown "Forgot the lock")" 0
+rm "$work/lib/edition"
 is "  though it is told to end" "$(cat "$work/cgroup/user.slice/cgroup.kill")" 1
 is "nobody can sign in meanwhile, but afterwards" "$(grep -oE "(un)?mask" "$work/did" | xargs)" "mask unmask"
 

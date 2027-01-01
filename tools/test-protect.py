@@ -2,7 +2,7 @@
 """test-protect.py: checks how the PINs are kept, in seconds and without a virtual machine. The script is
 the real one. Its clock, its folders and a full disk are made up. With node installed, also what
 polkit's rules ask for the PIN."""
-import errno, importlib.machinery, importlib.util, os, shutil, subprocess, sys, tempfile, unittest
+import errno, importlib.machinery, importlib.util, os, shutil, subprocess, sys, tempfile, unittest, unittest.mock
 
 top = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
 sys.dont_write_bytecode = True
@@ -195,6 +195,49 @@ class Pins(unittest.TestCase):
         self.p.write("mode", "open", 0o644)
         self.p.choose("ask", "1379", "")
         self.wrong(5)
+
+    def lock_screen_of(self, edition):
+        p = self.p
+        p.EDITION, p.HERE = f"{self.work}/edition", f"{self.work}/lock-screen"
+        os.makedirs(p.HERE, exist_ok=True)
+        with open(p.EDITION, "w") as f:
+            f.write(edition + "\n")
+
+    def test_a_desk_has_a_password(self):
+        self.lock_screen_of("desk")
+        for wrong in ("", "abc", "x" * 65, "abcd\n", "ab\0cd", "abc\tdef"):
+            with self.assertRaisesRegex(self.p.No, "password"):
+                self.p.choose("ask", wrong, "")
+        self.assertIsNone(self.p.read("mode"))
+        self.p.choose("ask", "Gr\u00fc\u00dfe, 12", "")
+        self.assertIsNone(self.says("Gr\u00fc\u00dfe, 12"))
+        self.assertIsNone(self.says("Gru\u0308\u00dfe, 12"))  # From a keyboard that sends the dots by themselves.
+        for wrong in ("", "\n", "nothing", "gr\u00fc\u00dfe, 12"):
+            self.assertEqual(self.says(wrong), "That is not the PIN.")
+
+    def test_only_the_lock_screen_of_a_desk_takes_letters(self):
+        with self.assertRaisesRegex(self.p.No, "digits"):
+            self.p.choose("ask", "letters", "2580")
+        self.lock_screen_of("phone")
+        with self.assertRaisesRegex(self.p.No, "digits"):
+            self.p.choose("ask", "letters", "")
+        os.unlink(self.p.EDITION)
+        with self.assertRaisesRegex(self.p.No, "digits"):
+            self.p.choose("ask", "letters", "")
+
+    def test_forgetting_one_leaves_the_other(self):
+        system = self.p.HERE
+        self.lock_screen_of("desk")
+        lock = self.p.HERE
+        self.p.choose("ask", "letters", "")
+        self.p.HERE = system
+        with unittest.mock.patch.object(self.p, "PLACES", {"system": system, "lock-screen": lock}), \
+                unittest.mock.patch.object(sys, "argv", ["protect", "forget", "lock-screen"]):
+            self.p.main()
+        self.p.HERE = lock
+        self.assertEqual(self.p.read("mode"), "open")
+        self.p.HERE = system
+        self.assertEqual(self.p.read("mode"), "ask")
 
     def test_forgotten_while_it_is_needed(self):
         os.makedirs(f"{self.p.HERE}/needed-by")

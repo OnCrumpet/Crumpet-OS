@@ -7,14 +7,18 @@ protect serve    one request from crumpet-os-protect, as a line of JSON on the s
 protect check    whether standard input is the PIN of the system. PAM asks this, for polkit
 protect forget   switches the PIN of the system off without it. Only the repair screen does this, where
                  no program of the person runs, after an hour in which anyone can cancel it
+protect forget lock-screen    the same for the lock screen
+
+On the desk edition the lock screen has a password instead of a PIN. It is kept the same way.
 
 50-crumpet-os.rules reads the mode. The PIN itself is only ever seen here.
 """
-import contextlib, errno, fcntl, hashlib, json, os, secrets, struct, sys, time
+import contextlib, errno, fcntl, hashlib, json, os, secrets, struct, sys, time, unicodedata
 
 PLACES = {"system": "/var/lib/crumpet-os/protection", "lock-screen": "/var/lib/crumpet-os/lock-screen"}
 HERE = PLACES["system"]
 IN_MEMORY = "/run/crumpet-os"
+EDITION = "/usr/lib/crumpet-os/edition"
 SLOT = "wrong-while-full"
 FREE_TRIES = 5
 MOST = FREE_TRIES + 10  # After as many, the wait does not grow any more.
@@ -50,7 +54,8 @@ def write(name, text, mode, where=None):
 
 
 def scramble(pin, salt):
-    return hashlib.scrypt(pin.encode(), salt=salt, n=2**14, r=8, p=1).hex()
+    # An é is one sign or two, depending on the keyboard.
+    return hashlib.scrypt(unicodedata.normalize("NFC", pin).encode(), salt=salt, n=2**14, r=8, p=1).hex()
 
 
 def clock():
@@ -166,10 +171,22 @@ def still_needed():
             raise No(read(f"needed-by/{name}") or "The PIN is still needed.")
 
 
+def takes_letters():
+    """Only a desk has a keyboard for sure. The lock screen of a phone shows nothing but digits."""
+    if os.path.basename(HERE) != "lock-screen":
+        return False
+    with contextlib.suppress(OSError), open(EDITION) as f:
+        return f.read().strip() == "desk"
+    return False
+
+
 def choose(mode, pin, old):
     if mode not in ("ask", "open"):
         raise No("There is no such choice.")
-    if mode == "ask" and not (pin.isascii() and pin.isdigit() and 4 <= len(pin) <= 64):
+    if mode == "ask" and takes_letters():
+        if not (pin.isprintable() and 4 <= len(pin) <= 64):
+            raise No("A password needs 4 to 64 characters that can be typed.")
+    elif mode == "ask" and not (pin.isascii() and pin.isdigit() and 4 <= len(pin) <= 64):
         raise No("A PIN needs at least 4 digits, and nothing but digits.")
     if read("mode") == "ask":
         check(old)
@@ -213,7 +230,8 @@ def alone():
 
 def main():
     global HERE
-    if sys.argv[1:] in (["check"], ["forget"]):
+    if sys.argv[1:] in (["check"], ["forget"], ["forget", "lock-screen"]):
+        HERE = PLACES[(sys.argv[2:] or ["system"])[0]]
         try:
             with alone():
                 if sys.argv[1] == "forget":
@@ -225,7 +243,7 @@ def main():
             sys.exit(1)
     elif sys.argv[1:] == ["serve"]:
         try:
-            request = json.loads(sys.stdin.readline(1000))
+            request = json.loads(sys.stdin.readline(4000))
             wanted = [request.get(name) or "" for name in ("mode", "pin", "old", "check")]
             if not all(isinstance(one, str) for one in wanted):
                 raise ValueError

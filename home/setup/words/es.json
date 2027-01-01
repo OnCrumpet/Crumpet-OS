@@ -146,5 +146,11 @@
  "Game shows, soaps": "Concursos, novelas",
  "Radio and music": "Radio y música",
  "To cast from a phone": "Para enviar desde un móvil",
- "First open “Cast to this TV” on the home screen.": "Abre primero «Enviar a esta TV» en la pantalla de inicio."
+ "First open “Cast to this TV” on the home screen.": "Abre primero «Enviar a esta TV» en la pantalla de inicio.",
+ "Lock the screen with a password?": "¿Bloquear la pantalla con una contraseña?",
+ "Ask for a password": "Pedir una contraseña",
+ "When the computer starts, wakes up, or was left alone for a while.": "Cuando el ordenador arranca, se reactiva o lleva un rato sin usarse.",
+ "Whoever sits down at the computer can then use it.": "Cualquiera que se siente ante el ordenador podrá usarlo.",
+ "The same password once more": "La misma contraseña otra vez",
+ "The new password, 4 characters or more": "La nueva contraseña, de 4 caracteres o más"
 }

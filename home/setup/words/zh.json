@@ -146,5 +146,11 @@
  "Game shows, soaps": "竞赛节目、肥皂剧",
  "Radio and music": "电台与音乐",
  "To cast from a phone": "从手机投放",
- "First open “Cast to this TV” on the home screen.": "请先在主屏幕上打开“投放到这台电视”。"
+ "First open “Cast to this TV” on the home screen.": "请先在主屏幕上打开“投放到这台电视”。",
+ "Lock the screen with a password?": "用密码锁定屏幕吗？",
+ "Ask for a password": "要求输入密码",
+ "When the computer starts, wakes up, or was left alone for a while.": "电脑启动、唤醒或闲置一段时间后。",
+ "Whoever sits down at the computer can then use it.": "这样任何坐到电脑前的人都可以使用它。",
+ "The same password once more": "再输入一次相同的密码",
+ "The new password, 4 characters or more": "新密码，至少 4 个字符"
 }

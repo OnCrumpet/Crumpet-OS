@@ -1,0 +1,9 @@
+#!/bin/bash
+# Makes the page for the lock screen's password inside the image, so that it always fits the Plasma in
+# it. The compiler and what comes with it are only there while this runs.
+set -ex
+cmake -S "$SRCDIR/desk" -B "$BUILDDIR/desk" -G Ninja -DCMAKE_BUILD_TYPE=Release -DCMAKE_INSTALL_PREFIX=/usr \
+  -DKDE_INSTALL_USE_QT_SYS_PATHS=ON
+cmake --build "$BUILDDIR/desk"
+ctest --test-dir "$BUILDDIR/desk" --output-on-failure
+DESTDIR=$DESTDIR cmake --install "$BUILDDIR/desk" --strip

@@ -6,6 +6,8 @@ crumpet-os-protect choose open   don't ask
 crumpet-os-protect lock-screen status | choose ask | choose open   the same for the lock screen
 crumpet-os-protect lock-screen check                               ends with 0 if it is the PIN
 
+On the desk edition the lock screen has a password, with letters too, instead of a PIN.
+
 The PIN is a line on standard input. If one was set before, that one comes first, on a line of
 its own. For whoever is signed in at the device. The first setup and the lock screen depend on this.
 """
@@ -34,7 +36,7 @@ if what == ["status"]:
     print(json.dumps({"mode": now}))
     sys.exit()
 elif what == ["check"] and folder == "lock-screen":
-    request["check"] = line() or "nothing"
+    request["check"] = line() or "\n"  # Nothing is no password, and no password can be this.
 elif len(what) == 2 and what[0] == "choose":
     request["mode"] = what[1]
     if now == "ask":

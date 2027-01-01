@@ -146,5 +146,11 @@
  "Game shows, soaps": "퀴즈 쇼, 연속극",
  "Radio and music": "라디오와 음악",
  "To cast from a phone": "휴대전화에서 캐스트하려면",
- "First open “Cast to this TV” on the home screen.": "먼저 홈 화면에서 “이 TV로 캐스트” 앱을 여세요."
+ "First open “Cast to this TV” on the home screen.": "먼저 홈 화면에서 “이 TV로 캐스트” 앱을 여세요.",
+ "Lock the screen with a password?": "화면을 비밀번호로 잠글까요?",
+ "Ask for a password": "비밀번호 묻기",
+ "When the computer starts, wakes up, or was left alone for a while.": "컴퓨터를 켤 때, 절전 모드에서 깨울 때, 한동안 쓰지 않았을 때.",
+ "Whoever sits down at the computer can then use it.": "컴퓨터 앞에 앉은 사람은 누구나 사용할 수 있게 됩니다.",
+ "The same password once more": "같은 비밀번호를 한 번 더",
+ "The new password, 4 characters or more": "새 비밀번호, 4자 이상"
 }

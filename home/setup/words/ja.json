@@ -146,5 +146,11 @@
  "Game shows, soaps": "クイズ、昼ドラ",
  "Radio and music": "ラジオと音楽",
  "To cast from a phone": "スマホからキャストするには",
- "First open “Cast to this TV” on the home screen.": "まずホーム画面で「このテレビにキャスト」を開いてください。"
+ "First open “Cast to this TV” on the home screen.": "まずホーム画面で「このテレビにキャスト」を開いてください。",
+ "Lock the screen with a password?": "画面をパスワードでロックしますか？",
+ "Ask for a password": "パスワードを求める",
+ "When the computer starts, wakes up, or was left alone for a while.": "パソコンの起動時、スリープからの復帰時、しばらく使わなかったとき。",
+ "Whoever sits down at the computer can then use it.": "パソコンの前に座った人なら誰でも使えるようになります。",
+ "The same password once more": "同じパスワードをもう一度",
+ "The new password, 4 characters or more": "新しいパスワード（4 文字以上）"
 }

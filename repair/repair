@@ -282,6 +282,24 @@ forgot() {
   else tell "That did not work." "Nothing was changed."; fi
 }
 
+# The password of the lock screen on a desk, in the same way. A phone is carried about and lost, and has none.
+can_forget_lock() { $nobody_else && nobody 1 && grep -qsx desk /usr/lib/crumpet-os/edition && [ -e $data/lock-screen/mode ] && ! grep -qsx open $data/lock-screen/mode; }
+forgot_lock() {
+  page "Switch the password off?" "The password of the lock screen is switched off after one hour, on its own. Your files stay. Until then anyone can cancel it here." \
+    "Leave the device plugged in and this page open."
+  item cancel "Cancel"
+  item yes "Start the hour"
+  ask
+  [ "$answer" = yes ] || return
+  page "The password will be switched off" "Leave the device plugged in. Unplugging it cancels too."
+  put "wait ${CRUMPET_FORGOT_WAIT:-3600} go"$'\t'"Switching it off in %1"
+  item cancel "Cancel"
+  ask
+  [ "$answer" = go ] || return
+  if /usr/lib/crumpet-os/protect forget lock-screen >&2; then tell "The password is switched off" "You can choose a new one in the settings."
+  else tell "That did not work." "Nothing was changed."; fi
+}
+
 erase() {
   page "Erase everything?" "All files, apps, accounts and settings on this device are erased. This cannot be undone."
   item cancel "Cancel"
@@ -376,6 +394,7 @@ while :; do
   [ -z "$left" ] || item left "Use the other version" "Version %1, which was left before. Your files stay"$'\t'"$left"
   [ $why = emergency ] || item newer "Look for a newer version" "Needs the internet. Your files stay"
   $early || ! can_forget || item forgot "Forgot the PIN?" "Your files stay"
+  $early || ! can_forget_lock || item lock "Forgot the lock screen's password?" "Your files stay"
   $early || item erase "Erase everything" "Your files, apps and settings are gone after this"
   item details "What went wrong"
   item off "Turn off"
@@ -389,6 +408,7 @@ while :; do
     back) go_back rollback ;;
     left) go_back again changes ;;
     forgot) forgot ;;
+    lock) forgot_lock ;;
     fresh) fresh_home ;;
     room) make_room ;;
     storage) storage ;;

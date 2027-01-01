@@ -226,13 +226,13 @@ callers who talk somebody through a change, not against someone who has the devi
 - **A forgotten PIN is switched off on the [repair screen](../repair/README.md)**, after an hour in which
   anyone there can cancel it, and the files stay. No program of a person runs while that screen is
   there. The next start says that it was done, until that was read or a new PIN is chosen. While something needs the PIN (below), only erasing everything ends it that way. The lock
-  screen's PIN has no such way.
+  screen's PIN on a phone has no such way, but its [password on a desk](../desk/README.md) has.
 - **While something needs the PIN**, such as a child's profile, it has a file in `protection/needed-by`
   with a sentence saying what to do first. `choose open` is refused with that sentence.
 - **systemd waits three minutes for the answer**, not 25 seconds, as a remote is slow
   (`20-crumpet-pin.conf`).
 
-`crumpet-os-protect lock-screen` keeps the PIN of the lock screen the same way. The two are separate.
+`crumpet-os-protect lock-screen` keeps the PIN of the lock screen the same way, and on a desk its password, which may have letters. The two are separate.
 
 ## The start menu
 

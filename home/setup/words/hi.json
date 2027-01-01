@@ -146,5 +146,11 @@
  "Game shows, soaps": "गेम शो, धारावाहिक",
  "Radio and music": "रेडियो और संगीत",
  "To cast from a phone": "फ़ोन से कास्ट करने के लिए",
- "First open “Cast to this TV” on the home screen.": "पहले होम स्क्रीन पर “इस टीवी पर कास्ट करें” खोलें।"
+ "First open “Cast to this TV” on the home screen.": "पहले होम स्क्रीन पर “इस टीवी पर कास्ट करें” खोलें।",
+ "Lock the screen with a password?": "स्क्रीन को पासवर्ड से लॉक करें?",
+ "Ask for a password": "पासवर्ड माँगें",
+ "When the computer starts, wakes up, or was left alone for a while.": "जब कंप्यूटर चालू हो, नींद से जागे या कुछ देर इस्तेमाल न हुआ हो।",
+ "Whoever sits down at the computer can then use it.": "तब कंप्यूटर पर बैठने वाला कोई भी व्यक्ति उसे इस्तेमाल कर सकता है।",
+ "The same password once more": "वही पासवर्ड एक बार और",
+ "The new password, 4 characters or more": "नया पासवर्ड, 4 या ज़्यादा अक्षर"
 }
