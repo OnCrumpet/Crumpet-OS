@@ -163,6 +163,7 @@ disk 800M; other=$new; mirror "$other"; both 900M; mirror "$new"; only "$new" "$
 is "one disk of a mirror" "$(what "$new" | cut -d'|' -f1) $(put "$new" beside) $(put "$new" whole)" "raid changed changed"; kept "$new"
 only "$new"; is "  or with the marks of an old one" "$(what "$new" | cut -d'|' -f1,4) $(put "$new" beside)" "|raid changed"; kept "$new"
 disk 800M; blockdev --setro "$new"; only "$new"; is "one that can only be read" "$(what "$new" | cut -d'|' -f1) $(put "$new" whole)" "locked changed"
+blockdev --setrw "$new" # Or whoever gets this loop device next cannot write to it.
 disk 800M; only "$new"; now=$(seen "$new"); is "two at once" "$(exec 8> "$WORK/run/lock"; flock 8; put "$new" whole "$now" 8>&-)" twice
 disk 800M "label: gpt"; only "$new"; is "but a list with nothing in it is" "$(what "$new")" "||false||"
 disk 100M; only "$new"; is "too small a disk" "$(what "$new" | cut -d'|' -f1) $(put "$new" whole)" "small changed"
