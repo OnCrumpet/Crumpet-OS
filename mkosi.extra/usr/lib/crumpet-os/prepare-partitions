@@ -1,21 +1,52 @@
 #!/bin/bash
-# Runs systemd-repart, with three things done for it that it does not do by itself here.
+# Makes the partitions that Crumpet OS does not have yet, with systemd-repart: at the first start a second one
+# for the system and one for everyone's files, and after erasing the latter again.
 #
-# An update that was cut off leaves a partition that systemd-repart does not know: it looks for a
-# second system partition, finds no room to make one, and gives up, and a factory reset then erases
-# nothing. So such a partition is marked empty again before systemd-repart looks.
+# systemd-repart goes by the types of partitions only, and takes the first one it finds. Beside another Linux
+# that can be the other one's: erasing this device would delete it, and an update be written over it. So it
+# gets types that nobody else has, for what is to be made, and leaves all others alone. Afterwards
+# the new ones get the real types. When nothing is missing it does not run at all.
+set -o pipefail
 . /usr/lib/crumpet-os/spare
+plans=/usr/lib/crumpet-os/partitions
 here=$(findmnt -no SOURCE /)
 disk=/dev/$(lsblk -no PKNAME "$here")
 # What systemd calls "root" is another type on each kind of processor. The running one has it.
 root_type=$(sfdisk --part-type "$disk" "$(cat "/sys/class/block/${here##*/}/partition")")
-mend_spare "$disk" "$root_type"
+var_type=4D21B016-B534-45C2-A9FB-5C16E091FD2D
+[ -n "$root_type" ] || { echo "The partitions cannot be read." >&2; exit 1; }
+made_up() { sed -n 's/^Type=//p' "$plans/$1"/*.conf | tr a-f A-F; }
 
-# Outside the initrd it leaves a requested factory reset alone, unless it is told.
-options=(--dry-run=no)
+# The numbers of the partitions that FILTER is true for, by their names: the kernel may not have heard yet of
+# one that was just made.
+parts() { # FILTER [VALUE]
+  sfdisk --json "$disk" | jq -r --arg v "${2:-}" ".partitiontable.partitions[] | select($1) | .node | capture(\"(?<n>[0-9]+)\$\").n"
+}
+retype() { # FROM TO
+  local number numbers
+  numbers=$(parts '.type == $v' "$1") || return
+  for number in $numbers; do mark "$disk" "$number" "type=$2" || return; done
+}
+real_types() { retype "$(made_up system)" "$root_type" && retype "$(made_up data)" $var_type; }
+
+mend_spare "$disk" "$root_type"
+# If the power went right after they were made.
+real_types || exit
+
+missing=() options=()
+second=$(second_system "$disk" "$root_type" "$here") || exit
+[ -n "$second" ] || missing+=(--definitions="$plans/system")
+data=$(parts '.name == "crumpet-data" or .name == "crumpet-new"') || exit
 if [ "$(/usr/lib/systemd/systemd-factory-reset status)" = on ]; then
-  options+=(--factory-reset=yes)
+  # Outside the initrd it leaves a requested factory reset alone, unless it is told.
+  options+=(--factory-reset=yes) missing+=(--definitions="$plans/data")
   # It only takes the partition out of the list. If the power goes now, the next start comes here again.
   /usr/lib/crumpet-os/data forget
+  for number in $data; do mark "$disk" "$number" "type=$(made_up data)" || exit; done
+elif [ -z "$data" ]; then
+  missing+=(--definitions="$plans/data")
 fi
-exec systemd-repart "${options[@]}"
+[ ${#missing[@]} -gt 0 ] || exit 0
+systemd-repart --dry-run=no "${options[@]}" "${missing[@]}" "$disk" || exit
+real_types
+sync

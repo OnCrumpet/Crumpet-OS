@@ -1,18 +1,33 @@
 # Sourced by what writes a version of the system by itself. Needs fail().
 #
+# Another system can have partitions on the same disk, of the same types (docs/DUAL-BOOT.md). So ours are
+# told by their names: "crumpet-os_VERSION" and "_empty", which is what systemd-sysupdate calls one with
+# nothing in it.
+
+# mark DISK NUMBER FIELDS: a partition's name and type change in one write, so that no power cut comes between.
+mark() { sfdisk --no-reread --no-tell-kernel --quiet -N "$2" "$1" <<< "$3"; }
+
 # mend_spare: a cut-off update leaves its system partition marked half written, with a type of its own.
 # Whoever looks for a second system partition does not find it then, so it is marked empty.
 mend_spare() { # DISK TYPE, which is what systemd calls "root". It differs per processor.
   local partition number
   sfdisk --json "$1" |
-    jq -r --arg t "$2" '.partitiontable.partitions[] | select((.name // "") | startswith("crumpet-os_") or . == "_empty") |
-      select(.type != $t) | .node' |
+    jq -r --arg t "$2" '.partitiontable.partitions[] | select((.name // "") | startswith("crumpet-os_")) | select(.type != $t) | .node' |
     while read -r partition; do
       number=$(cat "/sys/class/block/${partition##*/}/partition")
       echo "$partition holds an update that was cut off. Marking it empty."
-      sfdisk --no-reread --no-tell-kernel --quiet --part-label "$1" "$number" _empty
-      sfdisk --no-reread --no-tell-kernel --quiet --part-type "$1" "$number" "$2"
+      mark "$1" "$number" "type=$2, name=_empty"
     done
+}
+
+# second_system DISK TYPE RUNNING: our system partition that is not running, or nothing. One with a version in
+# it comes first, as that is surely ours. One that is smaller than the running one was made by somebody else.
+second_system() {
+  # Asked of the disk: the kernel may not know yet what was just changed.
+  sfdisk --json "$1" | jq -r --arg t "$2" --arg here "$3" '
+    .partitiontable.partitions | (first(.[] | select(.node == $here) | .size) // 0) as $size |
+    [.[] | select(.type == $t and .node != $here) | select((.name // "") | startswith("crumpet-os_") or . == "_empty") |
+      select(.size >= $size)] | sort_by(.name == "_empty") | .[0].node // empty'
 }
 
 # find_spare: which system partition is not running (spare), and where the start files are (files).
@@ -22,9 +37,7 @@ find_spare() {
   disk=/dev/$(lsblk -no PKNAME "$here")
   type=$(sfdisk --part-type "$disk" "$(cat "/sys/class/block/${here##*/}/partition")")
   mend_spare "$disk" "$type"
-  # Asked of the disk: the kernel may not know yet what was just changed.
-  spare=$(sfdisk --json "$disk" | jq -r --arg here "$here" --arg t "$type" \
-    'first(.partitiontable.partitions[] | select(.type == $t and .node != $here) | .node)')
+  spare=$(second_system "$disk" "$type" "$here")
   [ -b "$spare" ] || fail "There is no second system partition."
   number=$(cat "/sys/class/block/${spare##*/}/partition")
   files=$(bootctl -x)/EFI/Linux

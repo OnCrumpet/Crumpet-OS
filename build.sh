@@ -9,5 +9,8 @@ cd "$(dirname "$(readlink -f "$0")")"
 arch=; [ "$(uname -m)" != aarch64 ] || arch=-arm64
 out=crumpet-os-$1${arch}_$2; profile=$1
 [ $# -lt 3 ] || { out+=-test; profile+=,test; [ -d test-key ] || tools/release.sh make-test-key; }
+# systemd opens what it finds on the disk by its type, such as another Linux's swap, and that would throw away what
+# the other one saved there when it was put to sleep. Only the start files are ours (docs/DUAL-BOOT.md).
+only_ours=systemd.image_policy=esp=unprotected+absent:=unused+absent
 exec mkosi --profile "$profile" --image-version "$2" --output "$out" \
-  --kernel-command-line="root=PARTLABEL=crumpet-os_$2 ro systemd.machine_id=firmware panic=10 systemd.crash_action=reboot quiet" -f build
+  --kernel-command-line="root=PARTLABEL=crumpet-os_$2 ro systemd.machine_id=firmware panic=10 systemd.crash_action=reboot quiet $only_ours" -f build

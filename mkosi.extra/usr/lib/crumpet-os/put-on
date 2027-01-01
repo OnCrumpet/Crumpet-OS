@@ -98,6 +98,17 @@ mapfile -t disks < <(printf '%s' "${found:+$found$'\n'}")
 disk=${disks[0]} size=$(($(lsblk -bdnro SIZE "${disks[0]}") / 1000000000)) model=$(name MODEL "${disks[0]}")
 model=${model:-$(cat "/sys/block/${disk##*/}/device/name" 2>/dev/null)}
 
+# What would be lost with it. Only a hint: nothing is opened, so it can't tell one Linux from another.
+found_on() {
+  lsblk -nrpo FSTYPE,PARTTYPE,PARTLABEL "$1" | awk '
+    /crumpet-os_/ {ours = 1}
+    tolower($0) ~ /bitlocker|e3c9e316-0b5c-4db8-817d-f92df00215ae/ {windows = 1}
+    END {if (windows) print "Windows"; if (ours) print "Crumpet OS"}'
+  # Ours has these too, so they only count without it.
+  lsblk -nro PARTLABEL "$1" | grep -q crumpet-os_ || ! lsblk -nro FSTYPE "$1" | grep -qE '^(ext[234]|btrfs|xfs|crypto_LUKS|LVM2_member)$' || echo "Linux"
+}
+on_it=$(found_on "$disk" | paste -sd, | sed 's/,/ and /g')
+
 say "Device   $(dmi sys_vendor) $(dmi product_name), serial ${serial:-none}"
 say "Memory   $memory GB"
 say "Disk     $disk, $model, $size GB"
@@ -117,6 +128,8 @@ case ${board_id,,} in
 esac
 
 if [ "$ask" != no ]; then
+  [ -z "$on_it" ] || big 41 "THERE IS $(tr a-z A-Z <<< "$on_it") ON THIS DISK"
+  [ -z "$on_it" ] || say "It goes too, with all of its files. Crumpet OS takes the whole disk and cannot be put beside it."
   say "EVERYTHING on $disk, ${model:-a disk without a name} ($size GB), will be erased."
   say "Press Enter to go on, or pull the plug to leave it as it is."
   enter || stop "Nobody can answer here." "Nothing was erased."
