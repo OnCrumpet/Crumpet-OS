@@ -22,6 +22,7 @@ FocusScope {
     property real shape: 0.5            // the height of a plate for its width
     property bool album: false
     property bool holds: false
+    property string ownWords: qsTr("One of your stations")
     property string emptySign: "music"
     property string emptyTitle
     property string emptyText
@@ -125,7 +126,7 @@ FocusScope {
             page.version
             if (page.zone === "knobs") return [(page.knobs[page.knob] || {}).text]
             const item = page.item(page.at)
-            return [item.name, page.about(item), page.marks(item).on ? qsTr("Playing now") : "", page.marks(item).own ? qsTr("One of your stations") : ""]
+            return [item.name, page.about(item), page.marks(item).on ? qsTr("Playing now") : "", page.marks(item).own ? page.ownWords : ""]
         }
         /// What came of a choice at the top.
         readonly property var spokenState: page.count ? [page.line] : [page.emptyTitle, page.emptyText]

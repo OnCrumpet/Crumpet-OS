@@ -18,6 +18,7 @@ void Deck::play(const QList<Track> &tracks, int from, const QStringList &folders
 {
     if (from < 0 || from >= tracks.size())
         return;
+    rest();
     m_tracks = tracks;
     m_folders = folders;
     m_bad = 0;
@@ -25,11 +26,26 @@ void Deck::play(const QList<Track> &tracks, int from, const QStringList &folders
     turn(from);
 }
 
+void Deck::rest()
+{
+    if (track().episode && m_place > 0 && m_state != Nothing)
+        Q_EMIT rested(track(), m_place, length());
+}
+
+void Deck::setSpeed(double speed)
+{
+    m_speed = qBound(0.5, speed, 3.0);
+    if (track().episode)
+        say({u"set_property"_s, u"speed"_s, m_speed});
+    Q_EMIT changed();
+}
+
 void Deck::turn(int to)
 {
     m_at = to;
     m_tries = 0;
     clear();
+    m_place = track().from;
     load();
 }
 
@@ -38,7 +54,7 @@ void Deck::load()
     m_again.stop();
     if (track().address.isEmpty())
         return;
-    const bool net = track().station;
+    const bool net = track().station || track().episode;
     // Without sound it begins anew, as that may be back by now.
     if (!m_process || m_mute || net != m_net || (!net && m_open != m_folders))
         begin(net);
@@ -46,10 +62,18 @@ void Deck::load()
     m_entry = -1;
     const int turn = ++m_turn;
     m_state = Opening;
+    m_began = m_place;
     say({u"set_property"_s, u"pause"_s, false});
     // The path of a song begins with "/", so mpv takes it for no address, whatever is in it. With "file://" before
     // it a "%20" in a name would become a space.
-    say({u"loadfile"_s, track().address, u"replace"_s}, [this, turn, at = m_at](const QJsonObject &answer) {
+    QJsonArray open{u"loadfile"_s, track().address, u"replace"_s};
+    if (track().episode && m_place > 0) {
+        open.append(-1);
+        open.append(u"start="_s + QString::number(m_place));
+    }
+    if (net)
+        say({u"set_property"_s, u"speed"_s, track().episode ? m_speed : 1.0});
+    say(open, [this, turn, at = m_at](const QJsonObject &answer) {
         if (turn != m_turn)
             return;
         m_entry = answer[u"data"][u"playlist_entry_id"].toInt(-1);
@@ -64,7 +88,7 @@ void Deck::load()
 /// nothing to do by now, and begins with this one.
 void Deck::append()
 {
-    if (track().station || m_at + 1 >= m_tracks.size())
+    if (track().station || track().episode || m_at + 1 >= m_tracks.size())
         return;
     say({u"loadfile"_s, m_tracks[m_at + 1].address, u"append-play"_s}, [this, turn = m_turn, at = m_at + 1](const QJsonObject &answer) {
         if (turn == m_turn)
@@ -76,8 +100,23 @@ void Deck::pause(bool is)
 {
     if (m_state == Nothing || is == (m_state == Paused))
         return;
-    if (!track().station) {
+    if (track().episode && ((is && m_state == Opening) || (!is && m_entries.isEmpty()))) {
+        // While it is still being fetched, or after it was given up: it begins anew, where it was.
+        m_again.stop();
+        ++m_turn;
+        m_entries.clear();
+        m_entry = -1;
+        m_tries = 0;
+        if (is) {
+            say({u"stop"_s});
+            set(Paused);
+        } else {
+            load();
+        }
+    } else if (!track().station) {
         say({u"set_property"_s, u"pause"_s, is});
+        if (is)
+            rest();
         set(is ? Paused : Playing);
     } else if (is) {
         // It is live. What would be kept meanwhile is old when one comes back, and costs the station and the line.
@@ -98,6 +137,10 @@ void Deck::step(int by)
 {
     if (m_tracks.isEmpty())
         return;
+    if (track().episode) {
+        seek(m_place + (by > 0 ? 30 : -15));
+        return;
+    }
     int to = m_at + by;
     if (track().station)
         to = int((to % m_tracks.size() + m_tracks.size()) % m_tracks.size());
@@ -112,7 +155,7 @@ void Deck::step(int by)
 /// To the beginning first, as every player does.
 void Deck::previous()
 {
-    if (!track().station && m_place > 4)
+    if (!track().station && !track().episode && m_place > 4)
         seek(0);
     else
         step(-1);
@@ -130,6 +173,7 @@ void Deck::seek(int to)
 void Deck::stop()
 {
     m_again.stop();
+    rest();
     ++m_turn;
     m_tracks.clear();
     m_at = -1;
@@ -172,11 +216,11 @@ void Deck::begin(bool net)
          << u"--input-ipc-client=fd://3"_s << u"--input-terminal=no"_s << u"--input-media-keys=no"_s << u"--input-default-bindings=no"_s << u"--msg-level=all=warn"_s
          // Only what is heard. Pictures and texts in a song or a station are more that could be broken.
          << u"--vid=no"_s << u"--sid=no"_s << u"--audio-display=no"_s << u"--force-window=no"_s << u"--autoload-files=no"_s << u"--cover-art-auto=no"_s
-         << u"--ao=pulse,null"_s << u"--audio-client-name=Radio and music"_s << u"--gapless-audio=weak"_s
+         << u"--ao=pulse,null"_s << u"--audio-client-name=Listen"_s << u"--gapless-audio=weak"_s
          // As loud as the song before, where that is written in it. Within an album what was quiet stays quiet.
          << u"--replaygain=album"_s << u"--demuxer-max-bytes=16MiB"_s << u"--demuxer-max-back-bytes=4MiB"_s;
     if (net) // A list of addresses that a station sends leads to other addresses, and to nothing else.
-        line << u"--network-timeout=15"_s << u"--cache=yes"_s << u"--user-agent=CrumpetOS-Radio/1.0"_s
+        line << u"--network-timeout=15"_s << u"--cache=yes"_s << u"--user-agent=CrumpetOS-Listen/1.0"_s
              << u"--demuxer-lavf-o=protocol_whitelist=[http,https,tcp,tls,crypto,data,httpproxy]"_s;
     else // Not for a station: the second address in its list would be listened to as well, and go on after a stop.
         line << u"--prefetch-playlist=yes"_s;
@@ -197,7 +241,7 @@ void Deck::begin(bool net)
         close();
         if (m_state == Playing || m_state == Opening)
             over(u"error"_s);
-        else if (m_state == Paused && !track().station)
+        else if (m_state == Paused && !track().station && !track().episode)
             stop();
     };
     connect(m_process, &QProcess::finished, this, ended);
@@ -263,7 +307,7 @@ void Deck::hear(const QJsonObject &said)
             if (const int place = int(now.toDouble()); place != m_place) {
                 m_place = place;
                 // It has run for a while, so the next break is a new one.
-                if (place > 30)
+                if (place > m_began + 30)
                     m_tries = 0;
                 Q_EMIT moved();
             }
@@ -311,8 +355,9 @@ void Deck::hear(const QJsonObject &said)
         if (entry != m_entry || !m_entries.contains(entry) || (why != "eof"_L1 && why != "error"_L1 && why != "redirect"_L1))
             return;
         if (!track().station) {
-            if (why != "redirect"_L1)
-                over(why);
+            // A list of other addresses is no episode.
+            if (why != "redirect"_L1 || track().episode)
+                over(why == "redirect"_L1 ? u"error"_s : why);
             return;
         }
         m_entries.remove(entry);
@@ -335,6 +380,36 @@ void Deck::hear(const QJsonObject &said)
 
 void Deck::over(const QString &why)
 {
+    if (track().episode) {
+        if (m_state == Paused) { // The line was given up meanwhile. OK opens another.
+            m_entries.clear();
+            m_entry = -1;
+            return;
+        }
+        // A line that breaks looks like the end as well. When it ends there a second time, the length was wrong.
+        if (why == "eof"_L1 && (m_length <= 0 || m_place >= m_length - 20 || (m_tries > 0 && m_place <= m_began + 3))) {
+            const Track whole = track();
+            m_place = 0; // Nobody is to go on from here.
+            stop();
+            Q_EMIT heard(whole);
+            Q_EMIT finished();
+            return;
+        }
+        m_entries.clear();
+        m_entry = -1;
+        say({u"stop"_s});
+        if (m_tries < waits.size()) {
+            m_state = Opening;
+            m_again.start(waits[m_tries++]);
+            Q_EMIT changed();
+            return;
+        }
+        const Track gone = track();
+        rest();
+        set(Paused); // OK tries it again.
+        Q_EMIT failed(gone);
+        return;
+    }
     if (track().station) {
         m_state = Opening;
         clear();

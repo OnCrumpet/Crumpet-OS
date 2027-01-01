@@ -123,7 +123,7 @@ player keeps stands still at its end, until Up ends the repeating.
 | `src/rules.cpp`, `src/xml.cpp` | What needs no connection, and is tested alone |
 | `ui/`, `words/`, `session/` | The page, its other languages, its entry and the keys of a remote |
 
-It is written for Crumpet OS and is GPL-3.0-only like the rest, with Qt (LGPL). mpv, GStreamer and
+It is written for Crumpet OS and is under the Apache License 2.0 like the rest, with Qt (LGPL). mpv, GStreamer and
 bubblewrap are programs of their own, used as Arch ships them. "FCast" is a trademark of FUTO, so it only
 says what this works with.
 

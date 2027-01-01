@@ -4,7 +4,7 @@
         "Authors": [{ "Name": "Crumpet OS" }],
         "Description": "The lock screen of Crumpet OS on phones",
         "Id": "io.github.oncrumpet.phone",
-        "License": "GPL-3.0-only",
+        "License": "Apache-2.0",
         "Name": "Crumpet Phone"
     },
     "X-Plasma-APIVersion": "2"
