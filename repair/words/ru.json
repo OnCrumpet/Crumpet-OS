@@ -94,5 +94,11 @@
  "There is still too little room": "Места всё ещё слишком мало",
  "What apps can get again is gone now. The rest are your own files.": "То, что приложения могут получить снова, уже удалено. Остальное — ваши собственные файлы.",
  "The old settings could not be moved. The disk may be full or broken.": "Не удалось переместить старые настройки. Возможно, диск заполнен или повреждён.",
- "The update server could not be reached, or its answer was not signed by Crumpet OS.": "Сервер обновлений недоступен, или его ответ не был подписан Crumpet OS."
+ "The update server could not be reached, or its answer was not signed by Crumpet OS.": "Сервер обновлений недоступен, или его ответ не был подписан Crumpet OS.",
+ "Forgot the lock screen's password?": "Забыли пароль экрана блокировки?",
+ "Switch the password off?": "Отключить пароль?",
+ "The password of the lock screen is switched off after one hour, on its own. Your files stay. Until then anyone can cancel it here.": "Пароль экрана блокировки отключится сам через час. Ваши файлы останутся. До этого любой может отменить это здесь.",
+ "The password will be switched off": "Пароль будет отключён",
+ "The password is switched off": "Пароль отключён",
+ "You can choose a new one in the settings.": "Новый можно выбрать в настройках."
 }

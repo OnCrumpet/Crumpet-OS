@@ -147,5 +147,12 @@
  "Listen": "Слушать",
  "Radio, podcasts and your own music": "Радио, подкасты и ваша музыка",
  "To cast from a phone": "Чтобы транслировать с телефона",
- "First open “Cast to this TV” on the home screen.": "Сначала откройте «Трансляция на этот телевизор» на главном экране."
+ "First open “Cast to this TV” on the home screen.": "Сначала откройте «Трансляция на этот телевизор» на главном экране.",
+ "Lock the screen with a password?": "Блокировать экран паролем?",
+ "Ask for a password": "Спрашивать пароль",
+ "When the computer starts, wakes up, or was left alone for a while.": "Когда компьютер включается, выходит из сна или им какое-то время не пользовались.",
+ "Whoever sits down at the computer can then use it.": "Тогда компьютером сможет пользоваться любой, кто за него сядет.",
+ "The same password once more": "Тот же пароль ещё раз",
+ "The new password, 4 characters or more": "Новый пароль, не меньше 4 символов",
+ "A password needs 4 to 64 characters that can be typed.": "Пароль должен содержать от 4 до 64 символов, которые можно набрать."
 }

@@ -94,5 +94,11 @@
  "There is still too little room": "अब भी जगह बहुत कम है",
  "What apps can get again is gone now. The rest are your own files.": "ऐप जो फिर से ला सकते हैं, वह हट चुका है। बाकी आपकी अपनी फ़ाइलें हैं।",
  "The old settings could not be moved. The disk may be full or broken.": "पुरानी सेटिंग हटाकर रखी नहीं जा सकीं। डिस्क शायद भरी हुई या ख़राब है।",
- "The update server could not be reached, or its answer was not signed by Crumpet OS.": "अपडेट सर्वर तक नहीं पहुँचा जा सका, या उसके जवाब पर Crumpet OS के हस्ताक्षर नहीं थे।"
+ "The update server could not be reached, or its answer was not signed by Crumpet OS.": "अपडेट सर्वर तक नहीं पहुँचा जा सका, या उसके जवाब पर Crumpet OS के हस्ताक्षर नहीं थे।",
+ "Forgot the lock screen's password?": "लॉक स्क्रीन का पासवर्ड भूल गए?",
+ "Switch the password off?": "पासवर्ड बंद करें?",
+ "The password of the lock screen is switched off after one hour, on its own. Your files stay. Until then anyone can cancel it here.": "एक घंटे बाद लॉक स्क्रीन का पासवर्ड अपने आप बंद हो जाएगा। आपकी फ़ाइलें बनी रहेंगी। तब तक कोई भी इसे यहाँ रद्द कर सकता है।",
+ "The password will be switched off": "पासवर्ड बंद किया जाएगा",
+ "The password is switched off": "पासवर्ड बंद है",
+ "You can choose a new one in the settings.": "आप सेटिंग में नया पासवर्ड चुन सकते हैं।"
 }

@@ -149,7 +149,8 @@ is undone the same way: see [docs/UPDATES.md](docs/UPDATES.md).
   Pulling the plug counts as a try, so doing that twice goes back.
 - `/etc` is read-only. Language, time zone, keyboard, name and networks are kept elsewhere
   ([docs/SETTINGS.md](docs/SETTINGS.md)), and nothing else that lives there can be changed.
-- The user has no password, so a locked screen cannot be opened except in a `test` image.
+- The account has no password. On a desk the [lock screen has one of its own](desk/README.md), and on a phone a PIN,
+  for whoever wants it. Plasma's page "Users" offers to change the account's, which does not work.
 - The machine ID comes from the firmware. Some boards share one or have none.
 - ARM images are not part of a release, and on ARM people cannot add packages of their own.
 - Nothing has been tried on a real device yet:

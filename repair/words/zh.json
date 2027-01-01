@@ -94,5 +94,11 @@
  "There is still too little room": "空间仍然太少",
  "What apps can get again is gone now. The rest are your own files.": "应用可以重新获取的内容已清除，剩下的是你自己的文件。",
  "The old settings could not be moved. The disk may be full or broken.": "无法移动旧设置。磁盘可能已满或已损坏。",
- "The update server could not be reached, or its answer was not signed by Crumpet OS.": "无法连接更新服务器，或其回复没有 Crumpet OS 的签名。"
+ "The update server could not be reached, or its answer was not signed by Crumpet OS.": "无法连接更新服务器，或其回复没有 Crumpet OS 的签名。",
+ "Forgot the lock screen's password?": "忘记了锁屏密码？",
+ "Switch the password off?": "关闭密码吗？",
+ "The password of the lock screen is switched off after one hour, on its own. Your files stay. Until then anyone can cancel it here.": "一小时后，锁屏密码会自动关闭。您的文件会保留。在此之前，任何人都可以在这里取消。",
+ "The password will be switched off": "密码将被关闭",
+ "The password is switched off": "密码已关闭",
+ "You can choose a new one in the settings.": "可以在设置中选择新密码。"
 }

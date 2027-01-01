@@ -27,7 +27,7 @@ Window {
 
     // After these comes "leaving", which stays on the screen until the home screen is there. See keep.cpp.
     readonly property var pages: ["language", "looks", "country", "zone", "devices", "sound", "keyboard", "network", "phones", "watch", "lock", "protection", "ready"].filter(one => !(
-        one === "lock" && setup.edition !== "phone" || one === "phones" && !(setup.edition === "tv" && casting.able) || one === "watch" && !(setup.edition === "tv" && device.ownHome) || one === "sound" && !hearing.sound || one === "looks" && setup.edition === "tv" && !device.ownHome && page !== "looks" || cannotAsk(one)))
+        one === "lock" && setup.edition === "tv" || one === "phones" && !(setup.edition === "tv" && casting.able) || one === "watch" && !(setup.edition === "tv" && device.ownHome) || one === "sound" && !hearing.sound || one === "looks" && setup.edition === "tv" && !device.ownHome && page !== "looks" || cannotAsk(one)))
     property string page: "language"
     property bool all: false            // of the countries, or of the keyboards
     property string typed: ""           // to try the keyboard with
@@ -106,7 +106,7 @@ Window {
             devices: qsTr("What will you use here?"), sound: hearing.heading, watch: qsTr("What do you like?"), phones: qsTr("Should phones and computers always find this TV?"),
             country: qsTr("Where do you live?"), zone: qsTr("What time is it where you are?"), keyboard: qsTr("Choose your keyboard"),
             network: qsTr("Connect to the internet"), ready: qsTr("All set"), leaving: qsTr("One moment"),
-            lock: qsTr("Lock the screen with a PIN?"), protection: qsTr("Protect this device with a PIN?") })[page]
+            lock: letters ? qsTr("Lock the screen with a password?") : qsTr("Lock the screen with a PIN?"), protection: qsTr("Protect this device with a PIN?") })[page]
     }
     /// A finger goes through a long list fast enough.
     readonly property string leaps: all && setup.edition !== "phone" ? "\n\n" + qsTr("Left and right go to the next letter.") : ""
@@ -148,6 +148,9 @@ Window {
             { label: qsTr("Yes, always"), sign: "phone", likely: casting.on, about: qsTr("Others on your network see its name too. You are asked here before a new one may show anything."), run: () => window.cast(true) },
             // Nobody becomes visible to others by pressing OK without reading.
             { label: qsTr("Only while “Cast to this TV” is open"), likely: !casting.on, about: qsTr("That is an app on the home screen."), run: () => window.cast(false) }]
+        if (page === "lock" && letters) return [
+            { label: qsTr("Ask for a password"), sign: "lock", about: qsTr("When the computer starts, wakes up, or was left alone for a while."), run: () => window.askPin("") },
+            { label: qsTr("Don't ask"), about: qsTr("Whoever sits down at the computer can then use it."), run: () => window.protect("open", "") }]
         if (page === "lock") return [
             { label: qsTr("Ask for a PIN"), sign: "lock", about: qsTr("Each time the phone is woken up."), run: () => window.askPin("") },
             { label: qsTr("Don't ask"), about: qsTr("Whoever picks up the phone can then use it."), run: () => window.protect("open", "") }]
@@ -218,11 +221,13 @@ Window {
         return list
     }
     function pose(what) { question = what; turn() }
+    /// A computer has a keyboard, so its lock screen takes more than digits.
+    readonly property bool letters: page === "lock" && setup.edition === "desk"
     /// Twice, as nobody sees what they type.
     function askPin(first) {
         trouble = ""
         keyboard.from = lines
-        keyboard.ask({ title: first ? qsTr("The same PIN once more") : qsTr("The new PIN, 4 digits or more"), secret: true, pad: true, least: 4, finish: qsTr("Done"), done: pin => {
+        keyboard.ask({ title: letters ? first ? qsTr("The same password once more") : qsTr("The new password, 4 characters or more") : first ? qsTr("The same PIN once more") : qsTr("The new PIN, 4 digits or more"), secret: true, pad: !letters, leads: letters, least: 4, finish: qsTr("Done"), done: pin => {
             if (!first) window.askPin(pin)
             else if (first !== pin) { window.trouble = qsTr("Those were not the same. Try again."); turned.restart() }
             else protect("ask", pin)
@@ -266,7 +271,7 @@ Window {
             window.connection = now
         }
     }
-    Connections { target: setup; function onIsProtected() { window.answering = false; window.go(1) } function onCouldNotProtect(why) { window.answering = false; turned.restart(); onCouldNot(why) } function onCouldNot(why) { window.trouble = qsTr("This could not be saved: %1").arg(why) } }
+    Connections { target: setup; function onIsProtected() { window.answering = false; window.go(1) } function onCouldNotProtect(why) { window.answering = false; turned.restart(); onCouldNot(why === "A password needs 4 to 64 characters that can be typed." ? qsTr("A password needs 4 to 64 characters that can be typed.") : why) } function onCouldNot(why) { window.trouble = qsTr("This could not be saved: %1").arg(why) } }
     Connections {
         target: bluetooth
         function onAsks(kind, name, code) {

@@ -94,5 +94,11 @@
  "There is still too little room": "まだ空きが足りません",
  "What apps can get again is gone now. The rest are your own files.": "アプリが再取得できるものは削除しました。残りはあなた自身のファイルです。",
  "The old settings could not be moved. The disk may be full or broken.": "古い設定を移動できませんでした。ディスクがいっぱいか、壊れている可能性があります。",
- "The update server could not be reached, or its answer was not signed by Crumpet OS.": "更新サーバーに接続できないか、応答に Crumpet OS の署名がありませんでした。"
+ "The update server could not be reached, or its answer was not signed by Crumpet OS.": "更新サーバーに接続できないか、応答に Crumpet OS の署名がありませんでした。",
+ "Forgot the lock screen's password?": "ロック画面のパスワードを忘れた場合",
+ "Switch the password off?": "パスワードをオフにしますか？",
+ "The password of the lock screen is switched off after one hour, on its own. Your files stay. Until then anyone can cancel it here.": "1時間後にロック画面のパスワードが自動的にオフになります。ファイルはそのまま残ります。それまでは誰でもここでキャンセルできます。",
+ "The password will be switched off": "パスワードがオフになります",
+ "The password is switched off": "パスワードはオフになりました",
+ "You can choose a new one in the settings.": "新しいパスワードは設定で決められます。"
 }

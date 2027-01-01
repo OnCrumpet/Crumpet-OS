@@ -1,0 +1,3 @@
+# There is one account, which signs in by itself. "Switch User" would start it a second time.
+[KDE Action Restrictions][$i]
+action/start_new_session=false

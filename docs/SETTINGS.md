@@ -11,6 +11,7 @@ restart leave it alone. Erasing everything erases it too.
 | Time zone | `localtime` there | `timedatectl set-timezone`, or `org.freedesktop.timedate1` |
 | Name | `hostname` there | `hostnamectl set-hostname`, or `org.freedesktop.hostname1` |
 | Networks and their passwords | `/var/lib/NetworkManager/system-connections` | `nmcli`, or `org.freedesktop.NetworkManager` |
+| Password of the lock screen, on the desk edition | `/var/lib/crumpet-os/lock-screen`, for root only | Plasma's settings, or `crumpet-os-protect lock-screen` |
 | Printers, on the desk edition | `/var/lib/crumpet-os/settings/cups`, seen as `/etc/cups` | Plasma's settings, or `lpadmin` |
 
 Whoever is at the device may change these without a password
@@ -90,7 +91,7 @@ that it was heard. OK goes on at any time.
 - `/var/lib/crumpet-os/settings/setup/done` says that it was done. Remove that file to see it again.
 - The program is in `home/setup`. `Setup.qml` has the pages, and `words/` the texts, one file for each
   language. A test fails when a text is missing from one.
-- It asks whether [changes to the system need a PIN](UPDATES.md#asking-for-a-pin), and on a phone
-  whether the lock screen does, only when nothing was chosen before. On a TV "Don't ask" is highlighted,
+- It asks whether [changes to the system need a PIN](UPDATES.md#asking-for-a-pin), and whether the
+  lock screen wants one on a phone, or a password on a desk, only when nothing was chosen before. On a TV "Don't ask" is highlighted,
   as nobody expects to be asked for a PIN there. Elsewhere it is "Ask for a PIN".
 - The translations were written by Claude, and nobody who speaks these languages has read them yet.

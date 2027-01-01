@@ -1,0 +1,7 @@
+{
+ "That is not the PIN.": "That is not the password.",
+ "Too many wrong PINs. Try again in 1 minute.": "Too many wrong passwords. Try again in 1 minute.",
+ "Too many wrong PINs. Try again in %1 minutes.": "Too many wrong passwords. Try again in %1 minutes.",
+ "The PIN could not be kept.": "The password could not be kept.",
+ "Meanwhile the PIN was changed elsewhere. Nothing was done here.": "Meanwhile the password was changed elsewhere. Nothing was done here."
+}

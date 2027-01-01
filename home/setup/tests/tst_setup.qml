@@ -558,6 +558,24 @@ Item {
             compare(setup.answers, ["protection ask5555"])
             verify(window.answering)
         }
+        function test_aComputerIsLockedWithAPassword() {
+            const type = () => { for (const letter of "abcd") keyClick(letter); send(Qt.Key_Return) }
+            setup.edition = "desk"
+            setup.protects = true
+            window.open("lock")
+            compare(window.page, "lock")
+            hears()
+            send(Qt.Key_Return)
+            type()
+            type()
+            compare(setup.answers, ["lock askabcd"])
+            setup.isProtected()
+            compare(window.page, "protection")
+            // The next one is a PIN again.
+            verify(!window.letters)
+            setup.edition = "tv"
+            verify(!window.pages.includes("lock"))
+        }
         function test_anAnswerThatWasNotSavedCanBeGivenAgain() {
             setup.protects = true
             window.open("protection")

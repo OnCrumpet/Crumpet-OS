@@ -1,0 +1,4 @@
+# The computer signs in by itself, so without this a restart would get round the password. Where there is
+# none, plasma-workspace/env/crumpet-lock.sh takes this back.
+[Daemon]
+LockOnStart=true

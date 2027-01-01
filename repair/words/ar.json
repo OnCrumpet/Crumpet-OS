@@ -94,5 +94,11 @@
  "There is still too little room": "ما زالت المساحة قليلة جدًا",
  "What apps can get again is gone now. The rest are your own files.": "حُذف ما تستطيع التطبيقات جلبه من جديد. الباقي ملفاتك أنت.",
  "The old settings could not be moved. The disk may be full or broken.": "تعذّر نقل الإعدادات القديمة. قد يكون القرص ممتلئًا أو معطّلًا.",
- "The update server could not be reached, or its answer was not signed by Crumpet OS.": "تعذّر الوصول إلى خادم التحديثات، أو أن رده لم يكن موقّعًا من Crumpet OS."
+ "The update server could not be reached, or its answer was not signed by Crumpet OS.": "تعذّر الوصول إلى خادم التحديثات، أو أن رده لم يكن موقّعًا من Crumpet OS.",
+ "Forgot the lock screen's password?": "نسيت كلمة مرور شاشة القفل؟",
+ "Switch the password off?": "إيقاف كلمة المرور؟",
+ "The password of the lock screen is switched off after one hour, on its own. Your files stay. Until then anyone can cancel it here.": "تتوقف كلمة مرور شاشة القفل تلقائيًا بعد ساعة. تبقى ملفاتك. حتى ذلك الحين يمكن لأي شخص إلغاء ذلك هنا.",
+ "The password will be switched off": "ستتوقف كلمة المرور",
+ "The password is switched off": "كلمة المرور متوقفة",
+ "You can choose a new one in the settings.": "يمكنك اختيار كلمة مرور جديدة في الإعدادات."
 }

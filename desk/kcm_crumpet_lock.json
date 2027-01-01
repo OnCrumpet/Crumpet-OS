@@ -1,0 +1,32 @@
+{
+    "KPlugin": {
+        "Description": "The password that opens the lock screen",
+        "Description[ar]": "كلمة المرور التي تفتح شاشة القفل",
+        "Description[de]": "Das Passwort, das den Sperrbildschirm öffnet",
+        "Description[es]": "La contraseña que abre la pantalla de bloqueo",
+        "Description[fr]": "Le mot de passe qui ouvre l’écran de verrouillage",
+        "Description[hi]": "वह पासवर्ड जो लॉक स्क्रीन खोलता है",
+        "Description[it]": "La password che apre la schermata di blocco",
+        "Description[ja]": "ロック画面を開くパスワード",
+        "Description[ko]": "잠금 화면을 여는 비밀번호",
+        "Description[pt_BR]": "A senha que abre a tela de bloqueio",
+        "Description[ru]": "Пароль, который открывает экран блокировки",
+        "Description[zh_CN]": "打开锁屏的密码",
+        "Icon": "preferences-desktop-user-password",
+        "Name": "Lock Password",
+        "Name[ar]": "كلمة مرور القفل",
+        "Name[de]": "Sperrpasswort",
+        "Name[es]": "Contraseña de bloqueo",
+        "Name[fr]": "Mot de passe de verrouillage",
+        "Name[hi]": "लॉक पासवर्ड",
+        "Name[it]": "Password di blocco",
+        "Name[ja]": "ロックのパスワード",
+        "Name[ko]": "잠금 비밀번호",
+        "Name[pt_BR]": "Senha de bloqueio",
+        "Name[ru]": "Пароль блокировки",
+        "Name[zh_CN]": "锁屏密码"
+    },
+    "X-KDE-Keywords": "password,lock,pin,lock screen,screen lock,sign in,login,protect",
+    "X-KDE-System-Settings-Parent-Category": "security-privacy",
+    "X-KDE-Weight": 9
+}
