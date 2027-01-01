@@ -247,7 +247,7 @@ for one, code in zip(both, (CODE, OTHER)):
     one.stdin.write(json.dumps({"mode": "ask", "code": code}) + "\n")
     one.stdin.flush()
 answers = [json.loads(one.communicate()[0]) for one in both]
-check("of two at once, one is told no", sorted(key for answer in answers for key in answer), ["error", "recovery"])
+check("of two at once, one is told that there is a code now", sorted(answer.get("error", "") for answer in answers), ["", "That is not the start code."])
 
 # What the programs on the screen know it by.
 with open(f"{top}/phone/src/startcode.cpp") as f, open(f"{top}/home/setup/Setup.qml") as g:
