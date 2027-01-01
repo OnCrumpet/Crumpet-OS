@@ -9,7 +9,7 @@ Column {
     property var pieces: []
     readonly property real total: pieces.reduce((sum, one) => sum + one.size, 0) || 1
     spacing: 14 * Look.u
-    Words { text: bar.title; color: Look.dim; font { pixelSize: 24 * Look.u; weight: Font.DemiBold } }
+    Words { width: parent.width; text: bar.title; color: Look.dim; font { pixelSize: 24 * Look.u; weight: Font.DemiBold } }
     Row {
         id: row
         width: parent.width
