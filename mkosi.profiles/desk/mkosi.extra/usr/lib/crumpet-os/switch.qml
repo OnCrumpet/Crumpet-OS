@@ -29,9 +29,10 @@ ApplicationWindow {
     title: words.title
     visible: true
     width: 480
-    height: inside.implicitHeight + 48
-    minimumWidth: width; maximumWidth: width
-    minimumHeight: height; maximumHeight: height
+    height: tall
+    readonly property int tall: inside.implicitHeight + 48
+    minimumWidth: 480; maximumWidth: 480
+    minimumHeight: tall; maximumHeight: tall
     Shortcut { sequences: [StandardKey.Cancel]; onActivated: Qt.exit(0) }
     ColumnLayout {
         id: inside
