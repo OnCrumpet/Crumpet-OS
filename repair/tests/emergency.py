@@ -42,7 +42,7 @@ read -r code; [ "$code" = 4071938265 ] || exit 2
 PHONE = """#!/bin/bash
 work=$(dirname "$0"); echo "$*" >> "$work/asked"
 case $1 in
-  numbers) sleep .3; echo 999000; echo 999111 ;;
+  numbers) cp "$CRUMPET_LANGUAGE" "$work/language"; sleep .3; echo 999000; echo 999111 ;;
   may) exit 1 ;; # There is no network yet, so it does not know better.
   hang-up) [ ! -e "$work/stuck" ] && touch "$work/over" || rm "$work/stuck" ;;
   call)
@@ -77,12 +77,12 @@ def run(plan, phone=True, **files):
         for name, text in files.items():
             write(name, text)
         try:
-            ended = subprocess.run([f"{work}/ask-start-code"], env={**os.environ, "PATH": f"{work}:{os.environ['PATH']}"},
+            ended = subprocess.run([f"{work}/ask-start-code", "de_DE.UTF-8"], env={**os.environ, "PATH": f"{work}:{os.environ['PATH']}"},
                                    stderr=subprocess.DEVNULL, timeout=20).returncode
         except subprocess.TimeoutExpired:
             ended = "never"
         read = lambda name: open(f"{work}/{name}").read().splitlines() if os.path.exists(f"{work}/{name}") else []
-        return read("seen"), read("asked"), ended
+        return read("seen"), read("asked") + read("language"), ended
 
 
 def check(what, got, wanted):
@@ -100,8 +100,9 @@ begins = [(CODE, "emergency"), (PAD, "pin 999000"), (CALLING, None), (CALLING, N
 
 seen, asked, ended = run(begins + [(TALKING, "end"), (SURE, "cancel"), (TALKING, "end"), (SURE, "hang-up"), (PAD, "cancel"), opens])
 check("a call, and then the code", ended, 0)
-check("one call was made, and ended by hand", [one for one in asked if not one.startswith("numbers")], ["call 999000", "hang-up"])
+check("one call was made, and ended by hand", [one for one in asked if not one.startswith(("numbers", "LANG"))], ["call 999000", "hang-up"])
 check("no cheek presses anything during a call", [one for one in seen if "999000" in one.split(" | ")[0] and "rest 5 button" not in one], [])
+check("the phone's language tells it the country", asked[-1], "LANG=de_DE.UTF-8")
 check("it says which numbers there are", "text Emergency numbers here: %1\t999000, 999111" in seen[1], True)
 check("it says that the call is over", "text The call has ended." in seen[-2], True)
 
