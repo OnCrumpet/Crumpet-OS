@@ -15,15 +15,16 @@ You may, and need not ask or pay. This says what comes with it.
 
 ## What you have to do
 
-1. **Leave the licences in.** They are in `/usr/share/licenses` in every image, ours in
-   `/usr/share/licenses/crumpet-os`.
-2. **Give buyers the source of what is under the GPL:** Linux, KWin, Crumpet Market, Crumpet Browser, Live TV and
+1. **Leave the licences in.** Most are in `/usr/share/licenses` in every image, ours in
+   `/usr/share/licenses/crumpet-os`. Crumpet Market, Crumpet Browser, the lists of Chinese words and the filters for
+   sharper video have theirs beside them. Remove none.
+2. **Give buyers the source of what is under the GPL or the LGPL:** Linux, Qt, KWin, Crumpet Market, Crumpet Browser, Live TV and
    many more, in exactly the version on the device and with your changes to them. Keep it yourself. Do not count on
    Arch or on us still having it in some years.
 3. **Let owners put changed versions on a device for the home.** The
    [GPL 3](https://www.gnu.org/licenses/gpl-3.0.html), section 6, asks that you tell them how, with any key it takes.
-   Crumpet Market, Crumpet Browser and some basic tools of the system are under it. So a device that is locked for
-   good can't have them.
+   Crumpet Market, Crumpet Browser, Live TV, sharper video and some basic tools of the system are under it. Nearly all
+   of our apps use Qt, under the LGPL 3, which asks the same for Qt. So a device that is locked for good can't have any of these.
 4. **Look at the [firmware](FIRMWARE.md).** Most of it may only be passed on unchanged and with its licence. Nvidia's for
    cards from before 2018 is only for operating systems under an open-source licence: leave
    `linux-firmware-nvidia` out if you close yours.

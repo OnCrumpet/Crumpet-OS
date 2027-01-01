@@ -1,5 +1,8 @@
 # Licences
 
+This page is also in every image, where its links to other files do not work: they are on
+[GitHub](https://github.com/OnCrumpet/Crumpet-OS/blob/main/docs/LICENCES.md).
+
 What is written for Crumpet OS is under the [Apache License 2.0](../LICENSE): programs, scripts, texts,
 pictures and music. Anyone may use it, change it, sell devices with it, and keep their changes to
 themselves. Whoever passes it on keeps the licence and [NOTICE](../NOTICE) with it, and marks the files they
@@ -27,11 +30,14 @@ Our code may be Apache 2.0 and a program made from it still fall under the GPL, 
 built with. That holds for two:
 
 - **Live TV** (`crumpet-live`), because it has mpv and FFmpeg in it, which Arch builds under the GPL.
-- **Sharper video**, as above.
+- **Sharper video**, as above. Its two trained networks are fetched when an image is built:
+  [FSRCNNX](https://github.com/igv/FSRCNN-TensorFlow) (LGPL-3.0-or-later) and
+  [Anime4K](https://github.com/bloc97/Anime4K) (MIT). Their notices are in the filters made from them.
 
 `crumpet-photos-open`, which opens videos and photos for Crumpet Photos, loads FFmpeg and x265 when it
 runs, and is best treated the same way. The others use Qt and KDE's libraries under the LGPL: they can be under any
-licence, as long as the owner of the device can exchange those libraries.
+licence, as long as the owner of the device can exchange those libraries. The home screen and the phone remote also hold code that is
+generated from KDE's description of an interface (`fake-input.xml`, LGPL-2.1-or-later).
 
 An image holds hundreds of programs besides ours, each under its own licence: Linux, KWin, mpv,
 [firmware](FIRMWARE.md), and Crumpet Market and Crumpet Browser, which are GPL-3.0-only.
