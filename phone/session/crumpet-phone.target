@@ -6,3 +6,5 @@ After=graphical-session.target
 Wants=graphical-session-pre.target
 # Calls and texts, where the image has them. Plasma starts these three from /etc/xdg/autostart.
 Wants=app-org.kde.modem.daemon@autostart.service app-org.kde.telephony.daemon@autostart.service app-org.kde.spacebar.daemon@autostart.service
+# The screen at the ear (../ear).
+Wants=app-io.github.oncrumpet.ear@autostart.service

@@ -1,0 +1,5 @@
+[Desktop Entry]
+Type=Application
+Name=Screen off at the ear
+Exec=/usr/lib/crumpet-os/crumpet-ear
+NoDisplay=true

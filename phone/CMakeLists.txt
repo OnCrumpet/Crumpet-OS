@@ -64,6 +64,7 @@ install(FILES session/crumpet-phone.target DESTINATION lib/systemd/user)
 install(FILES ${shared}/session/home.svg DESTINATION ${CMAKE_INSTALL_DATADIR}/icons/hicolor/scalable/apps
     RENAME io.github.oncrumpet.phone.svg)
 
+add_subdirectory(ear)
 add_subdirectory(emergency)
 add_subdirectory(keyboard)
 add_subdirectory(lock)

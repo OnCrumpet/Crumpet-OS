@@ -47,7 +47,8 @@ for emergencies. Where a test needs one that counts as such, it is 555012: only 
 
 - Sound: whether both sides hear each other, and the change between earpiece, loudspeaker and headset.
   The virtual machine has no microphone, and there the Mute button shows as switched on
-- Whether the screen turns off at the ear. Nothing in these apps asks the phone's sensor for that
+- Whether the screen turns off at the ear with the phone's own sensor. Here [a stand-in](../phone/ear/README.md) says
+  when it is near
 - Calls over 4G and 5G (VoLTE). Many networks have switched off what calls used before, and without it
   a phone may not be able to call at all
 - **Calls to emergency numbers.** The lock screen has a button for them ([how it works](../phone/emergency/README.md)),

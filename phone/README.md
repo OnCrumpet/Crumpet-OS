@@ -12,6 +12,7 @@ KDE's window system, KWin, is used unchanged. What is here is written for Crumpe
 | `src/` | What the files in `ui/` ask of the phone: swipes, battery, brightness and torch, power button |
 | `keyboard/` | The on-screen keyboard. It is KWin's input method, so it works in every app and session |
 | `lock/` | What KDE's screen locker shows |
+| `ear/` | Turns the screen off at the ear during a call, in Plasma Mobile too ([how](ear/README.md)) |
 | `emergency/` | Emergency calls from the lock screen, in Plasma Mobile too ([how](emergency/README.md)) |
 | `weather/` | The weather app, which works in Plasma Mobile too, and the weather under the time on the home screen |
 | `session/` | How it is started and chosen, and what KWin and KDE's apps are told |
