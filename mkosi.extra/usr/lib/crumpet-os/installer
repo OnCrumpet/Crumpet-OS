@@ -39,6 +39,12 @@ ours_elsewhere() { # DISK
   done
 }
 
+# Whether a disk without a list of partitions has anything in its first part, also of a kind that nobody here
+# knows, or cannot be read there. Only what is known for sure to be empty is called that.
+has_something() { # DISK
+  ! sfdisk --dump "$1" > /dev/null 2>&1 && ! head -c 4M "$1" 2>/dev/null | cmp -s - <(head -c 4M /dev/zero) && echo yes
+}
+
 look() {
   local disk why beside other
   steady 3 all_disks || fail changing
@@ -46,19 +52,19 @@ look() {
     why=$(why_not "$disk")
     other=$(ours_elsewhere "$disk"); [ -n "$why" ] || [ -z "$other" ] || why=elsewhere
     beside=$(beside_why_not "$disk")
-    lsblk -Jbo NAME,TYPE,FSTYPE,PARTTYPE,PARTLABEL,SIZE "$disk" |
+    lsblk -Jbo NAME,TYPE,FSTYPE,PARTTYPE,PARTLABEL,START,SIZE "$disk" |
       jq -c --arg id "$disk" --arg name "$(model_of "$disk")" --arg why "$why" --arg beside "$beside" --arg free "$(largest_free "$disk")" \
-        --arg seen "$(seen "$disk")" --arg has "$(found_on "$disk")" --arg fast "$(name ROTA "$disk")" --arg a $half_start --arg b $half_system '
+        --arg seen "$(seen "$disk")" --arg has "$(found_on "$disk")" --arg fast "$(name ROTA "$disk")" --arg something "$(has_something "$disk")" --arg a $half_start --arg b $half_system '
         def windows: ["e3c9e316-0b5c-4db8-817d-f92df00215ae", "de94bba4-06d1-4d40-a16a-bfd50179d6ac"];
         ($has | split("\n") | map(select(. != ""))) as $has | .blockdevices[0] as $disk |
-        [$disk.children[]? | select(.type == "part") | select(.parttype != $a and .parttype != $b) |
+        [$disk.children // [] | sort_by(.start)[] | select(.type == "part") | select(.parttype != $a and .parttype != $b) |
           (.partlabel // "") as $label | (.fstype // "") as $files |
           {size, what: (if ($label | test("^crumpet-")) or ($label == "_empty" and ($has | index("Crumpet OS"))) then "Crumpet OS"
             elif $files == "BitLocker" or (.parttype as $type | windows | index($type)) or ($files == "ntfs" and ($has | index("Windows"))) then "Windows"
             elif $files | test("^(ext[234]|btrfs|xfs|crypto_LUKS|LVM2_member|swap)$") then "Linux"
             elif .parttype == "c12a7328-f81f-11d2-ba4b-00a0c93ec93b" then "start" else "other" end)}] as $parts |
         {id: $id, name: $name, size: $disk.size, turns: ($fast == "1"), $has, $parts, seen: $seen, why: $why,
-          other: ($has == [] and ($parts != [] or $disk.fstype != null)),
+          other: ($has == [] and ($parts != [] or $disk.fstype != null or $something == "yes")),
           locked: ([$disk.children[]? | .fstype == "BitLocker"] | any),
           free: ($free | tonumber? // 0), beside: $beside}'
   done | jq -sc --arg version "$IMAGE_VERSION" '{disks: ., version: $version}'

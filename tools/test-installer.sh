@@ -22,6 +22,8 @@ at before \"\$@\"; $run \"\$@\"; ok=\$?; at after \"\$@\"; exit \$ok"
 done
 stub findmnt <<< $'#!/bin/bash\ncat "$WORK/root"'
 stub systemctl <<< $'#!/bin/bash\necho "$*" >> "$WORK/did"'
+# A disk that keeps something else than it was given: "spoil" says which partition.
+stub sync <<< $'#!/bin/bash\n[ ! -e "$WORK/spoil" ] || { printf x | dd of="$(cat "$WORK/spoil")" bs=1 seek=33333333 conv=notrunc status=none; rm "$WORK/spoil"; }; '"exec $(command -v sync)"
 echo $'IMAGE_VERSION=9' > "$WORK/os-release"
 mkdir "$WORK/lib/install.d"
 for plan in 00-esp 10-root; do sed 's/^\(Size.*=\).*/\164M/' "$top/mkosi.extra/usr/lib/crumpet-os/install.d/$plan.conf" > "$WORK/lib/install.d/$plan.conf"; done
@@ -85,6 +87,8 @@ is "  and all that it needs to start" "$(right "$empty")" "$all_there"
 is "  which never goes backwards" "$(jq -s '[.[].percent // empty] | . == sort' "$WORK/said")" true
 is "  and is then known" "$(what "$empty")" "|Crumpet OS|false|ours|start,Crumpet OS"
 is "  and can be used once more, as a whole" "$(put "$empty" beside) $(put "$empty" whole)" "changed done"
+disk 800M; only "$new"; echo "${new}p2" > "$WORK/spoil"
+is "a disk that does not keep what was written is found out" "$(put "$new" whole)" bad
 
 both() { # A Windows disk with FREE room, and something on each partition
   disk "$1" "label: gpt" "size=40M, type=$esp, name=\"EFI system partition\"" "size=16M, type=$reserved" "size=200M, type=$windows, name=\"Basic data partition\"" "size=60M, type=$linux, name=other"
@@ -108,6 +112,8 @@ for cut in "before systemd-repart" "after systemd-repart" "before bootctl" "afte
   both 900M; only "$new"; echo "$cut" > "$WORK/cut"
   is "the power goes $cut" "$(put "$new" beside)" cut
   rm "$WORK/cut"; partx -u "$new"; kept "$new"
+  # Most cuts come while it is being written, so that the rest is still missing.
+  [ ! -b "${new}p6" ] || dd if=/dev/zero of="${new}p6" bs=1M seek=20 count=20 conv=notrunc status=none
   is "  what was half made does not count" "$(what "$new")" "|Windows,Linux|false||start,Windows,Windows,Linux"
   is "  and the next time it works" "$(put "$new" beside) $(table "$new" | wc -l) $(right "$new")" "done 6 $all_there"; kept "$new"
 done
@@ -116,6 +122,9 @@ disk 800M "label: dos" "size=100M, type=7" "size=100M, type=83"; mkfs.ext4 -q "$
 is "the older kind of list" "$(what "$new")" "|Linux|false|old|other,Linux"
 disk 800M; mkfs.ntfs -qfF "$new" > /dev/null 2>&1; only "$new"
 is "files without a list of partitions are not nothing" "$(what "$new")" "||true|old|"
+disk 800M; echo something | dd of="$new" bs=1M seek=2 status=none; only "$new"
+is "nor is what nobody knows" "$(what "$new")" "||true|old|"
+disk 800M "label: gpt"; only "$new"; is "but a list with nothing in it is" "$(what "$new")" "||false||"
 disk 100M; only "$new"; is "too small a disk" "$(what "$new" | cut -d'|' -f1) $(put "$new" whole)" "small changed"
 both 900M; mount "${new}p4" "$WORK/m"; only "$new"; is "one in use" "$(what "$new" | cut -d'|' -f1) $(put "$new" whole)" "used changed"; umount "$WORK/m"
 disk 800M; only "$new" "$empty"; is "another disk has Crumpet OS" "$(what "$new" | cut -d'|' -f1) $(put "$new" whole)" "elsewhere changed"
