@@ -1,3 +1,5 @@
 # What cannot be opened must not hold up the start: with "requires" it goes on to the repair screen at once,
 # instead of waiting a minute and a half for a device that does not come.
-/dev/mapper/crumpet-data /var btrfs defaults,x-systemd.requires=crumpet-os-data.service 0 0
+# There only once that service is done, which has a limit of its own. The usual 90 seconds would count while somebody
+# still types a passphrase.
+/dev/mapper/crumpet-data /var btrfs defaults,x-systemd.requires=crumpet-os-data.service,x-systemd.device-timeout=infinity 0 0
