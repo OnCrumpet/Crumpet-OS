@@ -37,8 +37,10 @@ void Board::setLanguage(const QString &id)
 
 void Board::setSize(double width, double keysWide, double head, double rowHeight)
 {
+    const int first = m_leaf * across(); // Turned on its side, the phone goes on showing these.
     m_width = width;
     m_keysWide = keysWide;
+    m_leaf = first / across();
     m_head = head;
     m_rowHeight = rowHeight;
     m_fingers.clear();
@@ -49,6 +51,7 @@ void Board::setEmoji(const Emoji &emoji, const QStringList &recent)
 {
     m_emoji = emoji;
     m_recent = recent.mid(0, recentKept);
+    m_recent.removeAll(QString()); // what a cleared line in the settings reads as
     place();
 }
 
@@ -103,6 +106,7 @@ void Board::turn(bool onward)
 QList<Key> Board::emojiKeys() const
 {
     static constexpr double units = 12;
+    const auto letters = m_layouts.isEmpty() ? 4 : qMax(1, m_layouts[m_language].pages.value(u"letters"_s).size());
     Rows rows;
     const auto &all = shownEmoji();
     for (int row = 0, at = m_leaf * across() * emojiRows; row < emojiRows; ++row) {
@@ -134,7 +138,7 @@ QList<Key> Board::emojiKeys() const
     for (int i = 0; i < m_emoji.groups.size(); ++i)
         add(Key::Group, m_emoji.groups[i].sign, QString::number(i + 1), each);
     add(Key::Delete, {}, {}, 1.5);
-    return placed(rows, (m_width - m_keysWide) / 2, m_head, m_keysWide, m_rowHeight * 4 / (emojiRows + 1));
+    return placed(rows, (m_width - m_keysWide) / 2, m_head, m_keysWide, m_rowHeight * letters / (emojiRows + 1));
 }
 
 void Board::begin(const Wants &wants)
@@ -178,7 +182,8 @@ void Board::setAround(const QString &before, const QString &after, qint64 now)
 
 void Board::show(const QString &page)
 {
-    m_page = page;
+    // A layout of one's own may lead there from anywhere.
+    m_page = page == "emoji"_L1 && !offersEmoji() ? pageFor(m_wants.field) : page;
     place();
 }
 
@@ -447,7 +452,7 @@ QList<int> Board::pressed() const
 {
     QList<int> all;
     for (const Finger &finger : m_fingers)
-        if (finger.index < m_keys.size() && m_keys[finger.index] == finger.key)
+        if (finger.index >= 0 && finger.index < m_keys.size() && m_keys[finger.index] == finger.key)
             all << finger.index;
     return all;
 }

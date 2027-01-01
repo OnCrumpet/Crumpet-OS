@@ -148,6 +148,9 @@ check "by ending" soon 5 did "ends +16135550123"
 
 mmcli -m any --disable >/dev/null
 check "the modem is off" is_state disabled
+calls 1234
+check "a number that helps nowhere is refused" code 2
+check "and does not switch the modem on" is_state disabled
 calls 555012
 check "it is switched on for the call" soon 30 did "calls 555012"
 check "and the call works" soon 15 said "active 555012"

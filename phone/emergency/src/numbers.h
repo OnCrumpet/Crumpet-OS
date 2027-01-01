@@ -14,6 +14,8 @@ struct Place {
 
 /// What somebody typed, without spaces and dashes. Empty if it can't be an emergency number.
 std::string plain(const std::string &typed);
+/// Whether it is one in any country at all.
+bool isSomewhere(const std::string &typed);
 /// Whether it counts as an emergency number here, at home or on any phone.
 bool isEmergency(const std::string &number, const Place &place);
 /// Those worth showing, the best known of this country first. Never empty.

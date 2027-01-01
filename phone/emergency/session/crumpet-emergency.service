@@ -7,7 +7,6 @@ StartLimitIntervalSec=10
 StartLimitBurst=20
 
 [Service]
-Restart=on-failure
-RestartSec=200ms
+# Not started again by itself: the button that opened it looks whether it runs, and says so if not.
 ExecStart=/usr/bin/crumpet-emergency
 Slice=app.slice

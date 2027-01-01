@@ -1,6 +1,8 @@
 #include "numbers.h"
 #include <algorithm>
+#include <set>
 #include <fstream>
+#include <phonenumbers/phonenumberutil.h>
 #include <phonenumbers/shortnumberinfo.h>
 
 using Strings = std::vector<std::string>;
@@ -46,6 +48,14 @@ bool isEmergency(const std::string &typed, const Place &place)
             if (known().IsEmergencyNumber(number, country))
                 return true;
     return false;
+}
+
+bool isSomewhere(const std::string &typed)
+{
+    std::set<std::string> countries;
+    i18n::phonenumbers::PhoneNumberUtil::GetInstance()->GetSupportedRegions(&countries);
+    const std::string number = plain(typed);
+    return !number.empty() && (in(withoutSim, number) || std::any_of(countries.begin(), countries.end(), [&](const auto &country) { return known().IsEmergencyNumber(number, country); }));
 }
 
 std::vector<std::string> numbersFor(const Place &place)

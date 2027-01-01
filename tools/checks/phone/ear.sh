@@ -90,6 +90,7 @@ ear USR1
 check "and goes off again" wait_for 20 screen_is off
 echo "CHECK modem hangup"
 check "they hang up" wait_for 30 no_calls
+sleep $((3 * slower)) # What would light it comes a moment after the call.
 check "it stays off while the phone is still at the ear" screen_is off
 ear USR2
 check "the screen is there when the phone is taken down" wait_for 20 screen_is on

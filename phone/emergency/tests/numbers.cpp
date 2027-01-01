@@ -34,6 +34,8 @@ int main()
     }
     CHECK(isEmergency("9 1-1", Place()));
 
+    CHECK(isSomewhere("999") && isSomewhere("000") && isSomewhere("15") && !isSomewhere("1234") && !isSomewhere("555012") && !isSomewhere(""));
+
     // Each country's own, as libphonenumber knows them.
     CHECK(isEmergency("999", in("GB")) && !isEmergency("999", in("CA")));
     CHECK(isEmergency("110", in("DE")) && isEmergency("119", in("JP")) && isEmergency("000", in("AU")) && isEmergency("15", in("FR")));

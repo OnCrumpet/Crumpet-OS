@@ -18,7 +18,7 @@ Key {
         })
         reply.finished.connect(() => { emergency.failed = reply.isError; if (!reply.isError) look.restart() })
     }
-    // The yes only says that it is being started.
+    // The yes only says that it is being started. "inactive": it was closed again already.
     Timer {
         id: look
         interval: 4000
@@ -27,7 +27,7 @@ Key {
                 service: "org.freedesktop.systemd1", path: "/org/freedesktop/systemd1/unit/crumpet_2demergency_2eservice",
                 iface: "org.freedesktop.DBus.Properties", member: "Get", arguments: [new DBus.string("org.freedesktop.systemd1.Unit"), new DBus.string("ActiveState")]
             })
-            reply.finished.connect(() => { emergency.failed = reply.isError || String(reply.value) === "failed" })
+            reply.finished.connect(() => { emergency.failed = reply.isError || !["active", "inactive"].includes(String(reply.value)) })
         }
     }
     TextMetrics { id: words; font { family: Look.font; pixelSize: 16 * Look.u; weight: Font.Medium } text: emergency.label; readonly property real implicitWidth: advanceWidth }

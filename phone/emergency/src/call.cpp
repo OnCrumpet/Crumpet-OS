@@ -32,7 +32,7 @@ static constexpr auto callInterface = "org.freedesktop.ModemManager1.Call";
 static constexpr auto patience = 20s, switchOn = 15s;
 
 // From ModemManager's MMModemState, MMCallState and MMCallStateReason.
-enum ModemState { Disabled = 3, Enabled = 6, Registered = 8 };
+enum ModemState { Locked = 2, Disabled = 3, Enabled = 6, Registered = 8 };
 enum CallState { Unknown = 0, Dialing = 1, Ringing = 2, Active = 4, Held = 5, Terminated = 7 };
 enum Reason { None = 0, Started = 1, Failed = 6 };
 
@@ -455,9 +455,10 @@ static int call(const std::string &typed)
     listenForStop();
     std::vector<Modem> all = modems();
     Place place = placeOf(all);
-    // A modem that is off or only starting does not say which country this is, nor what is on the SIM card.
-    const auto asleep = [&] { return all.empty() || std::any_of(all.begin(), all.end(), [](const Modem &one) { return one.state >= Disabled && one.state < Enabled; }); };
-    if (const bool unsure = asleep(); !isEmergency(typed, place)) {
+    // A modem that is off, starting or still looking for a network does not say which country this is. One that is not
+    // there yet does not say what is on the SIM card either. It is only switched on for a number that helps somewhere.
+    const auto asleep = [&] { return all.empty() || std::any_of(all.begin(), all.end(), [](const Modem &one) { return one.state >= 0 && one.state < Registered && one.state != Locked; }); };
+    if (const bool unsure = isSomewhere(typed) ? asleep() : all.empty(); !isEmergency(typed, place)) {
         const auto until = Clock::now() + patience;
         for (bool woken = false; unsure && !stopped && Clock::now() < until && !isEmergency(typed, place); place = placeOf(all = modems())) {
             if (!all.empty() && !std::exchange(woken, true))
@@ -465,6 +466,10 @@ static int call(const std::string &typed)
                     wake(modem);
             if (!listen(500ms))
                 break;
+        }
+        if (stopped) {
+            say("ended");
+            return 0;
         }
         if (!isEmergency(typed, place)) {
             say("failed not-an-emergency-number");

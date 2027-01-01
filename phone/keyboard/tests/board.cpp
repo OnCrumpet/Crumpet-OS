@@ -482,6 +482,38 @@ private Q_SLOTS:
         QCOMPARE(one.board.keys().first().lower, u"👋🏻"_s); // nothing moves under the finger
         QCOMPARE(one.board.recentEmoji().first(), u"😀"_s);
     }
+    void emojiOnItsSide()
+    {
+        Typist one;
+        one.board.setEmoji(few(), {});
+        one.tap(u"emoji"_s);
+        swipe(one, -80);
+        QCOMPARE(one.board.leaf().at, 1);
+        one.board.setSize(800, 640, 62, 44);
+        QCOMPARE(one.board.leaf().of, 1);
+        QCOMPARE(one.board.leaf().at, 0);
+        // An empty place is pressed, and no key.
+        one.board.setSize(360, 354, 62, 55);
+        swipe(one, -80);
+        one.board.down(0, one.board.keys()[31].place.center(), one.now);
+        QCOMPARE(one.board.pressed(), QList<int>());
+        one.up();
+    }
+    void emojiOfAnOwnLayout()
+    {
+        Typist one;
+        const Layout own = Layout::read(u"own"_s, u"[letters]\na b\nc d\ne f\ng h\npage:emoji:x space"_s);
+        one.board.setLayouts({own}, {});
+        one.board.setEmoji(few(), {QString()});
+        QVERIFY(one.board.recentEmoji().isEmpty());
+        const double height = one.board.height();
+        one.tap(u"page"_s);
+        QCOMPARE(one.board.page(), u"emoji"_s);
+        QCOMPARE(one.board.height(), height);
+        one.board.begin(Wants::from(0, 8)); // a password
+        one.tap(u"page"_s);
+        QCOMPARE(one.board.page(), u"letters"_s);
+    }
     void emojiOnlyWhereTheyBelong()
     {
         Typist one;
@@ -494,6 +526,14 @@ private Q_SLOTS:
         }
         one.board.begin(Wants::from(0x80, 0)); // sensitive
         QVERIFY(one.board.wants().secret == !there());
+        one.board.begin(Wants::from(0, 7)); // a name
+        QVERIFY(there());
+        one.board.begin(Wants::from(0x80, 7));
+        QVERIFY(!there());
+        one.board.begin(Wants::from(0, 7));
+        one.tap(u"emoji"_s);
+        one.board.setWants(Wants::from(0x80, 7));
+        QVERIFY(one.board.page() != u"emoji"_s);
         one.board.begin({});
         one.tap(u"emoji"_s);
         one.board.setWants(Wants::from(0xc0, 0)); // the field turns into a secret one
