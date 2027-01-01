@@ -83,6 +83,8 @@ is_asked_for() { # PARTITION
 ask() { # PARTITION
   systemctl stop crumpet-os-deadline.timer
   while sleep 60; do systemd-notify EXTEND_TIMEOUT_USEC=300000000; done > /dev/null 2>&1 & local waiting=$!
+  # To be read from a sofa too. In the letters of the start it is one thin line.
+  setfont --double --console=/dev/tty1 2> /dev/null
   local wrong= ok
   while :; do
     lock=$(systemd-ask-password --timeout=0 --id=crumpet-data "${wrong}Passphrase for the files on this device:") || { kill $waiting; return 1; }

@@ -26,7 +26,7 @@ if [ -e "$WORK/real" ] && [ $1 != close ]; then
   "$crypt" "${args[@]}" || exit
 fi
 case $1 in open) touch "$WORK/mapper/${!#}" ;; close) rm "$WORK/mapper/${!#}" ;; esac'
-for one in mkfs.btrfs mount umount btrfs systemctl systemd-notify; do stub $one <<< "$says"; done
+for one in mkfs.btrfs mount umount btrfs systemctl systemd-notify setfont; do stub $one <<< "$says"; done
 stub sfdisk <<< "$says exec $sfdisk \"\$@\""
 # Spots in "bad", in pieces of 4 KB, cannot be read. It stops there, or goes on with nothing in their place.
 stub dd <<< "$says dd=$dd"'
