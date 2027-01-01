@@ -44,6 +44,7 @@ in its swap. Starting to use that swap throws it away.
 - **Two copies of Crumpet OS** in one device have the same names, and either can start. On one disk, erasing one
   can take the files of the other.
 - **The start menu** also lists another Linux whose start files are on the same disk, and that one may come first.
+- **Test images from before this** go by the type again. Don't go back to one, or erase from one, beside another Linux.
 - **The other system** may not be as careful with our partitions. What its installer does is not in our hands.
 - **Windows with BitLocker** can ask for its recovery key when Secure Boot is switched off, which Crumpet OS needs.
   Have the key at hand first.
