@@ -121,7 +121,7 @@ last `{"done": true, "notes": [...]}` or `{"failed": WHY, "detail"}`. Until it i
 | `remove` | UUIDs of partitions to delete. Also for "look", which then says what room there would be |
 | `files` | The most that people's files get, in GB. The rest of the room stays free |
 | `passphrase` | Asked for at every start: [ENCRYPTION.md](ENCRYPTION.md). Letters, digits and signs of an English keyboard |
-| `first` | `false`: the device goes on starting what it starts now |
+| `first` | `false`: the device goes on starting what it starts now. The same without it if `outside` is `true` |
 | `menu` | For how many seconds the start menu shows |
 | `options` | More options for the kernel, also after updates |
 
