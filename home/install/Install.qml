@@ -142,12 +142,15 @@ Window {
         return rest > one.size / 100 || !all.length ? [...all, { name: qsTr("Free"), size: Math.max(rest, 1), colour: "", kind: "free" }] : all
     }
     function piecesThen(one, how) {
-        const ours = { name: "Crumpet OS", size: one.size, colour: colours["Crumpet OS"], kind: "ours" }
-        if (how === "beside" && goneOn(one).length) {
-            const left = piecesNow(Object.assign({}, one, { other: false, parts: one.parts.filter(part => !wants.remove.includes(part.uuid)) }))
-            return left.map(part => part.kind === "free" ? Object.assign(ours, { size: part.size }) : part)
+        // The system takes 14 GB, as the page about the room says.
+        const ours = room => {
+            const most = wants.files ? Math.min(room.size, (wants.files + 14) * 1e9) : room.size
+            return [{ name: "Crumpet OS", size: most, colour: colours["Crumpet OS"], kind: "ours" }, ...(room.size - most > 1e9 ? [Object.assign({}, room, { size: room.size - most })] : [])]
         }
-        return how === "whole" ? [ours] : piecesNow(one).map(part => part.kind === "free" ? Object.assign(ours, { size: part.size }) : part)
+        const free = { name: qsTr("Free"), size: one.size, colour: "", kind: "free" }
+        if (how === "whole") return ours(free)
+        const left = goneOn(one).length ? Object.assign({}, one, { other: false, parts: one.parts.filter(part => !wants.remove.includes(part.uuid)) }) : one
+        return [].concat(...piecesNow(left).map(part => part.kind === "free" ? ours(part) : [part]))
     }
 
     readonly property string heading: ({

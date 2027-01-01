@@ -249,6 +249,7 @@ Item {
             compare(lines.list.find(one => one.label === "Advanced").about, "Disks plugged in from outside\nSpace for your files: At most 64 GB\nDoes not start by itself\nShows the start menu")
             press(Qt.Key_Return)
             compare(installer.more, { outside: true, files: 64, first: false, menu: 5 })
+            compare(window.piecesThen(window.disk, "whole").map(one => [one.name, one.size]), [["Crumpet OS", 78e9], ["Free", 922e9]])
         }
         function test_afterTheTerminalTheDisksAreLookedAtAgain() {
             toWhere(disk("a", {}))

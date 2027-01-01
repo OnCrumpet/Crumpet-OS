@@ -184,6 +184,8 @@ put() { # DISK HOW SEEN LANGUAGE ALOUD FILES PASSPHRASE FIRST MENU OPTIONS
 shell() {
   # shellcheck disable=SC2016
   TERM=linux HOME=/root openvt --switch --wait --console=8 -- bash -c '
+    # To be read from a sofa.
+    [ "$(tput lines)" -lt 50 ] || setfont --double 2> /dev/null
     clear
     echo "Crumpet OS $0: a terminal with administrator rights. What you do here happens at once."
     echo "lsblk shows the disks, cfdisk changes partitions. \"exit\" goes back to the installer, which looks again."
