@@ -144,6 +144,22 @@ check "the call goes on when the program is killed" state "active 555012"
 "$program" hang-up
 check "and can be ended by the next" soon 10 state none
 
+check "an end that the modem confirmed has no doubt" eval '! said unconfirmed'
+
+# What a call does that is told to end before there is one that hang-up could end.
+calls 555012; soon 15 said "active 555012"
+tell "keep on"
+python3 -c 'import socket,sys; socket.socket(socket.AF_UNIX,socket.SOCK_DGRAM).sendto(b"", sys.argv[1]+"/crumpet-emergency-call")' "$XDG_RUNTIME_DIR"
+check "a call that hangs up itself ends" code 0
+check "and says when the modem did not confirm it" [ "$(tail -n 2 "$work/said" | tr "\n" " ")" = "unconfirmed ended " ]
+tell "keep off"; tell hangup
+
+calls 555012; soon 15 said "active 555012"
+kill -9 "${modem_pids[1]}"
+check "it ends when ModemManager is gone" code 0
+check "and says that the call may go on" [ "$(tail -n 2 "$work/said" | tr "\n" " ")" = "unconfirmed ended " ]
+fresh; mmcli -m any --enable >/dev/null; soon 20 is_state registered
+
 tell "refuse 555012"; : > "$work/did"
 calls 555012
 check "when the modem refuses a number, 112 is called" soon 15 did "calls 112"

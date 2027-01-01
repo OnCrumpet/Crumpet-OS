@@ -7,6 +7,7 @@
  "It rings": "Идут гудки",
  "Connected": "Соединено",
  "The call has ended": "Звонок завершён",
+ "The modem did not confirm that the call has ended. Turn the phone off to be sure.": "Модем не подтвердил, что вызов завершён. Чтобы быть уверенным, выключите телефон.",
  "The call did not go through. Try again, or use another phone.": "Дозвониться не удалось. Попробуйте ещё раз или возьмите другой телефон.",
  "%1 could not be called now, so this is %2.": "Сейчас не удалось позвонить на %1, поэтому вызывается %2.",
  "Delete": "Удалить",

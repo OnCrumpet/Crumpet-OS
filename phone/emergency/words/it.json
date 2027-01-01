@@ -7,6 +7,7 @@
  "It rings": "Sta squillando",
  "Connected": "Collegato",
  "The call has ended": "La chiamata è terminata",
+ "The modem did not confirm that the call has ended. Turn the phone off to be sure.": "Il modem non ha confermato che la chiamata è terminata. Spegni il telefono per esserne certo.",
  "The call did not go through. Try again, or use another phone.": "La chiamata non è riuscita. Riprova o usa un altro telefono.",
  "%1 could not be called now, so this is %2.": "Ora non è possibile chiamare il %1, quindi si chiama il %2.",
  "Delete": "Cancella",

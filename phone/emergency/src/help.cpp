@@ -17,14 +17,14 @@ Help::Help(const QString &program, QObject *parent)
     : QObject(parent)
     , m_program(program)
 {
-    ask({u"numbers"_s}, [this](const QString &said) {
+    ask({u"numbers"_s}, [this](const QString &said, bool) {
         if (const auto numbers = said.split(u'\n', Qt::SkipEmptyParts); !numbers.isEmpty()) {
             m_numbers = numbers;
             Q_EMIT numbersChanged();
         }
     });
     // A call that is going on already, as this page was closed or stopped: `call` joins it.
-    ask({u"state"_s}, [this](const QString &said) {
+    ask({u"state"_s}, [this](const QString &said, bool) {
         if (const QString number = said.trimmed().section(u' ', 1, 1); !number.isEmpty() && !busy())
             call(number);
     });
@@ -37,14 +37,19 @@ Help::~Help()
         m_call->disconnect(this);
 }
 
-void Help::ask(const QStringList &what, const std::function<void(const QString &)> &then)
+void Help::ask(const QStringList &what, const std::function<void(const QString &, bool)> &then)
 {
     auto *one = new QProcess(this);
     connect(one, &QProcess::finished, this, [one, then] {
-        then(QString::fromUtf8(one->readAllStandardOutput()));
+        then(QString::fromUtf8(one->readAllStandardOutput()), one->exitStatus() == QProcess::NormalExit && one->exitCode() == 0);
         one->deleteLater();
     });
-    connect(one, &QProcess::errorOccurred, one, &QObject::deleteLater);
+    connect(one, &QProcess::errorOccurred, this, [one, then](QProcess::ProcessError error) {
+        if (error != QProcess::FailedToStart)
+            return; // It finishes all the same.
+        then({}, false);
+        one->deleteLater();
+    });
     one->setProcessChannelMode(QProcess::ForwardedErrorChannel);
     one->start(m_program, what);
 }
@@ -64,6 +69,7 @@ void Help::call(const QString &number)
         m_call->deleteLater();
     }
     m_asked = m_number = number;
+    m_unsure = false;
     become(u"calling"_s);
     m_call = new QProcess(this);
     m_call->setProcessChannelMode(QProcess::ForwardedErrorChannel);
@@ -95,6 +101,8 @@ void Help::read(const QString &line)
             sound(u"SelectMode"_s, 1u);
         }
         become(what == "dialing"_L1 ? u"calling"_s : what);
+    } else if (what == "unconfirmed"_L1) {
+        m_unsure = true; // "ended" comes next.
     } else if (what == "ended"_L1 || what == "failed"_L1) {
         if (std::exchange(m_sound, false)) {
             sound(u"EnableSpeaker"_s, false);
@@ -108,12 +116,17 @@ void Help::read(const QString &line)
 
 void Help::hangUp()
 {
-    ask({u"hang-up"_s}, [](const QString &) {});
+    ask({u"hang-up"_s}, [this](const QString &, bool well) {
+        if (well)
+            return;
+        m_unsure = true;
+        Q_EMIT changed();
+    });
 }
 
 void Help::tone(const QString &key)
 {
-    ask({u"tone"_s, key}, [](const QString &) {});
+    ask({u"tone"_s, key}, [](const QString &, bool) {});
 }
 
 void Help::forget()

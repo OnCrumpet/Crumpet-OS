@@ -17,6 +17,8 @@ class Help : public QObject
     Q_PROPERTY(QString number READ number NOTIFY changed)
     Q_PROPERTY(QString asked READ asked NOTIFY changed)
     Q_PROPERTY(bool busy READ busy NOTIFY changed)
+    /// Nobody said that the call which was ended is over. It stays so until the next one.
+    Q_PROPERTY(bool unsure READ unsure NOTIFY changed)
     Q_PROPERTY(bool loud READ loud NOTIFY loudChanged)
 public:
     explicit Help(const QString &program, QObject *parent = nullptr);
@@ -35,6 +37,7 @@ public:
     QString number() const { return m_number; }
     QString asked() const { return m_asked; }
     bool busy() const { return m_state == QLatin1String("calling") || m_state == QLatin1String("ringing") || m_state == QLatin1String("active"); }
+    bool unsure() const { return m_unsure; }
     bool loud() const { return m_loud; }
 Q_SIGNALS:
     void numbersChanged();
@@ -42,7 +45,7 @@ Q_SIGNALS:
     void loudChanged();
 
 private:
-    void ask(const QStringList &what, const std::function<void(const QString &said)> &then);
+    void ask(const QStringList &what, const std::function<void(const QString &said, bool well)> &then);
     void read(const QString &line);
     void become(const QString &state);
 
@@ -50,5 +53,5 @@ private:
     QStringList m_numbers{QStringLiteral("112"), QStringLiteral("911")};
     QString m_state, m_number, m_asked;
     QProcess *m_call = nullptr;
-    bool m_loud = false, m_sound = false;
+    bool m_loud = false, m_sound = false, m_unsure = false;
 };
