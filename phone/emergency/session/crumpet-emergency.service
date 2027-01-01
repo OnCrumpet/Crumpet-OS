@@ -1,0 +1,12 @@
+[Unit]
+Description=Crumpet's page for emergency calls, opened by the lock screen
+PartOf=graphical-session.target
+
+# Somebody in need may press the button often.
+StartLimitIntervalSec=10
+StartLimitBurst=20
+
+[Service]
+# Not started again by itself: the button that opened it looks whether it runs, and says so if not.
+ExecStart=/usr/bin/crumpet-emergency
+Slice=app.slice

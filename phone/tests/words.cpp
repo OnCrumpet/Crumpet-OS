@@ -24,6 +24,10 @@ private Q_SLOTS:
     {
         haveAll(textsIn(in("phone/weather/ui"), "qsTr"), {"home/setup/words", "home/words", "home/weather/words", "phone/words"});
     }
+    void theEmergencyPageHasEveryText()
+    {
+        haveAll(textsIn(in("phone/emergency/ui"), "qsTr"), {"phone/emergency/words"});
+    }
     // KDE's locker shows it, so it has none of the others' words.
     void theLockScreenHasThemToo()
     {

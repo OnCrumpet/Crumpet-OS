@@ -1,0 +1,10 @@
+[Trigger]
+Operation = Install
+Operation = Upgrade
+Type = Path
+Target = usr/share/plasma/shells/org.kde.plasma.mobileshell/contents/lockscreen/LockScreen.qml
+
+[Action]
+Description = Putting emergency calls on the lock screen...
+When = PostTransaction
+Exec = /usr/lib/crumpet-os/emergency-in-plasma

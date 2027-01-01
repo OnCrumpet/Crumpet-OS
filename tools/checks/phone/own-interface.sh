@@ -6,6 +6,7 @@ check "Crumpet's own phone interface starts" wait_for 90 own_phone
 # polkit is asked for something that needs a password. Nobody has one, so our program says no at
 # once. Without a program to ask, polkit answers something else, and Plasma's would wait.
 asks() { LC_ALL=C timeout $((20 * slower)) pkcheck -u --action-id org.freedesktop.policykit.exec --process "$(pgrep -u crumpet -x crumpet-phone)" 2>&1 | tee /dev/stderr | grep -q "^Not authorized"; }
+check "the keyboard finds its emoji" grep -q "^# group: Flags" /usr/share/unicode/emoji/emoji-test.txt
 check "Bluetooth starts with the phone" systemctl is-enabled bluetooth.service
 check "it is what asks for a PIN" wait_for 30 asks
 check "it starts locked" wait_for 30 locked true
@@ -83,6 +84,15 @@ check "a wrong PIN is counted" wait_for 30 wrong_ones 1
 check "and does not open it" locked true
 wake; echo "CHECK shot own-wrong-pin"; sleep 8
 check "nor a moment later" locked true # It is counted before it is compared.
+# Whoever finds the phone can call for help without the PIN. What the page then does is in emergency.sh.
+echo "CHECK key up"; sleep $((2 * slower))
+echo "CHECK tap 50 94.5"
+check "the lock screen's button opens emergency calls" wait_for 60 page_there
+wake; sleep $((3 * slower))
+echo "CHECK shot own-emergency"; sleep 8
+echo "CHECK differ own-wrong-pin own-emergency"
+check "it does not open the phone" locked true
+systemctl --machine=crumpet@.host --user stop crumpet-emergency
 echo "CHECK key 2 5 8 0 ret"
 check "the PIN opens it" wait_for 30 locked false
 loginctl unlock-sessions # Or what follows would not be seen.

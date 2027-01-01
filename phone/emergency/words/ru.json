@@ -1,0 +1,18 @@
+{
+ "Emergency call": "Экстренный вызов",
+ "Close": "Закрыть",
+ "%1 is not an emergency number here.": "%1 здесь не является экстренным номером.",
+ "Only emergency numbers can be called here.": "Отсюда можно позвонить только по экстренным номерам.",
+ "Calling": "Вызов",
+ "It rings": "Идут гудки",
+ "Connected": "Соединено",
+ "The call has ended": "Звонок завершён",
+ "The call did not go through. Try again, or use another phone.": "Дозвониться не удалось. Попробуйте ещё раз или возьмите другой телефон.",
+ "%1 could not be called now, so this is %2.": "Сейчас не удалось позвонить на %1, поэтому вызывается %2.",
+ "Delete": "Удалить",
+ "Loudspeaker": "Громкая связь",
+ "Keys": "Клавиши",
+ "End the call": "Завершить",
+ "Call again": "Позвонить ещё раз",
+ "Call": "Позвонить"
+}

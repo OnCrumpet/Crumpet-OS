@@ -16,6 +16,21 @@ Window {
         model: keyboard.keys
         Cap {}
     }
+    // Which page of the emoji this is.
+    Row {
+        visible: keyboard.leaves > 1
+        anchors.horizontalCenter: parent.horizontalCenter
+        y: keyboard.head
+        spacing: 3
+        Repeater {
+            model: keyboard.leaves
+            Rectangle {
+                required property int index
+                width: Math.min(14, 200 / keyboard.leaves); height: 2; radius: 1
+                color: index === keyboard.leaf ? Look.accent : Look.special
+            }
+        }
+    }
 
     Rectangle {
         readonly property var key: keyboard.bubble >= 0 ? keyboard.keys[keyboard.bubble] : null
@@ -57,7 +72,7 @@ Window {
                         anchors.centerIn: parent
                         text: parent.modelData
                         color: parent.chosen ? Look.ink : Look.text
-                        font { family: Look.font; pixelSize: parent.modelData.length > 2 ? 15 : 22 }
+                        font { family: Look.font; pixelSize: keyboard.emoji ? 26 : parent.modelData.length > 2 ? 15 : 22 }
                     }
                 }
             }

@@ -14,7 +14,7 @@ pkg_check_modules(WAYLAND_CLIENT REQUIRED IMPORTED_TARGET wayland-client xkbcomm
 pkg_get_variable(PROTOCOLS wayland-protocols pkgdatadir)
 
 # What decides, without a screen: the tests use it alone.
-add_library(keyboard-board STATIC src/layout.cpp src/typing.cpp src/board.cpp)
+add_library(keyboard-board STATIC src/emoji.cpp src/layout.cpp src/typing.cpp src/board.cpp)
 target_include_directories(keyboard-board PUBLIC src)
 target_link_libraries(keyboard-board PUBLIC Qt6::Core)
 

@@ -7,7 +7,7 @@ short FR
 a z e r t y u i o p
 q s d f g h j k l m
 shift*1.5 w x c v b n ' delete*1.5
-page:signs:?123*1.5 hide , globe space*3 . enter*1.5
+page:signs:?123*1.25 hide emoji , globe space*2.5 . enter*1.25
 
 [more]
 a à 1 â æ ä á ã

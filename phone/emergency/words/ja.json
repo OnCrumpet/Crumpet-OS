@@ -1,0 +1,18 @@
+{
+ "Emergency call": "緊急通報",
+ "Close": "閉じる",
+ "%1 is not an emergency number here.": "%1 はここでは緊急番号ではありません。",
+ "Only emergency numbers can be called here.": "ここから発信できるのは緊急番号だけです。",
+ "Calling": "発信中",
+ "It rings": "呼び出し中",
+ "Connected": "接続しました",
+ "The call has ended": "通話が終了しました",
+ "The call did not go through. Try again, or use another phone.": "電話がつながりませんでした。もう一度試すか、別の電話を使ってください。",
+ "%1 could not be called now, so this is %2.": "今は %1 に発信できなかったため、%2 に発信しています。",
+ "Delete": "削除",
+ "Loudspeaker": "スピーカー",
+ "Keys": "キーパッド",
+ "End the call": "通話を終了",
+ "Call again": "もう一度発信",
+ "Call": "発信"
+}

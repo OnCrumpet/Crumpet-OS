@@ -11,6 +11,11 @@ adapter; --pty makes a terminal instead and prints its name. On the socket CONTR
     ring NUMBER             someone calls
     text NUMBER WORDS       someone sends a text
     hangup                  the other side ends the call
+    network off|on          it loses its network, and finds it again
+    refuse NUMBER           the network does not take calls to this number any more
+
+With MODEM=no-sim in the environment there is no SIM card in it. The SIM card names one emergency number,
+555012. It is invented, for the tests: nobody has to type a real one.
 
 Whoever is called from the device answers after two seconds. Nothing here is a network: no call or
 text can leave it. What happens is written to LOG, a line for each thing.
@@ -86,6 +91,8 @@ ANSWERS = {
     "+CRSM=176,12258,0,0,10": '+CRSM: 144,0,"981010325476981032F4"',
     # How long the network's code is: two digits after the country's three.
     "+CRSM=176,28589,0,0,4": '+CRSM: 144,0,"00000002"',
+    # Its emergency numbers, three bytes each, with the digits of a byte the wrong way round.
+    "+CRSM=176,28599,0,0,15": '+CRSM: 144,0,"550521' + "F" * 24 + '"',
 }
 
 
@@ -94,6 +101,7 @@ class Modem:
         self.write = write
         self.texts, self.numbers, self.parts = {}, 0, 0
         self.call = None  # [direction, state, number, when it changes]
+        self.sim, self.network, self.refused, self.dropped = os.environ.get("MODEM") != "no-sim", True, set(), set()
         self.operator_format, self.wants_body, self.next_ring = 0, None, 0
 
     def say(self, *lines):
@@ -112,6 +120,12 @@ class Modem:
             return self.write(b"\r\n> ")
         if command.startswith("D") and command.endswith(";"):
             number = command[1:-1]
+            if number in self.refused:
+                happened(f"refuses {number}")
+                return self.say("ERROR")
+            if self.call:
+                happened(f"is busy for {number}")
+                return self.say("ERROR")
             happened(f"calls {number}")
             self.call = [0, 2, number, time.monotonic() + 2]
             return self.say("OK")
@@ -134,6 +148,8 @@ class Modem:
             self.operator_format = int(m[1])
             return self.say("OK")
         if command == "+COPS?":
+            if not self.network:
+                return self.say("+COPS: 0", "OK")
             name = "30299" if self.operator_format == 2 else "Pretend network"
             return self.say(f'+COPS: 0,{self.operator_format},"{name}",2', "OK")
         if command.startswith("+CPMS") and command != "+CPMS=?":
@@ -148,6 +164,10 @@ class Modem:
             return self.say("OK")
         if command == "+CMGL=4":
             return self.say(*(f"+CMGL: {i},1,,{len(p) // 2 - 8}\r\n{p}" for i, p in self.texts.items()), "OK")
+        if not self.sim and command in ("+CPIN?", "+CIMI") or not self.sim and command.startswith(("+CRSM", "+CNUM")):
+            return self.say("+CME ERROR: 10")
+        if not (self.sim and self.network) and command in ("+CREG?", "+CGREG?"):
+            return self.say(f"{command[:-1]}: 2,0", "OK")
         if command in ANSWERS:
             return self.say(ANSWERS[command], "OK")
         # Settings are agreed to. Questions about anything else are not understood.
@@ -163,12 +183,23 @@ class Modem:
             self.numbers += 1
             self.texts[self.numbers] = incoming_pdu(number, words)
             self.say(f'+CMTI: "ME",{self.numbers}')
+        elif what == "network":
+            self.network = rest == "on"
+            self.say(f"+CREG: {int(self.network)}", f"+CGREG: {int(self.network)}")
+        elif what == "refuse":
+            self.refused.add(rest)
+        elif what == "drop":
+            self.dropped.add(rest)
         elif what == "hangup" and self.call:
             self.call = None
             self.say("NO CARRIER")
 
     def tick(self):
         now = time.monotonic()
+        if self.call and self.call[1] == 2 and self.call[2] in self.dropped and now > self.call[3] - 1:
+            happened(f"drops {self.call[2]}")
+            self.call = None
+            self.say("NO CARRIER")
         if self.call and self.call[1] == 2 and now > self.call[3]:
             self.call[1] = 0
             happened(f"answered by {self.call[2]}")

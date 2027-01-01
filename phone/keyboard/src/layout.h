@@ -6,10 +6,10 @@
 #include <QStringList>
 
 struct Key {
-    enum Kind { Letter, Space, Shift, Delete, Enter, Page, Globe, Hide, Gap };
+    enum Kind { Letter, Space, Shift, Delete, Enter, Page, Globe, Hide, Emoji, Group, Gap };
     Kind kind = Letter;
     QString lower, upper;       ///< what it types, or for the others what it says
-    QString page;               ///< where a Page key leads
+    QString page;               ///< where a Page key leads, and what a Group key shows
     QStringList more, moreUpper; ///< what holding it offers
     double wide = 1;
     QRectF place;
@@ -34,8 +34,8 @@ struct Layout {
 QString pageFor(Field field);
 
 /// One page of a layout with the keys that this field needs. `shared` has the pages that all
-/// languages use. Without `languages` there is no key to change between them.
-Rows rowsFor(const Layout &layout, const Layout &shared, const QString &page, Field field, bool languages);
+/// languages use. Without `languages` there is no key to change between them, without `emoji` none for those.
+Rows rowsFor(const Layout &layout, const Layout &shared, const QString &page, Field field, bool languages, bool emoji);
 
 /// Gives every key its place, row by row from `top`. All keys of a page have the same unit of
 /// width, so a shorter row stands in the middle.

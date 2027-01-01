@@ -1,0 +1,34 @@
+#!/bin/bash
+# Puts our button for emergency calls on Plasma Mobile's lock screen, below the keys for the PIN. That screen comes
+# with a package, so the image build does this, and pacman after each change of the package (95-crumpet-emergency.hook).
+#
+# emergency-in-plasma [FILE]
+file=${1:-/usr/share/plasma/shells/org.kde.plasma.mobileshell/contents/lockscreen/LockScreen.qml}
+button=/usr/share/plasma/shells/io.github.oncrumpet.phone/contents/lockscreen/Emergency.qml
+! grep -q "$button" "$file" || exit 0
+# These names are all it relies on. If KDE changes them, the lock screen stays as it is: one without this button is bad,
+# one that does not load is worse.
+if [ "$(tail -n 1 "$file")" != "}" ] || ! grep -q "id: flickable$" "$file" || ! grep -q "readonly property var lockScreenState" "$file"; then
+  echo "Plasma Mobile's lock screen has changed. The button for emergency calls is missing there." >&2
+  exit 1
+fi
+# Whole or not at all: with a full disk the file there stays as it is.
+set -e
+new=$(mktemp "$file.XXXXXX")
+trap 'rm -f "$new"' EXIT
+head -n -1 "$file" > "$new"
+cat >> "$new" <<END
+
+    // Crumpet OS: for whoever needs help and does not know the PIN.
+    Loader {
+        // Lying down, the keys for the PIN reach to the bottom on the right. With letters the keyboard comes there.
+        x: parent.width > parent.height ? 24 : (parent.width - width) / 2
+        y: root.lockScreenState.isKeyboardMode ? 64 : parent.height - height - (parent.height < 700 && parent.width < parent.height ? 8 : 24)
+        source: "file://$button"
+        visible: !root.lockScreenState.canBeUnlocked && flickable.openFactor > 0.5
+        opacity: (flickable.openFactor - 0.5) * 2
+    }
+}
+END
+chmod 644 "$new"
+mv "$new" "$file"

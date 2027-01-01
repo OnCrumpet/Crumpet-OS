@@ -1,5 +1,6 @@
 // The keyboard without its picture: fingers go in, what is to be typed comes out.
 #pragma once
+#include "emoji.h"
 #include "typing.h"
 #include <QMap>
 #include <optional>
@@ -18,13 +19,20 @@ public:
     // In milliseconds, and in units of the screen.
     static constexpr int holdAfter = 350, doubleTap = 350, doubleSpace = 700, repeatAfter = 400;
     static constexpr int slowest = 100, fastest = 30;
-    static constexpr double slide = 14, step = 9, slip = 22, choiceWide = 40;
+    static constexpr double slide = 14, step = 9, slip = 22, swipe = 36, choiceWide = 40;
     enum Shift { Off, Auto, Once, Locked };
 
     /// The languages to go round with the globe, and the pages they share.
     void setLayouts(const QList<Layout> &layouts, const Layout &shared);
     /// Where the keys go: `head` is what is above them, for what pops up.
     void setSize(double width, double keysWide, double head, double rowHeight);
+    /// `recent` are those that the person used last, newest first.
+    void setEmoji(const Emoji &emoji, const QStringList &recent);
+    const QStringList &recentEmoji() const { return m_recent; }
+    /// The pages of the emoji that are shown, and which of them this is. None on other pages.
+    struct Leaf { int at = 0, of = 0; };
+    Leaf leaf() const;
+    QString group() const { return QString::number(m_group); }
     /// Another text field.
     void begin(const Wants &wants);
     void setWants(const Wants &wants);
@@ -77,6 +85,12 @@ private:
     void slideTo(Finger &finger);
     void show(const QString &page);
     void place();
+    bool offersEmoji() const;
+    int across() const;
+    const QStringList &shownEmoji() const;
+    QList<Key> emojiKeys() const;
+    void openEmoji(int group);
+    void turn(bool onward);
     void recase();
     QString cased(const QString &lower, const QString &upper) const { return m_shift == Off ? lower : upper; }
 
@@ -86,6 +100,9 @@ private:
     QString m_page;
     Wants m_wants;
     QList<Key> m_keys;
+    Emoji m_emoji;
+    QStringList m_recent, m_recentShown; // what is shown stays in its place while fingers are at it
+    int m_group = 0, m_leaf = 0;         // 0 are the recent ones
     double m_width = 0, m_keysWide = 0, m_head = 0, m_rowHeight = 0;
     QMap<int, Finger> m_fingers;
     QList<Act> m_acts;
