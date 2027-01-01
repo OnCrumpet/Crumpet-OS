@@ -6,6 +6,7 @@
 #include <cerrno>
 #include <chrono>
 #include <csignal>
+#include <cstdarg>
 #include <cstddef>
 #include <cstdio>
 #include <cstdlib>
@@ -239,6 +240,7 @@ static std::string words(const Call &call)
 /// of a call that was still dialling for a refusal, and try the next number.
 static int stopSocket = -1;
 static bool stopped = false;
+static std::string endedElsewhere; ///< The call that the one who said so ends itself. Asked twice, one of both is refused.
 
 /// In the person's own folder, which no sandboxed app and nobody else can reach: whoever could write here could stop
 /// every call for help. Before anyone is signed in it is the system's.
@@ -277,12 +279,12 @@ static void listenForStop()
     umask(before);
 }
 
-static void askToStop()
+static void askToStop(const std::string &ending)
 {
     sockaddr_un address;
     const int from = stopAddress(address) ? socket(AF_UNIX, SOCK_DGRAM | SOCK_CLOEXEC | SOCK_NONBLOCK, 0) : -1;
     if (from >= 0) {
-        sendto(from, "x", 1, 0, reinterpret_cast<const sockaddr *>(&address), sizeof address);
+        sendto(from, ending.data(), ending.size(), 0, reinterpret_cast<const sockaddr *>(&address), sizeof address);
         close(from);
     }
 }
@@ -324,14 +326,32 @@ static int onStarted(sd_bus_message *m, void *data, sd_bus_error *)
     return 0;
 }
 
-/// Asks something of a call that the modem itself has to answer.
-static void ask(const std::string &path, const char *what, const char *tone = nullptr)
+/// Asks something of a call that the modem itself has to answer. False if it said no, or nothing.
+static bool ask(const std::string &path, const char *what, const char *tone = nullptr)
 {
     Error error;
     Message message, reply;
     if (sd_bus_message_new_method_call(bus, &message.m, service, path.c_str(), callInterface, what) < 0 || (tone && sd_bus_message_append(message.m, "s", tone) < 0))
+        return false;
+    if (sd_bus_call(bus, message.m, std::chrono::microseconds(20s).count(), &error.e, &reply.m) >= 0)
+        return true;
+    std::fprintf(stderr, "%s: %s\n", what, error.e.message);
+    return false;
+}
+
+/// Asks a service that helps with a call, but is not needed for it. Only if it runs already: before the phone's own files
+/// are unlocked these two can't start yet, and the bus would let the call wait for them.
+static void askIfThere(const char *service, const char *path, const char *interface, const char *what, sd_bus_message **reply, const char *types, ...)
+{
+    Error error;
+    Message message;
+    if (sd_bus_message_new_method_call(bus, &message.m, service, path, interface, what) < 0 || sd_bus_message_set_auto_start(message.m, 0) < 0)
         return;
-    if (sd_bus_call(bus, message.m, std::chrono::microseconds(20s).count(), &error.e, &reply.m) < 0)
+    va_list values;
+    va_start(values, types);
+    const int r = sd_bus_message_appendv(message.m, types, values);
+    va_end(values);
+    if (r >= 0 && sd_bus_call(bus, message.m, 0, &error.e, reply) < 0)
         std::fprintf(stderr, "%s: %s\n", what, error.e.message);
 }
 
@@ -354,9 +374,11 @@ static bool listen(std::chrono::milliseconds limit)
         limit = std::min(limit, std::chrono::milliseconds(due > here ? (due - here) / 1000 + 1 : 0));
     pollfd both[] = {{sd_bus_get_fd(bus), short(sd_bus_get_events(bus)), 0}, {stopSocket, POLLIN, 0}};
     poll(both, 2, int(limit.count()));
-    char byte;
-    if (stopSocket >= 0 && recv(stopSocket, &byte, 1, 0) > 0)
+    char path[256];
+    if (const ssize_t size = stopSocket >= 0 ? recv(stopSocket, path, sizeof path, 0) : -1; size >= 0) {
         stopped = true;
+        endedElsewhere.assign(path, size);
+    }
     return deal();
 }
 
@@ -373,7 +395,8 @@ static bool stay(Told &told, const std::string &number)
         went |= told.state >= Ringing && told.state < Terminated;
         if (stopped && !ending && told.state > Unknown) {
             ending = true;
-            ask(told.path, "Hangup");
+            if (told.path != endedElsewhere)
+                ask(told.path, "Hangup");
         }
         if (told.gone || told.state == Terminated) {
             // Someone else may have started it: KDE's telephone does so with every new call. Then our own
@@ -404,10 +427,8 @@ static void wake(const Modem &modem)
 {
     if (modem.state < Disabled || modem.state >= Enabled)
         return; // On, or it has no usable SIM card: then it can't be, and takes emergency calls as it is.
-    {
-        Error error;
-        sd_bus_set_property(bus, "org.freedesktop.NetworkManager", "/org/freedesktop/NetworkManager", "org.freedesktop.NetworkManager", "WwanEnabled", &error.e, "b", 1);
-    }
+    askIfThere("org.freedesktop.NetworkManager", "/org/freedesktop/NetworkManager", "org.freedesktop.DBus.Properties", "Set", nullptr, "ssv",
+               "org.freedesktop.NetworkManager", "WwanEnabled", "b", 1);
     Error error;
     Message ask, reply;
     if (sd_bus_message_new_method_call(bus, &ask.m, service, modem.path.c_str(), modemInterface, "Enable") < 0 || sd_bus_message_append(ask.m, "b", 1) < 0)
@@ -510,9 +531,8 @@ static int call(const std::string &typed)
 
     // A phone must not sleep in the middle of it. Held for as long as this runs.
     Message sleepless;
-    Error error;
-    sd_bus_call_method(bus, "org.freedesktop.login1", "/org/freedesktop/login1", "org.freedesktop.login1.Manager", "Inhibit", &error.e, &sleepless.m, "ssss", "sleep:idle",
-                       "Crumpet OS", "An emergency call", "block");
+    askIfThere("org.freedesktop.login1", "/org/freedesktop/login1", "org.freedesktop.login1.Manager", "Inhibit", &sleepless.m, "ssss", "sleep:idle", "Crumpet OS",
+               "An emergency call", "block");
 
     for (Modem &modem : all)
         wake(modem);
@@ -577,9 +597,10 @@ int main(int argc, char **argv)
         } else if (what == "state")
             say(there.path.empty() ? "none" : words(there));
         else {
-            askToStop();
-            if (!there.path.empty())
-                ask(there.path, "Hangup");
+            askToStop(there.path);
+            // ModemManager counts a call as over also when the modem refused to end it. Only this answer tells.
+            if (!there.path.empty() && !ask(there.path, "Hangup"))
+                result = 1;
         }
     }
     sd_bus_flush_close_unref(bus);

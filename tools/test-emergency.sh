@@ -18,9 +18,18 @@ mkdir -m 700 "$work/mine"; export XDG_RUNTIME_DIR=$work/mine
 export DBUS_SYSTEM_BUS_ADDRESS=unix:path=$work/bus CRUMPET_LANGUAGE=$work/locale.conf
 echo LANG=en_CA.UTF-8 > "$CRUMPET_LANGUAGE"
 cat > "$work/bus.conf" <<END
-<busconfig><type>system</type><listen>unix:path=$work/bus</listen><auth>EXTERNAL</auth>
+<busconfig><type>system</type><servicedir>$work/services</servicedir><listen>unix:path=$work/bus</listen><auth>EXTERNAL</auth>
 <policy context="default"><allow user="*"/><allow own="*"/><allow send_destination="*" eavesdrop="true"/><allow eavesdrop="true"/></policy></busconfig>
 END
+# Two services that do not run and can't start, as before the phone's own files are unlocked. It is written down when
+# somebody has the bus start one.
+mkdir "$work/services"
+for name in org.freedesktop.login1 org.freedesktop.NetworkManager; do
+  printf '#!/bin/sh\necho %s >> %s\nexit 1\n' $name "$work/started" > "$work/services/$name.sh"
+  chmod 755 "$work/services/$name.sh"
+  printf '[D-BUS Service]\nName=%s\nExec=%s\nUser=root\n' $name "$work/services/$name.sh" > "$work/services/$name.service"
+done
+: > "$work/started"
 running=()
 started() { running+=($!); }
 trap 'kill "${running[@]}" 2>/dev/null; rm -rf "$work"' EXIT
@@ -95,6 +104,15 @@ wait $second
 check "there is none left" state none
 
 calls 555012; soon 15 said "active 555012"
+tell "keep on"
+check "it says when the modem does not let go" eval '! "$program" hang-up 2>/dev/null'
+tell "keep off"; tell hangup; code 0
+
+calls 555012; soon 15 said "active 555012"
+check "it says when it does" "$program" hang-up
+code 0
+
+calls 555012; soon 15 said "active 555012"
 tell hangup
 check "it ends when the other side hangs up" code 0
 check "with the word for it" last ended
@@ -152,9 +170,12 @@ check "the modem is off" is_state disabled
 calls 1234
 check "a number that helps nowhere is refused" code 2
 check "and does not switch the modem on" is_state disabled
+check "the bus can start what a call does not need" eval 'busctl call org.freedesktop.login1 / org.freedesktop.DBus.Peer Ping 2>/dev/null; grep -q login1 "$work/started"'
+: > "$work/started"
 calls 555012
 check "it is switched on for the call" soon 30 did "calls 555012"
 check "and the call works" soon 15 said "active 555012"
+check "without waiting for anything to start" [ ! -s "$work/started" ]
 "$program" hang-up; code 0
 
 kill "${modem_pids[@]}"; wait "${modem_pids[@]}" 2>/dev/null; modem_pids=()

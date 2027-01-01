@@ -20,7 +20,7 @@ emergency-call may NUMBER    0 if it is one for emergencies, 1 if not
 emergency-call call NUMBER   calls, and says "dialing N", "ringing N", "active N", then "ended" or "failed WHY"
 emergency-call tone KEY      a key that the other side hears
 emergency-call state         one of those lines for a call that is going on, or "none"
-emergency-call hang-up       ends it
+emergency-call hang-up       ends it. 1 if the modem would not, 0 otherwise
 ```
 
 `call` ends with 0 after a call, 2 if the number is not one for emergencies, and 3 if there was none:
@@ -45,6 +45,10 @@ Any other number is refused, or a locked phone could call anybody.
   which phones may send over any network, and the page says so.
 - If a number is refused, or the call ends before it rings, it tries 112. If there is more than one modem, it tries each.
 - Another call is ended first. A second wish for help joins the call that is there.
+- It asks logind to keep the phone awake and NetworkManager to leave flight mode, but waits for neither to start. Before the
+  phone's own files are unlocked they can't.
+- If the modem refuses to hang up, ModemManager forgets the call all the same: `state` says "none" and `call` says "ended",
+  though the line may still be open. Only what `hang-up` ends with tells.
 - The call belongs to ModemManager. If the page or this program stops, it goes on, and opening the page shows it again.
 
 The numbers at the top only fill in the number. The call is a second touch elsewhere, because pockets touch too.
