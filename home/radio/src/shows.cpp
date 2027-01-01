@@ -178,6 +178,17 @@ int List::find(const QString &feed) const
     return -1;
 }
 
+QStringList List::grownOf(const QStringList &feeds) const
+{
+    QStringList out;
+    for (int i = 0; i < m_lines.size(); ++i)
+        if (m_lines[i].grown)
+            for (const QString &feed : feeds)
+                if (isOf(i, feed) && !out.contains(feed))
+                    out << feed;
+    return out;
+}
+
 QList<int> List::of(const QString &kind, const QString &language, bool grown) const
 {
     const char letter = kind.isEmpty() ? 0 : kind[0].toLatin1();

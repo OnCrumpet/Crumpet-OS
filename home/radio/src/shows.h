@@ -49,6 +49,8 @@ public:
     bool isOf(int index, const QString &feed) const;
     /// Where that one is, or -1
     int find(const QString &feed) const;
+    /// Those of these feeds that are marked as not for children. One look through the list for all.
+    QStringList grownOf(const QStringList &feeds) const;
     /// Which shows there are of a KIND and in a LANGUAGE, each "" for all. The best known come first.
     QList<int> of(const QString &kind, const QString &language, bool grown) const;
     /// Which have all these words in their name or their makers'. The nearest first, and then those in LANGUAGE.

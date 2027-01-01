@@ -225,6 +225,30 @@ private Q_SLOTS:
                 QCOMPARE(all.episodes(), 0);
             }
         }
+        {
+            // Kept unmarked, and then the list has the mark: it is enough that the list is opened.
+            QTemporaryDir other;
+            Kept kept(other.filePath(u"kept.json"_s));
+            Marks marks(other.filePath(u"marks.json"_s));
+            kept.setShow({.feed = rude, .name = u"Show"_s}, true);
+            Podcasts all(&kept, &marks, other.path(), from, u"en"_s, server.way());
+            all.look();
+            QTRY_VERIFY(all.count() > 0);
+            QVERIFY(kept.shows()[0].grown);
+            // Opened once, and kept from the list later.
+            all.setGrown(true);
+            all.open(said);
+            QTRY_COMPARE(all.episodes(), 1);
+            all.open(rude);
+            QTRY_COMPARE(all.episodes(), 1);
+            kept.setShow({.feed = said, .name = u"Show"_s}, true);
+            all.setGrown(false);
+            all.open(said);
+            QVERIFY(all.show()[u"grown"_s].toBool());
+            QTRY_VERIFY(!all.opening());
+            QCOMPARE(all.episodes(), 0);
+            QVERIFY(kept.shows()[1].grown);
+        }
         const Kept again(folder.filePath(u"kept.json"_s));
         QCOMPARE(again.shows().size(), 2);
         QCOMPARE(again.lately().size(), 2);
@@ -245,7 +269,7 @@ private Q_SLOTS:
             kept.heard({.kind = u"episode"_s, .album = u"e"_s, .name = u"One"_s, .feed = u"https://feeds.example.com/harbour"_s, .address = u"https://sound.example.com/1.mp3"_s});
             kept.heard(album(u"b"_s));
         }
-        const auto ids = [&] { QStringList out; for (const Kept::Heard &one : Kept(file).lately()) out << one.id(); return out; };
+        const auto ids = [&] { QStringList out; const Kept kept(file); for (const Kept::Heard &one : kept.lately()) out << one.id(); return out; };
         QCOMPARE(ids(), (QStringList{u"b"_s, u"e"_s, u"a"_s}));
         // What an older app leaves behind: only what it knows.
         QFile old(file);

@@ -4,6 +4,7 @@
 #include "ask.h"
 #include "shows.h"
 #include <QObject>
+#include <QSet>
 #include <QVariantMap>
 #include <functional>
 
@@ -88,6 +89,7 @@ private:
     void take(const shows::List &list);
     shows::Show known(const QString &feed) const;
     void setFeed(const shows::Feed &feed);
+    void notForChildren(const QString &feed);
     Kept *m_kept;
     Marks *m_marks;
     const QString m_file, m_address;
@@ -101,4 +103,5 @@ private:
     shows::Show m_open; // As the list has it
     shows::Feed m_whole, m_feed;
     int m_turn = 0;
+    QSet<QString> m_marked; // Feeds that turned out not to be for children
 };

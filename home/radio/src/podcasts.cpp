@@ -107,12 +107,16 @@ void Podcasts::take(const shows::List &list)
     if (!m_language.isEmpty() && !m_list.languages().contains(m_language))
         m_language.clear();
     find();
-    // One can be open before the list is there, and only the list may know that it is not for children.
-    if (!m_open.feed.isEmpty() && !m_open.grown)
-        if (const int index = m_list.find(m_open.feed); index >= 0 && m_list.at(index).grown) {
-            m_open.grown = true;
-            setFeed(m_whole);
-        }
+    // Some were kept, played or opened before the list was there, or before it had the mark.
+    QStringList feeds{m_open.feed};
+    for (const Show &one : m_kept->shows())
+        feeds << one.feed;
+    for (const Kept::Heard &one : m_kept->lately())
+        feeds << one.feed;
+    feeds.removeAll(QString());
+    feeds.removeDuplicates();
+    for (const QString &feed : m_list.grownOf(feeds))
+        notForChildren(feed);
 }
 
 void Podcasts::find()
@@ -148,16 +152,25 @@ int Podcasts::indexOf(const QString &feed) const
     return -1;
 }
 
+void Podcasts::notForChildren(const QString &feed)
+{
+    m_marked << feed;
+    m_kept->setGrown(feed);
+    if (m_open.feed == feed && !std::exchange(m_open.grown, true))
+        setFeed(m_whole);
+}
+
 Show Podcasts::known(const QString &feed) const
 {
+    const auto marked = [&](Show one) { one.grown = one.grown || m_marked.contains(feed) || !m_list.grownOf({feed}).isEmpty(); return one; };
     if (m_open.feed == feed)
-        return m_open;
+        return marked(m_open);
     for (const Show &one : m_kept->shows())
         if (one.feed == feed)
-            return one;
+            return marked(one);
     if (const int index = m_list.find(feed); index >= 0)
-        return m_list.at(index);
-    return {.feed = shows::safe(feed)};
+        return marked(m_list.at(index));
+    return marked({.feed = shows::safe(feed)});
 }
 
 void Podcasts::open(const QString &feed)
@@ -197,8 +210,8 @@ void Podcasts::open(const QString &feed)
 void Podcasts::setFeed(const Feed &feed)
 {
     m_whole = m_feed = feed;
-    if (feed.show.grown || m_open.grown)
-        m_kept->setGrown(m_open.feed);
+    if ((feed.show.grown || m_open.grown) && !m_open.feed.isEmpty())
+        notForChildren(m_open.feed);
     if (!m_grown) {
         if (feed.show.grown || m_open.grown)
             m_feed.episodes.clear();
