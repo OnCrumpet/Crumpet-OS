@@ -68,7 +68,7 @@ Keys and the pointer go through KWin's own way for such programs (`org_kde_kwin_
 they work in every app, on this home screen and in Plasma Bigscreen. KWin 6.8 lets every program outside
 a sandbox do this; one in a sandbox, such as a Flatpak, may not.
 
-It is written for Crumpet OS and is GPL-3.0-only like the rest. The libraries are Qt (LGPL), libqrencode
+It is written for Crumpet OS and is under the Apache License 2.0 like the rest. The libraries are Qt (LGPL), libqrencode
 (LGPL), libsodium (ISC) and libxkbcommon (MIT). `page/nacl.js` is TweetNaCl.js 1.0.3 as published on
 npm (`nacl-fast.min.js`), which its authors gave to the public domain.
 

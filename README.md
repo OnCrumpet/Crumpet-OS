@@ -157,9 +157,10 @@ is undone the same way: see [docs/UPDATES.md](docs/UPDATES.md).
 
 ## Licence
 
-The files in this repository are [GPL-3.0-only](LICENSE), as Crumpet Market and Crumpet
-Browser are. An image built from them holds many programs, each under its own licence.
-The name Crumpet and its logos are not covered:
+What is written for Crumpet OS is under the [Apache License 2.0](LICENSE): anyone may use it, change it
+and sell devices with it ([what that takes](docs/DEVICE-MAKERS.md)). A few parts are under other licences, and an
+image holds many programs, each under its own, Crumpet Market and Crumpet Browser under the GPL:
+[docs/LICENCES.md](docs/LICENCES.md). The name Crumpet and its logos are not covered:
 see [TRADEMARKS.md](https://github.com/OnCrumpet/.github/blob/main/TRADEMARKS.md).
 
 Crumpet OS is not affiliated with or endorsed by Arch Linux or KDE.

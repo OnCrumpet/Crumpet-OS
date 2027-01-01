@@ -8,7 +8,8 @@ set(air src/text.cpp src/mux.cpp src/filter.cpp src/plan.cpp src/tuner.cpp src/s
 add_library(air STATIC ${air})
 target_link_libraries(air PUBLIC Qt6::Core)
 
-# mpv plays it, in this program. Arch builds mpv and FFmpeg under the GPL, as this repository is.
+# mpv plays it, in this program. Arch builds mpv and FFmpeg under the GPL, so this program is
+# under it as well, although our code is not: docs/LICENCES.md.
 add_executable(crumpet-live src/main.cpp src/live.cpp src/picture.cpp src/remote.h
     ../photos/src/looks.h ../photos/src/single.h ../setup/src/setup.cpp ../src/pads.cpp ../src/pictures.cpp)
 target_compile_definitions(crumpet-live PRIVATE SHARE_DIR="${share}")

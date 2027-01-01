@@ -86,7 +86,7 @@ Choices, and why:
   music and no internet. It cannot record, as its sound goes through the
   [settings that casting uses](../../cast/session/sound.conf).
 - **mpv is run as a program and not linked**, and TagLib only in `look`. The app itself links Qt and KDE Frameworks,
-  both under the LGPL, so it can get another licence later.
+  both under the LGPL, so it does not fall under the GPL.
 - **No logos of stations.** They belong to the stations, and fetching them would tell each one's web server
   what is looked at. A coloured plate with the name takes their place.
 - **The kinds of radio are on the first page**, and three of them where there is no music yet. In the try with the simulated
