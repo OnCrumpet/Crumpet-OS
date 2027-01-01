@@ -126,14 +126,15 @@ check("it shows the number that was called in the end", ended, 0)
 
 seen, asked, ended = run(begins + [(TALKING, "end"), (SURE, "hang-up"), (PAD, "cancel"), (CODE, "pin 1"), opens], refuses="")
 UNSURE = "text The modem did not confirm that the call has ended. Turn the phone off to be sure."
-check("it does not claim that a call is over when the modem refused", (ended, UNSURE in seen[-3]), (0, True))
+only_unsure = lambda page: UNSURE in page and "text The call has ended." not in page
+check("it does not claim that a call is over when the modem refused", (ended, only_unsure(seen[-3])), (0, True))
 check("the page with the way to turn it off says so too, also after a wrong code", [UNSURE in one for one in seen[-2:]], [True, True])
 seen, asked, ended = run(begins + [(TALKING, "end"), (SURE, "hang-up"), (PAD, "cancel"), opens], itself="")
-check("nor when the program that calls was refused", (ended, UNSURE in seen[-2]), (0, True))
+check("nor when the program that calls was refused", (ended, only_unsure(seen[-2])), (0, True))
 seen, asked, ended = run([(CODE, "emergency"), (PAD, "pin 999000"), (CALLING, "end"), (SURE, "hang-up"), (NOT, "cancel"), (PAD, "cancel"), opens], lost="", refuses="")
 check("nor when the call did not get through", (ended, UNSURE in seen[-3]), (0, True))
 seen, asked, ended = run(begins + [(TALKING, "end"), (SURE, "hang-up"), (TALKING, "end"), (SURE, "hang-up"), (PAD, "cancel"), opens], quiet="")
-check("a second yes does not make up for it", (ended, asked.count("hang-up"), UNSURE in seen[-2]), (0, 2, True))
+check("a second yes does not make up for it", (ended, asked.count("hang-up"), only_unsure(seen[-2])), (0, 2, True))
 
 seen, asked, ended = run([(CODE, "pin 1"), opens], phone=False)
 check("no button without a phone", (ended, [one for one in seen if "emergency" in one]), (0, []))
