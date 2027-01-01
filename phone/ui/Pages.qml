@@ -31,7 +31,7 @@ Rectangle {
     ]
     function show(name) { region = choosing = ""; section = name || ""; shown = true; opened() }
     function hide() { shown = false }
-    function opened() { if (section === "network") network.look(); if (section === "system" && systemPin.can) systemPin.look(); list.positionViewAtBeginning() }
+    function opened() { if (section === "network") network.look(); if (section === "system" && systemPin.can) systemPin.look(); if (section === "lock" && startCode.can) startCode.look(); list.positionViewAtBeginning() }
     function back() {
         if (choosing) choosing = choosing === "allCountries" ? "countries" : ""
         else if (region === "here") region = ""
@@ -115,16 +115,39 @@ Rectangle {
         const lines = [{ kind: "switch", label: qsTr("Ask for a PIN"), sign: "lock", value: pin.on, about: pin.on ? "" : qsTr("Without one, whoever has this phone can open it with a swipe."),
             run: () => pin.on ? lockTalk.takeAway() : lockTalk.set() }]
         if (pin.on) lines.push({ kind: "go", label: qsTr("Change the PIN"), sign: "keys", run: () => lockTalk.change() })
+        if (!startCode.can) return lines
+        lines.push({ kind: "head", label: qsTr("If the phone is stolen") })
+        // Only now: nobody can show it a second time.
+        if (startCode.recovery) lines.push(
+            { kind: "says", sign: "keys", label: "\u200e" + startCode.recovery.replace(/(.{5})(?=.)/g, "$1 "), about: qsTr("Write this recovery key down now. It opens your files if you forget the start code, and is shown only once. Keep it on paper, and not with the phone.") },
+            { kind: "go", label: qsTr("I have written it down"), sign: "check", run: () => startCode.forgetRecovery() })
+        lines.push({ kind: "switch", label: qsTr("Protect files with a start code"), sign: "lock", value: startCode.on,
+            about: startCode.busy ? qsTr("One moment. This can take a minute.") : startCode.left ? qsTr("The code counts, but an old key could not be destroyed. Restart the phone and choose a code once more.") : startCode.on ? qsTr("You are asked for it after each restart. Until then the phone cannot ring or sound an alarm.") : qsTr("Without one, a thief with a computer can read the files on this phone, whatever the PIN is."),
+            run: () => startCode.busy ? undefined : startCode.on ? codeTalk.takeAway() : startCode.pins.length ? codeTalk.change() : codeTalk.set() })
+        if (startCode.on) lines.push({ kind: "go", label: qsTr("New start code and recovery key"), sign: "keys", run: () => startCode.busy ? undefined : codeTalk.change() })
         return lines
     }
     /// Somebody is typing a PIN for these pages.
-    readonly property bool typing: lockTalk.busy || systemTalk.busy
+    readonly property bool typing: lockTalk.busy || systemTalk.busy || codeTalk.busy
     readonly property alias systemTalk: systemTalk
     PinTalk {
         id: lockTalk
         pin: page.lockPin; page: page.pad
         about: qsTr("At least 4 digits. If you forget it, only erasing the phone helps.")
         onFailed: why => page.tell(qsTr("That did not work"), why)
+    }
+    PinTalk {
+        id: codeTalk
+        pin: startCode; page: page.pad; least: 10
+        choose: qsTr("Choose a start code")
+        about: qsTr("At least 10 digits. You need it only after a restart. If you lose it and the recovery key, nobody can open your files again.")
+        twice: qsTr("The same start code again")
+        now: startCode.on ? qsTr("The start code as it is now, or the recovery key") : startCode.pins[0] === "system" ? qsTr("The PIN of the system as it is now") : qsTr("Your PIN as it is now")
+        also: !startCode.on && startCode.pins.length > 1 ? qsTr("The PIN of the lock screen") : ""
+        off: qsTr("The start code, to turn it off")
+        // The recovery key is on that page, and somewhere else nobody would see it.
+        onKept: if (startCode.recovery) page.show("lock")
+        onFailed: why => { if (startCode.recovery) page.show("lock"); page.tell(qsTr("That did not work"), why) }
     }
     PinTalk {
         id: systemTalk

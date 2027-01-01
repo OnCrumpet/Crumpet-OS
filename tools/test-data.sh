@@ -20,7 +20,7 @@ is_in() { [ -e "$WORK/$1" ] && while IFS= read -r what; do [[ $line != *$what* ]
 stub cryptsetup <<< "$says crypt=$crypt"'
 if [ -e "$WORK/real" ] && [ $1 != close ]; then
   # On the disk itself it gives up at a bad spot. Opening is only tried, as nothing is mounted here.
-  [[ $1 != @(open|luksDump) || ! -s $WORK/bad || $line == *" --header "* || $line == *"luksDump $WORK/run/header "* ]] || exit 1
+  [[ $1 != @(open|luksDump) || ! -s $WORK/bad || $line == *" --header "* || $line == *" luksDump "*"$WORK/run/header "* ]] || exit 1
   args=(); for arg; do case $arg in crumpet-data | crumpet-installing | --allow-discards | --persistent) ;; *) args+=("$arg") ;; esac; done
   [ $1 != open ] || args+=(--test-passphrase)
   "$crypt" "${args[@]}" || exit
@@ -97,6 +97,7 @@ is "  and what opens all others does not open it" "$(printf crumpet | "$crypt" o
 typed "a good long one"; data open; is "it is asked for at the start" "$? $(did ask-password) $(ls "$work/mapper")" "0 1 crumpet-data"
 is "  and nobody who is slow to type is taken for a start that is stuck" "$(ls "$work/run" | grep -cx asked) $(did "start --no-block crumpet-os-deadline-unlocked.timer")" "1 1"
 units=$top/mkosi.extra/usr/lib/systemd/system; unit() { sed -n "s/^$2=//p" "$units/$1"; }
+is "  nor does turning off or erasing wait for what nobody types" "$(unit crumpet-os-data.service Conflicts)" shutdown.target
 is "  by the units themselves" "$(unit crumpet-os-deadline.timer Unit) $(unit crumpet-os-deadline.service ConditionPathExists) $(unit crumpet-os-deadline-unlocked.timer Unit) $(unit 'dev-mapper-crumpet\x2ddata.device.d/10-crumpet.conf' After)" "crumpet-os-deadline.service !/run/crumpet-os/asked crumpet-os-give-up.service crumpet-os-data.service"
 typed "a good long one"; echo setfont > "$work/fails"; data open
 is "letters that stay small do not keep anybody out" "$? $(did ask-password) $(did setfont)" "0 1 26"; rm "$work/fails"

@@ -10,6 +10,9 @@ QtObject {
     property string about
     property string now: qsTr("Your PIN as it is now")
     property string off: qsTr("Your PIN, to turn it off")
+    property string twice: qsTr("The same PIN again")
+    property int least: 4              // digits of a new one
+    property string also               // asks for a second one that is needed. Both are then the old one, a line each
     /// The page belongs to this now. Nothing else may ask on it, or one PIN would be typed for the other.
     property bool busy: false
     property bool waiting: false       // for the answer, also after whoever typed has left
@@ -19,21 +22,21 @@ QtObject {
     signal failed(string why)
 
     function set() { fresh("", "") }
-    function change(trouble) { ask(now, "", trouble, old => { again = change; fresh(old, "") }) }
+    function change(trouble) { ask(now, "", trouble, old => { again = change; if (also) ask(also, "", "", second => fresh(old + "\n" + second, "")); else fresh(old, "") }) }
     function takeAway(trouble) { ask(off, "", trouble, old => { again = takeAway; send("", old) }) }
 
     function fresh(old, trouble) {
-        ask(choose, about, trouble, first => ask(qsTr("The same PIN again"), "", "", second => {
+        ask(choose, about, trouble, first => ask(twice, "", "", second => {
             if (first === second) send(first, old); else fresh(old, qsTr("Those two were not the same."))
-        }))
+        }, least), least)
     }
     function send(fresh, old) { waiting = true; pin.choose(fresh, old) }
-    function ask(title, text, trouble, does) {
+    function ask(title, text, trouble, does, digits) {
         // The answer to the last one would be taken for the answer to this.
         if (waiting && !busy) return
         if (!busy) { again = null; page.leave() }
         busy = true
-        page.ask({ title: title, text: text, trouble: trouble || "", does: does, leaves: () => { if (busy) { busy = false; left() } } })
+        page.ask({ title: title, text: text, trouble: trouble || "", does: does, least: digits || 4, leaves: () => { if (busy) { busy = false; left() } } })
     }
     property Connections answers: Connections {
         target: talk.pin

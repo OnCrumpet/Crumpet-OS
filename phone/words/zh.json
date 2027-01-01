@@ -65,5 +65,21 @@
  "At least 4 digits, and not those of the lock screen. If you forget it, the phone may have to be erased.": "至少 4 位数字，不要与锁屏的相同。如果忘记，可能需要清除手机。",
  "Also before everything is erased. This is not the PIN of the lock screen.": "清除所有内容之前也会要求。这不是锁屏的 PIN 码。",
  "Without one, whoever has this phone open can change or erase the system, and so can a program.": "如果不设 PIN 码，任何拿到这部已解锁手机的人都可以更改或清除系统，程序也可以。",
- "Places": "地点"
+ "Places": "地点",
+ "If the phone is stolen": "如果手机被盗",
+ "Write this recovery key down now. It opens your files if you forget the start code, and is shown only once. Keep it on paper, and not with the phone.": "请现在记下这个恢复密钥。忘记启动密码时可以用它打开文件，它只显示一次。请写在纸上，不要和手机放在一起。",
+ "Protect files with a start code": "用启动密码保护文件",
+ "One moment. This can take a minute.": "请稍候。这可能需要一分钟。",
+ "You are asked for it after each restart. Until then the phone cannot ring or sound an alarm.": "每次重启后都需要输入。在此之前，手机不会响铃，闹钟也不会响。",
+ "Without one, a thief with a computer can read the files on this phone, whatever the PIN is.": "没有它，无论 PIN 是什么，有电脑的小偷都能读取这部手机上的文件。",
+ "New start code and recovery key": "新的启动密码和恢复密钥",
+ "At least 10 digits. You need it only after a restart. If you lose it and the recovery key, nobody can open your files again.": "至少 10 位数字。只有重启后才需要。如果它和恢复密钥都丢了，谁也无法再打开你的文件。",
+ "The same start code again": "请再次输入同样的启动密码",
+ "The start code as it is now, or the recovery key": "现在的启动密码，或恢复密钥",
+ "The start code, to turn it off": "输入启动密码以关闭它",
+ "Meanwhile the start code was changed elsewhere. Nothing was done here.": "启动密码刚刚在别处被更改。这里没有做任何操作。",
+ "The start code could not be kept. Nothing is lost. Try again.": "无法保存启动密码。没有丢失任何东西。请重试。",
+ "That is neither the start code nor the recovery key.": "这既不是启动密码，也不是恢复密钥。",
+ "The code counts, but an old key could not be destroyed. Restart the phone and choose a code once more.": "密码已生效，但有一个旧密钥无法销毁。请重启手机，然后再设置一次密码。",
+ "The PIN of the lock screen": "锁定屏幕的 PIN"
 }

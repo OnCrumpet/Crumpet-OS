@@ -56,6 +56,18 @@ Item {
             compare(paper.asks.trouble, "Wrong.")
             compare(kept.count + failed.count, 0)
         }
+        function test_twoPinsForTheFirst() {
+            talk.also = "also"
+            talk.change()
+            compare(paper.asks.title, "now")
+            paper.type("1111")
+            compare(paper.asks.title, "also")
+            paper.type("2222"); paper.type("2580"); paper.type("2580")
+            compare(one.given, [["2580", "1111\n2222"]])
+            one.chosen("Wrong.", true)
+            compare(paper.asks.title, "now")
+            talk.also = ""
+        }
         function test_takingItAway() {
             talk.takeAway()
             compare(paper.asks.title, "off")

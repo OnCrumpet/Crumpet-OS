@@ -16,11 +16,11 @@
 
 using namespace std::chrono_literals;
 
-// For the tests, which also say what someone does: "press down", "touch 100 200", "later".
+// For the tests, which also say what someone does: "press down", "touch 100 200", "drag 50", "later".
 static int picture(Page &page, int w, int h, const char *file)
 {
     static const std::map<std::string, Key> keys{{"up", Key::Up}, {"down", Key::Down}, {"left", Key::Left}, {"right", Key::Right},
-        {"ok", Key::Ok}, {"back", Key::Back}, {"delete", Key::Delete}};
+        {"ok", Key::Ok}, {"back", Key::Back}, {"delete", Key::Delete}, {"power", Key::Power}};
     Picture paper(w, h);
     for (std::string line; std::getline(std::cin, line);) {
         const std::string what = line.substr(0, line.find(' '));
@@ -30,7 +30,10 @@ static int picture(Page &page, int w, int h, const char *file)
         } else if (what == "touch") {
             int x = 0, y = 0;
             sscanf(line.c_str(), "touch %d %d", &x, &y);
+            page.hover(x, y); // As a finger comes down, and is lifted.
             page.touch(x, y);
+        } else if (what == "drag") {
+            page.drag(std::atoi(line.c_str() + 4));
         } else if (what == "later") {
             page.pass(Clock::now() + 24h);
         } else if (!page.hear(line)) {
@@ -86,7 +89,7 @@ int main(int count, char **given)
     fcntl(STDIN_FILENO, F_SETFL, fcntl(STDIN_FILENO, F_GETFL) | O_NONBLOCK);
     const auto began = Clock::now();
     auto looked = began - 1h;
-    bool ever = false, changed = false, complete = false;
+    bool dark = false, ever = false, changed = false, complete = false;
     std::string heard;
     for (;;) {
         // Screens and TVs are plugged in and turned on late.
@@ -106,16 +109,25 @@ int main(int count, char **given)
             std::cout << *said << std::endl;
             changed = true;
         }
+        if (page.resting() != dark) {
+            dark = !dark;
+            // What was on the page must not flash up when the light comes back.
+            changed = true;
+            if (!dark)
+                display.rest(false);
+        }
         if (changed && complete) {
             for (size_t i = display.count(); i-- > 0;) {
                 const auto [w, h] = display.size(i);
                 Picture paper(w, h);
                 page.paint(paper, Clock::now(), i == 0);
-                if (int x, y; i == 0 && input.pointer(x, y))
+                if (int x, y; i == 0 && !dark && input.pointer(x, y))
                     for (const auto &[size, colour] : {std::pair(h / 60, 0x0e1014u), std::pair(h / 80, 0xf3f4f8u)})
                         paper.box({x - size / 2, y - size / 2, size, size}, size / 2, colour);
                 display.show(i, paper);
             }
+            if (dark)
+                display.rest(true);
             changed = false;
         }
         std::vector<pollfd> wait{{STDIN_FILENO, POLLIN, 0}};

@@ -36,9 +36,13 @@ bool Page::hear(const std::string &line)
         m_next.items.back().detail = rest;
     else if (what == "select")
         m_next.selected = rest;
-    else if (what == "pin")
+    else if (what == "pin") {
         m_next.pin = true;
-    else if (what == "busy") {
+        m_next.shown = rest == "shown";
+    } else if (what == "rest") {
+        m_next.rest = std::max(0, std::atoi(rest.c_str()));
+        m_next.button = rest.ends_with(" button");
+    } else if (what == "busy") {
         m_next.busy = true;
         m_next.progress = rest.empty() ? -1 : std::clamp(std::atoi(rest.c_str()), 0, 100);
     } else if (what == "countdown" || what == "wait") {
@@ -51,12 +55,16 @@ bool Page::hear(const std::string &line)
     } else if (what == "show") {
         // Only the progress of the same work: whoever is about to press "Cancel" stays there.
         const std::string had = m_now.busy && m_next.busy && m_focus < m_items.size() ? m_items[m_focus].id : "";
+        // The phone is at an ear, and someone answers.
+        const bool stays = deaf() && m_next.button;
         m_now = std::move(m_next);
         m_next = {};
         m_languages = false;
         m_waiting = false;
         m_pin.clear();
         m_scroll = 0;
+        m_resting = stays;
+        m_last = Clock::now();
         prepare();
         for (size_t i = 0; i < m_items.size(); ++i)
             if (m_items[i].id == (had.empty() ? m_now.selected : had))
@@ -125,14 +133,27 @@ std::optional<std::string> Page::answer() { return std::exchange(m_answer, std::
 
 void Page::touched()
 {
+    m_last = Clock::now();
     if (!m_now.firm)
         m_now.end.reset();
 }
 
+// True if the screen was dark. A finger that woke it is still to be lifted, which must not press anything.
+bool Page::woken()
+{
+    m_last = Clock::now();
+    m_wakes = m_resting;
+    return std::exchange(m_resting, false);
+}
+
 void Page::press(Key key)
 {
-    if (m_waiting || key == Key::None)
+    if (key == Key::None || woken() || m_waiting)
         return;
+    if (key == Key::Power) {
+        m_resting = m_now.rest > 0;
+        return;
+    }
     touched();
     if (key >= Key::Digit0 && key <= Key::Digit9) {
         if (m_now.pin)
@@ -182,6 +203,8 @@ void Page::move(Key way)
 
 void Page::hover(int x, int y)
 {
+    if (deaf() || woken())
+        return;
     for (size_t i = 0; i < m_items.size(); ++i)
         if (m_items[i].where.holds(x, y))
             m_focus = i;
@@ -189,7 +212,7 @@ void Page::hover(int x, int y)
 
 void Page::touch(int x, int y)
 {
-    if (m_waiting)
+    if (deaf() || std::exchange(m_wakes, false) || woken() || m_waiting)
         return;
     touched();
     for (size_t i = 0; i < m_items.size(); ++i)
@@ -202,23 +225,29 @@ void Page::touch(int x, int y)
 
 void Page::drag(int up)
 {
+    if (deaf() || m_wakes || woken())
+        return;
     touched();
     m_scroll = std::clamp(m_scroll + up, 0, m_most);
 }
 
 std::optional<Clock::duration> Page::until(Clock::time_point now) const
 {
-    if (m_waiting && !m_now.busy)
+    if (m_resting || (m_waiting && !m_now.busy))
         return {};
     if (m_now.busy && m_now.progress < 0)
         return 400ms;
     if (m_now.counts())
         return std::max<Clock::duration>((*m_now.end - now) % 1s + 1ms, 1ms);
+    if (m_now.rest)
+        return std::max<Clock::duration>(m_last + std::chrono::seconds(m_now.rest) - now, 1ms);
     return {};
 }
 
 void Page::pass(Clock::time_point now)
 {
+    if (m_now.rest && !m_waiting && now - m_last >= std::chrono::seconds(m_now.rest))
+        m_resting = true;
     if (!m_waiting && m_now.counts() && now >= *m_now.end) {
         m_now.end.reset();
         choose(std::string(m_now.later));
@@ -260,6 +289,10 @@ void Page::place(int w, double u, Rect list)
 
 void Page::paint(Picture &on, Clock::time_point now, bool main)
 {
+    if (m_resting) {
+        on.fill(0);
+        return;
+    }
     const bool tall = on.h > on.w, mirror = m_words.rightToLeft();
     const double u = tall ? on.w / 620. : std::min(on.h / 1080., on.w / 1500.);
     const auto s = [&](double size) { return std::max(1, int(std::lround(size * u))); };
@@ -291,7 +324,15 @@ void Page::paint(Picture &on, Clock::time_point now, bool main)
             line(m_words.say(m_now.laterText + "\t" + time), y, s(tall ? 22 : 28), true, accent, left);
             y += s(14);
         }
-        if (m_now.pin) {
+        if (m_now.pin && m_now.shown) {
+            // A long one from a sheet of paper, in the groups that it is written in there.
+            std::string groups = "\u200e"; // Or Arabic would put the last group first.
+            for (size_t i = 0; i < m_pin.size(); ++i)
+                groups += (i && i % 5 == 0 ? " " : "") + m_pin.substr(i, 1);
+            const int before = y;
+            line(groups, y, s(tall ? 30 : 34), true, accent, left);
+            y = std::max(y, before + s(tall ? 130 : 150)); // What is below must not move while someone types.
+        } else if (m_now.pin) {
             // Only how many: somebody may be looking.
             const int dot = s(20);
             for (size_t i = 0; i < std::max<size_t>(m_pin.size(), 4) && i < 16; ++i) {
