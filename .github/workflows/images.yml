@@ -72,13 +72,15 @@ jobs:
       - run: command -v cryptsetup || { sudo apt-get update && sudo apt-get install --yes cryptsetup-bin; }
       - run: tools/test-data.sh
       - run: tools/test-beside.sh
+      - run: sudo apt-get update && sudo apt-get install --yes mtools ntfs-3g btrfs-progs cryptsetup-bin systemd-ukify systemd-boot-efi
+      - run: sudo tools/test-installer.sh
 
   image:
     needs: editions
     if: needs.editions.outputs.editions != '[]'
     name: ${{ matrix.edition }}
     runs-on: ubuntu-24.04
-    timeout-minutes: 75
+    timeout-minutes: 90
     strategy:
       fail-fast: false
       matrix:

@@ -12,7 +12,7 @@ Nothing has to be typed and no network is needed.
 On Linux, with `mtools`, `jq` and `binutils`:
 
 ```sh
-tools/install-stick.sh install-crumpet-os-tv_VERSION.raw.xz stick.raw \
+tools/install-stick.sh disk-crumpet-os-tv_VERSION.raw.xz stick.raw \
   --batch --memory 8 --disk 250 --needs "wifi bluetooth"
 sudo dd if=stick.raw of=/dev/STICK bs=4M conv=fsync status=progress
 ```
@@ -23,8 +23,9 @@ sudo dd if=stick.raw of=/dev/STICK bs=4M conv=fsync status=progress
 | `--memory`, `--disk` | Stops when the box has fewer GB than ordered |
 | `--needs` | Stops when no Wi-Fi or Bluetooth chip is found. Whether it works shows in step 4 |
 
-Without `--batch` it names the disk and waits for Enter. That one is also for starting over a box
-that no longer starts.
+Without `--batch` it names the disk and waits for Enter. With none of the options at all, the stick is the same as
+the `install-` file of a release: it starts into the [installer](INSTALLING.md), which is also for starting over a
+box that no longer starts.
 
 Use fast USB 3 sticks, all written from the same `stick.raw`. Two or three keep one person busy.
 Each has a list of its own: put them together at the end, and look for board IDs that are there twice.
@@ -74,4 +75,4 @@ and what works of it is in `crumpet-report.txt`, in the first partition of the s
 serial numbers, addresses, or names of networks and of what is connected by Bluetooth. The time in the
 device's clock stays as it is, so with a wrong one, websites may not open.
 
-`tools/test-sticks.sh IMAGE` tries both kinds in a virtual machine.
+`tools/test-sticks.sh IMAGE` tries all kinds in a virtual machine.

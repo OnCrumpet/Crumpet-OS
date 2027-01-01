@@ -9,5 +9,6 @@ Before=local-fs-pre.target shutdown.target
 Type=oneshot
 RemainAfterExit=yes
 ExecStart=/usr/lib/crumpet-os/data open
-# A disk that hangs must not keep the repair screen away.
+# A disk that hangs must not keep the repair screen away. Whoever has to type a passphrase gets more.
 TimeoutStartSec=5min
+NotifyAccess=all

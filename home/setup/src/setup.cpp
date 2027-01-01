@@ -113,6 +113,17 @@ void Setup::setLanguage(const QString &language)
     Q_EMIT spoken();
 }
 
+bool Setup::takeUp(const QString &fromInstaller)
+{
+    const QStringList lines = contents(fromInstaller).split(u'\n');
+    for (const QVariant &one : std::as_const(m_languages))
+        if (const QString id = one.toMap()[u"id"_s].toString(); lines.contains(u"language="_s + id)) {
+            setLanguage(id);
+            m_languageKnown = true;
+        }
+    return lines.contains(u"aloud=yes"_s);
+}
+
 /// As a person would look for them in this language, with those in `first` at the top.
 static void sortByName(QVariantList &list, const QString &language, const QStringList &first = {})
 {

@@ -1,0 +1,9 @@
+# What a stick made with tools/install-stick.sh starts into, by a word on the kernel's command line: nothing in an
+# installed system does. No home screen and no network, only the installer.
+[Unit]
+Description=Crumpet OS Installer
+Requires=basic.target
+After=basic.target
+Wants=crumpet-installer.service crumpet-os-installer.socket systemd-logind.service dbus.socket systemd-user-sessions.service bluetooth.service
+Conflicts=rescue.service rescue.target
+AllowIsolate=yes

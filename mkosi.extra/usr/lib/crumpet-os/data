@@ -1,13 +1,18 @@
 #!/bin/bash
-# data open|forget
+# data open|forget|make PARTITION
 # The partition with everyone's files, apps and settings. It is encrypted, so that erasing only has to
 # destroy its key, which takes a moment and also works on a hard disk (docs/ENCRYPTION.md).
 #   open     opens it as /dev/mapper/crumpet-data, for /var. Makes it first if it is new
 #   forget   destroys its key, and with it everything there. For a factory reset
+#   make     for the installer: on another disk, and locked with the passphrase that comes in. Then whoever
+#            switches the device on is asked for it
 # What the key is locked with. It is no secret and keeps nobody out: whoever has the disk can read it,
-# also in another computer. A PIN or a security chip could take its place later.
+# also in another computer.
 lock=crumpet
+# Written where it says whose partition this is, when there is a passphrase instead.
+asking=crumpet-asks
 name=crumpet-data
+opened=$name asks=
 log() { echo "$*" >&2; }
 
 here=$(findmnt -no SOURCE /)
@@ -22,17 +27,19 @@ make() { # PARTITION
   # Several times faster on processors that cannot do AES by themselves, such as that of a Raspberry Pi 4.
   grep -qw aes /proc/cpuinfo || { cipher=xchacha20,aes-adiantum-plain64 bits=256; }
   log "Making a new place for files, with $cipher."
-  # The key is random, so making what it is locked with hard to guess would only take time.
-  local quick=(--pbkdf pbkdf2 --pbkdf-force-iterations 1000)
-  printf %s $lock | cryptsetup luksFormat --batch-mode --type luks2 --cipher $cipher --key-size $bits --sector-size 4096 \
-    "${quick[@]}" --key-file - "$1" || return
+  # The key is random, so making what it is locked with hard to guess would only take time. Not so with a
+  # passphrase. 512 MB are there on every device, also at the start.
+  local quick=(--pbkdf pbkdf2 --pbkdf-force-iterations 1000) whose=()
+  [ -z "$asks" ] || { quick=(--pbkdf argon2id --pbkdf-memory 524288) whose=(--subsystem $asking); }
+  printf %s "$lock" | cryptsetup luksFormat --batch-mode --type luks2 --cipher $cipher --key-size $bits --sector-size 4096 \
+    "${quick[@]}" "${whose[@]}" --key-file - "$1" || return
   # A second copy of the key: one bad spot on the disk must not cost everything.
-  cryptsetup luksAddKey "${quick[@]}" --key-file <(printf %s $lock) "$1" <(printf %s $lock) || return
+  cryptsetup luksAddKey "${quick[@]}" --key-file <(printf %s "$lock") "$1" <(printf %s "$lock") || return
   # The disk may know which parts are empty. That stays set.
-  printf %s $lock | cryptsetup open --allow-discards --persistent --key-file - "$1" $name || return
-  # systemd-repart has emptied the disk already.
-  mkfs.btrfs --quiet --force --nodiscard --label $name /dev/mapper/$name || return
-  mkdir -p $new && mount /dev/mapper/$name $new || return
+  printf %s "$lock" | cryptsetup open --allow-discards --persistent --key-file - "$1" $opened || return
+  # It was emptied when the partition was made, or erased.
+  mkfs.btrfs --quiet --force --nodiscard --label $name /dev/mapper/$opened || return
+  mkdir -p $new && mount /dev/mapper/$opened $new || return
   # Each person's home is a subvolume, so that it can have snapshots and limits of its own. A folder
   # can't become one later without copying everything in it.
   btrfs --quiet subvolume create $new/home $new/home/crumpet; local ok=$?
@@ -43,23 +50,53 @@ make() { # PARTITION
 
 close() {
   ! mountpoint -q /run/crumpet-os/new || umount /run/crumpet-os/new
-  [ ! -e /dev/mapper/$name ] || cryptsetup close $name
+  [ ! -e /dev/mapper/$opened ] || cryptsetup close $opened
 }
-open_with() { printf %s $lock | cryptsetup open --key-file - "$@" $name; }
+open_with() { printf %s "$lock" | cryptsetup open --key-file - "$@" $name; }
+header=/run/crumpet-os/header
+# What describes the keys is there twice, 16 KB apart. A spot that cannot be read in either of them stops cryptsetup,
+# while a wrong one does not. So it gets a file with nothing in place of such spots. The keys end within the first
+# megabyte.
+copy_header() { # PARTITION
+  mkdir -p "${header%/*}"
+  dd if="$1" of=$header bs=4K count=256 iflag=direct conv=noerror,sync status=none; truncate -s 16M $header
+}
 unlock() { # PARTITION
-  local slot header=/run/crumpet-os/header
+  local slot
   open_with "$1" && return
   # At a spot that the disk cannot read, cryptsetup gives up instead of trying the other copy.
   log "Trying each copy of the key."
   for slot in 0 1; do open_with --key-slot $slot "$1" && return; done
-  # What describes the keys is there twice as well, 16 KB apart. A spot that cannot be read in either of
-  # them stops it too, while a wrong one does not. So it gets a file with nothing in place of such spots.
-  # The keys end within the first megabyte.
   log "Trying with a copy of what comes before the files."
-  mkdir -p "${header%/*}"
-  dd if="$1" of=$header bs=4K count=256 iflag=direct conv=noerror,sync status=none; truncate -s 16M $header
+  copy_header "$1"
   for slot in 0 1; do open_with --key-slot $slot --header $header "$1" && break; done
   local ok=$?; rm $header; return $ok
+}
+
+# Whether somebody chose a passphrase. A bad spot must not hide that.
+is_asked_for() { # PARTITION
+  local about
+  about=$(cryptsetup luksDump "$1" 2>/dev/null) || { copy_header "$1"; about=$(cryptsetup luksDump $header 2>/dev/null); rm $header; }
+  [ "$(awk '/^Subsystem:/ {print $2}' <<< "$about")" = $asking ]
+}
+# Whoever is at the keyboard takes as long as they need. Until then nothing may take this for a start that is stuck.
+ask() { # PARTITION
+  mkdir -p /run/crumpet-os && touch /run/crumpet-os/asked # For crumpet-os-deadline.service.
+  while sleep 60; do systemd-notify EXTEND_TIMEOUT_USEC=300000000; done > /dev/null 2>&1 & local waiting=$!
+  # To be read from a sofa too. In the letters of the start it is one thin line. The screen only gets its letters from
+  # the first one that is written there, a moment later, and until then none can be chosen.
+  local wrong= ok tries=25
+  printf '.\r' 2> /dev/null > "${CRUMPET_SCREEN:-/dev/tty1}"
+  until setfont --double --console=/dev/tty1 2> /dev/null || [ $((tries--)) = 0 ]; do sleep .2; done
+  while :; do
+    lock=$(systemd-ask-password --timeout=0 --id=crumpet-data "${wrong}Passphrase for the files on this device:") || { kill $waiting; return 1; }
+    open_with "$1"; ok=$?
+    # 2 is a wrong passphrase. Anything else may be a bad spot on the disk.
+    [ $ok = 0 ] || { [ $ok != 2 ] && unlock "$1"; } && break
+    wrong="That was not it. "
+  done
+  kill $waiting
+  systemctl start --no-block crumpet-os-deadline-unlocked.timer || log "No time limit for the rest of this start."
 }
 
 wipe() { dd if=/dev/zero of="$1" iflag=fullblock oflag=direct conv=fsync,notrunc status=none "${@:2}"; }
@@ -83,10 +120,19 @@ case ${1:-} in
     [ ! -e /dev/mapper/$name ] || exit 0
     old=$(find_it $name)
     [ -b "$old" ] || { log "There is no partition for files."; exit 1; }
-    unlock "$old" ;;
+    if is_asked_for "$old"; then ask "$old"; else unlock "$old"; fi ;;
+  make)
+    [ -b "${2:-}" ] || { log "Where?"; exit 2; }
+    IFS= read -r lock; [ -n "$lock" ] || { log "Without a passphrase?"; exit 2; }
+    disk=/dev/$(lsblk -no PKNAME "$2") opened=crumpet-installing asks=yes
+    trap close EXIT
+    make "$2" ;;
   forget)
     for part in "$(find_it $name)" "$(find_it crumpet-new)"; do
-      [ ! -b "$part" ] || destroy "$part"
+      [ -b "$part" ] || continue
+      destroy "$part"
+      # An SSD forgets the rest too, and is quick again. Others cannot, and need not.
+      blkdiscard --force "$part" 2> /dev/null
     done ;;
-  *) sed -n '2,6s/^# //p' "$0" >&2; exit 2 ;;
+  *) sed -n '2,8s/^# //p' "$0" >&2; exit 2 ;;
 esac

@@ -86,7 +86,8 @@ publish() {
       --cmdline="$(tr -d '\0' < "$parts/cmdline" | sed "s/crumpet-os_$v2/crumpet-os_$1/") ${2:-}" \
       --uname="$(tr -d '\0' < "$parts/uname")" --output="$name.efi" > /dev/null 2>&1
   fi
-  echo "for people" > "$srv/install-crumpet-os-${edition}_$1.raw.xz" # Not for devices, but listed.
+  # Not for devices, but listed.
+  for kind in install disk; do echo "for people" > "$srv/$kind-crumpet-os-${edition}_$1.raw.xz"; done
   "$top/tools/release.sh" sign "$srv" 2>/dev/null
 }
 # Prints whether it went well: "success", or anything else. It takes longer than sh() waits, so it is

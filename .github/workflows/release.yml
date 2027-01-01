@@ -42,7 +42,7 @@ jobs:
     needs: ready
     name: ${{ matrix.edition }}
     runs-on: ubuntu-24.04
-    timeout-minutes: 90
+    timeout-minutes: 150
     permissions:
       contents: write
     strategy:
@@ -106,7 +106,7 @@ jobs:
         env:
           GH_TOKEN: ${{ github.token }}
         run: |
-          gh release upload "$VERSION" files/SHA256SUMS files/SHA256SUMS.gpg
+          gh release upload "$VERSION" files/SHA256SUMS files/SHA256SUMS.gpg files/crumpet-os.json
           echo "Draft $VERSION is ready under Releases. Publishing it sends it to devices." >> "$GITHUB_STEP_SUMMARY"
 
   # Half a release must not be left where someone could publish it.

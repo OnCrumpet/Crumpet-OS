@@ -1,0 +1,143 @@
+# Installing from Crumpet Market, Fetch or another program
+
+For whoever makes a program that offers Crumpet OS to a person. Nothing here is needed to install it by hand.
+
+| The person has | The way | What the program does |
+|---|---|---|
+| Windows, macOS, or any other computer | A USB stick | Gets the `install-` file, checks it, writes it, adds [the choices](#choices-made-ahead) |
+| A Linux that is running | The same, or [without a stick](#without-a-stick) | Asks the installer that is inside the file |
+
+Both ways end in the same program, `/usr/lib/crumpet-os/installer`. It finds the disks, says what is possible, looks
+once more right before it writes, and compares everything afterwards. **A program should show what that says, and not
+decide by itself which disk is safe.**
+
+## What a release holds
+
+Every release has `crumpet-os.json`. It is in the signed list `SHA256SUMS`, so check in this order:
+
+1. `SHA256SUMS.gpg` is a signature of `SHA256SUMS` by the key in [`keys/crumpet-os.pgp`](../keys). Keep a copy of the key
+   in the program. One that comes from the same place as the files proves nothing.
+2. The sum of `crumpet-os.json` is the one in `SHA256SUMS`.
+3. The sum of the `install-` file is the one in either of them, before it is written anywhere.
+
+```json
+{"format": 1, "version": "2027.02.01", "plan": 1,
+ "files": [{"file": "install-crumpet-os-tv_2027.02.01.raw.xz", "for": "install", "edition": "tv",
+            "processor": "x86-64", "bytes": 1900000000, "unpacked": 9000000000, "sha256": "...", "unpacked_sha256": "..."}],
+ "needs": {"uefi": true, "secure_boot": false, "memory_bytes": 4000000000, "stick_bytes": 16000000000,
+           "disk_bytes": 21474836480, "free_bytes_beside": 34359738368}}
+```
+
+| Key | What |
+|---|---|
+| `for` | `install`: for people. `disk`: for virtual machines and [many boxes](BATCH.md), and never to be offered as an installer |
+| `edition` | `tv`, `phone` or `desk` |
+| `processor` | `x86-64` or `arm64` |
+| `unpacked` | How large it is without `.xz`, which is what goes on the stick |
+| `plan` | The highest `format` of [the choices](#choices-made-ahead) that this release knows |
+| `free_bytes_beside` | What has to belong to no partition, in one piece, to go next to another system |
+
+A `format` that the program does not know means: send the person to the release page. Unknown keys mean nothing.
+
+## Before it starts
+
+| Look for | Why |
+|---|---|
+| UEFI | It does not start any other way |
+| Secure Boot | It has to be off. Say so before the stick is written, with how to do it |
+| BitLocker or device encryption | Windows can ask for its recovery key once Secure Boot is off. Have the person get it **first** |
+| Room | Next to Windows it needs `free_bytes_beside`. Windows makes it: Disk Management, Shrink Volume |
+| A backup | Ask for it, also when nothing is to be erased |
+| The stick | Everything on it goes. Name it by maker and size, and offer nothing that is built in |
+
+## Choices made ahead
+
+Once the stick is written, its first partition (FAT) can get a file `crumpet-plan.json`. The pages then begin with
+what was chosen. **It never presses a button**: the person at the device still sees the disk, before and after, and
+starts it there.
+
+```json
+{"format": 1, "language": "de", "how": "beside", "disk": {"serial": "S5GXNX0T", "name": "Samsung SSD 980", "size": 1000204886016},
+ "files": 200}
+```
+
+| Key | What | Without it |
+|---|---|---|
+| `language` | One of `ar de en es fr hi it ja ko pt ru zh` | The person chooses |
+| `how` | `beside` (next to what is there) or `whole` (erases the disk) | The person chooses |
+| `disk` | `serial`, or `name` and `size` in bytes. It has to fit exactly one disk, or nothing is chosen | The person chooses |
+| `outside`, `remove`, `files`, `first`, `menu`, `options` | As [below](#what-can-be-asked) | What suits most devices |
+
+A passphrase does not belong there, and is ignored: anyone who finds the stick could read it. The file stays on the
+stick and is not copied to the device.
+
+## Without a stick
+
+From a Linux that is running, [`tools/install-from-linux.sh`](../tools/install-from-linux.sh) opens the `install-` file and
+runs the installer that is in it:
+
+```sh
+xz -dk install-crumpet-os-tv_VERSION.raw.xz
+sudo tools/install-from-linux.sh install-crumpet-os-tv_VERSION.raw                  # what is possible
+your-program | sudo tools/install-from-linux.sh install-crumpet-os-tv_VERSION.raw - # a request, as one line
+```
+
+A program does the same, or brings that script along. It needs root, so ask through the desktop (polkit), for
+this one thing. Show the person the disk as it is now and as it will be, as the installer's page does, before "put".
+
+- **What is in that file runs as root.** So check and unpack it where only root can write, and compare with
+  `unpacked_sha256` there. A file in the person's folder could be changed by any program of theirs after it was checked.
+- The request comes in on the standard input and never as an argument, which everyone on that system could read: it
+  can hold a passphrase. Don't keep it in a file either.
+- The disk that this Linux runs from can only be used next to it, where room belongs to no partition yet.
+- Another disk can be used as a whole, if the kernel has no part of it in use: nothing mounted, no swap, LVM, RAID or ZFS.
+- It is the same for every Linux with erofs, loop devices and util-linux. A program inside a Flatpak cannot do it itself.
+- There is no such way on Windows or macOS. Neither can write next to itself safely, so it is the stick there.
+
+## What can be asked
+
+One line of JSON goes in, and lines of JSON come out.
+
+**`{"do": "look"}`** answers `{"version", "plan", "disks": [...]}`. Of each disk:
+
+| Key | What |
+|---|---|
+| `id`, `seen` | Give both back with "put". If anything on the disk is different by then, nothing is done |
+| `name`, `serial`, `size` | To show, and to find it again |
+| `has`, `parts` | What is on it: `Windows`, `Linux`, `Crumpet OS`, and every partition with `uuid`, `size`, `label`, `files` |
+| `other` | There is something on it, and nobody knows what |
+| `why` | Empty, or why it cannot be used: `outside` (plugged in from outside), `locked` (only to be read), `small`, `used`, `raid`, `elsewhere` (Crumpet OS is on another disk). With `used` it can still go next to what is there |
+| `beside` | Empty, or why it cannot go next to what is there: `room`, `ours`, `old`, `raid`, `unclear` |
+| `free` | The largest room that belongs to no partition |
+
+**`{"do": "put", "disk": ID, "seen": SEEN, "how": "beside"}`** writes. It answers `{"at", "percent"}` again and again, and at
+last `{"done": true, "notes": [...]}` or `{"failed": WHY, "detail"}`. Until it is done, the device starts as before.
+
+| Key | What |
+|---|---|
+| `how` | `beside` or `whole` |
+| `language`, `aloud` | The first setup takes them over |
+| `outside` | `true`: disks that are plugged in from outside, too. Also for "look" |
+| `remove` | UUIDs of partitions to delete. Also for "look", which then says what room there would be |
+| `files` | The most that people's files get, in GB. The rest of the room stays free |
+| `passphrase` | Asked for at every start: [ENCRYPTION.md](ENCRYPTION.md). Letters, digits and signs of an English keyboard |
+| `first` | `false`: the device goes on starting what it starts now. The same without it if `outside` is `true` |
+| `menu` | For how many seconds the start menu shows |
+| `options` | More options for the kernel, also after updates |
+
+| Answer | Means |
+|---|---|
+| note `order` | The firmware did not take the new start entry. Say how to choose it in the device's start menu |
+| note `chosen` | The person wanted to choose it there |
+| failed `changed` | The disk is not as it was shown. Look again, and let the person choose again |
+| failed `twice` | It is running already |
+| failed `stick` | The file or stick cannot be read |
+| failed `write`, `bad` | The disk did not take it, or gives back something else |
+| failed `what` | The request is wrong |
+
+There may be more of each later. Say "it did not work" for those that the program does not know, with `detail`.
+
+## Trying it
+
+`tools/test-installer.sh` asks all of this of disks in files. `tools/install-stick.sh` makes an `install-` file out of an
+image, and [INSTALLING.md](INSTALLING.md) says what people see.

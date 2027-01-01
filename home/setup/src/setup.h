@@ -35,6 +35,8 @@ class Setup : public QObject
     Q_PROPERTY(bool rightToLeft READ rightToLeft NOTIFY changed)
     /// "tv", "phone" or "desk".
     Q_PROPERTY(QString edition MEMBER m_edition CONSTANT)
+    /// The language was already chosen in the installer.
+    Q_PROPERTY(bool languageKnown MEMBER m_languageKnown CONSTANT)
 public:
     /// The home screens' settings use this too, with folders for words of their own. The last one
     /// that has a text says how it is.
@@ -46,6 +48,8 @@ public:
     bool rightToLeft() const { return QLocale(m_language).textDirection() == Qt::RightToLeft; }
 
     Q_INVOKABLE void setLanguage(const QString &language);
+    /// What /usr/lib/crumpet-os/from-installer left. Returns whether the screen is to be read aloud.
+    bool takeUp(const QString &fromInstaller);
     /// Another language in the same country, saved at once.
     Q_INVOKABLE void changeLanguage(const QString &language);
     /// { id, name } of the countries that have this language, then with `all` of all others.
@@ -94,6 +98,7 @@ private:
     bool m_protecting = false;
     bool traditional() const;
     QString m_folder, m_keyboard, m_language = QStringLiteral("en"), m_country, m_zone, m_edition;
+    bool m_languageKnown = false;
     QStringList m_moreWords;
     QVariantList m_languages;
     QList<choose::Layout> m_layouts;

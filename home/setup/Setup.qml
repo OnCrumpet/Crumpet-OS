@@ -453,5 +453,5 @@ Window {
         Sign { anchors.centerIn: parent; name: "close"; size: 40 * Look.u }
         TapHandler { onTapped: keyboard.leave() }
     }
-    Component.onCompleted: start()
+    Component.onCompleted: if (setup.languageKnown) go(1); else start()
 }

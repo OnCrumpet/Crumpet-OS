@@ -28,6 +28,11 @@ add_executable(crumpet-setup setup/src/main.cpp setup/src/looks.cpp setup/src/se
 target_compile_definitions(crumpet-setup PRIVATE SHARE_DIR="${CMAKE_INSTALL_FULL_DATADIR}/crumpet-home")
 target_link_libraries(crumpet-setup PRIVATE choose decide Qt6::Quick Qt6::DBus Qt6::Svg KF6::ConfigCore KF6::NetworkManagerQt KF6::BluezQt)
 
+# The screens of an install stick.
+add_executable(crumpet-install install/src/main.cpp install/src/engine.cpp setup/src/looks.cpp setup/src/setup.cpp src/aloud.cpp src/pads.cpp src/pictures.cpp)
+target_compile_definitions(crumpet-install PRIVATE SHARE_DIR="${CMAKE_INSTALL_FULL_DATADIR}/crumpet-home")
+target_link_libraries(crumpet-install PRIVATE choose decide Qt6::Quick Qt6::DBus Qt6::Svg Qt6::Network KF6::ConfigCore)
+
 add_executable(keep setup/src/keep.cpp)
 target_link_libraries(keep PRIVATE Qt6::Gui)
 add_executable(cover setup/src/cover.cpp)
@@ -72,11 +77,13 @@ add_test(NAME buttons COMMAND buttons-test)
 set_tests_properties(buttons PROPERTIES ENVIRONMENT QT_QPA_PLATFORM=offscreen)
 
 install(TARGETS crumpet-setup RUNTIME DESTINATION ${CMAKE_INSTALL_BINDIR})
-install(TARGETS keep cover RUNTIME DESTINATION lib/crumpet-setup)
+install(TARGETS keep cover crumpet-install RUNTIME DESTINATION lib/crumpet-setup)
 # Plain files on purpose, not built into the program: whoever wants to change them can.
 install(DIRECTORY ui DESTINATION ${CMAKE_INSTALL_DATADIR}/crumpet-home)
 install(FILES setup/Setup.qml setup/SoundPage.qml setup/Practice.qml setup/FirstRemote.qml setup/Offer.qml DESTINATION ${CMAKE_INSTALL_DATADIR}/crumpet-home/setup)
 install(DIRECTORY chinese DESTINATION ${CMAKE_INSTALL_DATADIR}/crumpet-home PATTERN "*.py" EXCLUDE)
+install(FILES install/Install.qml install/DiskBar.qml DESTINATION ${CMAKE_INSTALL_DATADIR}/crumpet-home/install)
+install(DIRECTORY install/words DESTINATION ${CMAKE_INSTALL_DATADIR}/crumpet-home/install)
 install(DIRECTORY setup/words DESTINATION ${CMAKE_INSTALL_DATADIR}/crumpet-home/setup)
 install(PROGRAMS setup/start DESTINATION lib/crumpet-setup)
 install(FILES setup/kwinrc DESTINATION ${CMAKE_INSTALL_DATADIR}/crumpet-setup/xdg)

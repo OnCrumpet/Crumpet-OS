@@ -6,7 +6,7 @@
 set -uo pipefail
 top=$(dirname "$(dirname "$(readlink -f "$0")")")
 work=$(mktemp -d); trap 'rm -rf "$work"' EXIT
-export WORK=$work; mkdir "$work"/{bin,mapper,run,sys}
+export WORK=$work CRUMPET_SCREEN=$work/screen; mkdir "$work"/{bin,mapper,run,sys}
 sfdisk=$(PATH=$PATH:/usr/sbin command -v sfdisk) dd=$(command -v dd)
 crypt=$(PATH=$PATH:/usr/sbin command -v cryptsetup) || { echo "cryptsetup is missing."; exit 1; }
 stub() { cat > "$work/bin/$1"; chmod +x "$work/bin/$1"; }
@@ -18,15 +18,15 @@ is_in() { [ -e "$WORK/$1" ] && while IFS= read -r what; do [[ $line != *$what* ]
 ! is_in fails || exit 1
 '
 stub cryptsetup <<< "$says crypt=$crypt"'
-if [ -e "$WORK/real" ]; then
+if [ -e "$WORK/real" ] && [ $1 != close ]; then
   # On the disk itself it gives up at a bad spot. Opening is only tried, as nothing is mounted here.
-  [[ $1 != open || ! -s $WORK/bad || $line == *" --header "* ]] || exit 1
-  args=(); for arg; do case $arg in crumpet-data | --allow-discards | --persistent) ;; *) args+=("$arg") ;; esac; done
+  [[ $1 != @(open|luksDump) || ! -s $WORK/bad || $line == *" --header "* || $line == *"luksDump $WORK/run/header "* ]] || exit 1
+  args=(); for arg; do case $arg in crumpet-data | crumpet-installing | --allow-discards | --persistent) ;; *) args+=("$arg") ;; esac; done
   [ $1 != open ] || args+=(--test-passphrase)
   "$crypt" "${args[@]}" || exit
 fi
-case $1 in open) touch "$WORK/mapper/crumpet-data" ;; close) rm "$WORK/mapper/crumpet-data" ;; esac'
-for one in mkfs.btrfs mount umount btrfs; do stub $one <<< "$says"; done
+case $1 in open) touch "$WORK/mapper/${!#}" ;; close) rm "$WORK/mapper/${!#}" ;; esac'
+for one in mkfs.btrfs mount umount btrfs systemctl systemd-notify setfont; do stub $one <<< "$says"; done
 stub sfdisk <<< "$says exec $sfdisk \"\$@\""
 # Spots in "bad", in pieces of 4 KB, cannot be read. It stops there, or goes on with nothing in their place.
 stub dd <<< "$says dd=$dd"'
@@ -37,6 +37,9 @@ while read -r at; do
   else truncate -s $((at * 4096)) "$WORK/seen"; fi
 done < "$WORK/bad"
 "$dd" "${@/#if=*/if=$WORK/seen}"; exit 1'
+# Who sits at the keyboard types the lines of "typed", and goes away after them.
+stub systemd-ask-password <<< "$says"'
+IFS= read -r line < "$WORK/typed" || exit 1; sed -i 1d "$WORK/typed"; printf "%s\n" "$line"'
 stub mountpoint <<< $'#!/bin/bash\n[ -e "$WORK/mounted" ]'
 stub findmnt <<< $'#!/bin/bash\necho "$WORK/disk1"'
 stub lsblk <<< $'#!/bin/bash\necho disk'
@@ -82,6 +85,28 @@ for bad in 0 1 4 5 8 9 70 71 72 "0 9" "4 72" "0 71"; do
   is "with a bad spot at $bad it still opens" "$? $(did "--header") $(ls "$work/run/header" 2>/dev/null)" "0 $([[ " $bad " =~ \ (8|9|70)\  ]] && echo 2 || echo 1) "
 done
 printf '%s\n' 0 4 > "$work/bad"; start; data open; is "without any description it does not, and is left alone" "$? $(did luksFormat) $(label)" "1 0 crumpet-data"
+rm "$work/bad"
+start; data open; is "without a passphrase of their own, nobody is asked" "$? $(did ask-password) $(did deadline)" "0 0 0"
+
+# With a passphrase, as the installer makes it.
+typed() { start; printf '%s\n' "$@" > "$work/typed"; }
+disk crumpet-new; data make "$work/disk2" <<< ""; is "no passphrase is not one" "$? $(did luksFormat) $(label)" "2 0 crumpet-new"
+data make "$work/disk2" <<< "a good long one"; is "the installer makes one with a passphrase" "$? $(label) $(ls "$work/mapper")" "0 crumpet-data "
+is "  which is slow to guess" "$("$crypt" luksDump "$work/disk2" | grep -c argon2id)" 2
+is "  and what opens all others does not open it" "$(printf crumpet | "$crypt" open --test-passphrase --key-file - "$work/disk2" 2> /dev/null; echo $?)" 2
+typed "a good long one"; data open; is "it is asked for at the start" "$? $(did ask-password) $(ls "$work/mapper")" "0 1 crumpet-data"
+is "  and nobody who is slow to type is taken for a start that is stuck" "$(ls "$work/run" | grep -cx asked) $(did "start --no-block crumpet-os-deadline-unlocked.timer")" "1 1"
+units=$top/mkosi.extra/usr/lib/systemd/system; unit() { sed -n "s/^$2=//p" "$units/$1"; }
+is "  by the units themselves" "$(unit crumpet-os-deadline.timer Unit) $(unit crumpet-os-deadline.service ConditionPathExists) $(unit crumpet-os-deadline-unlocked.timer Unit) $(unit 'dev-mapper-crumpet\x2ddata.device.d/10-crumpet.conf' After)" "crumpet-os-deadline.service !/run/crumpet-os/asked crumpet-os-give-up.service crumpet-os-data.service"
+typed "a good long one"; echo setfont > "$work/fails"; data open
+is "letters that stay small do not keep anybody out" "$? $(did ask-password) $(did setfont)" "0 1 26"; rm "$work/fails"
+typed wrong crumpet "a good long one"; data open
+is "a wrong one is asked for again" "$? $(did ask-password) $(did "That was not it") $(ls "$work/mapper")" "0 3 2 crumpet-data"
+typed wrong; data open; is "without the right one it stays closed" "$? $(ls "$work/mapper") $(did luksFormat) $(label)" "1  0 crumpet-data"
+for bad in 0 4 8; do
+  echo $bad > "$work/bad"; typed "a good long one"; data open
+  is "with a bad spot at $bad it is still asked for" "$? $(did ask-password) $(ls "$work/mapper")" "0 1 crumpet-data"
+done
 rm "$work"/{bad,real}
 disk crumpet-new; data open; is "with AES" "$(did aes-xts) $(did adiantum)" "1 0"
 aes ""; disk crumpet-new; data open; is "without AES" "$(did aes-xts) $(did adiantum)" "0 1"

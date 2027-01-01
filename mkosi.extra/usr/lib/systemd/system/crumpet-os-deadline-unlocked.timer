@@ -1,0 +1,12 @@
+# The same limit as crumpet-os-deadline.timer, from the moment when somebody has typed the passphrase for their
+# files. "data" starts it, and the start waits for "data", so this must not wait for anything of the start.
+[Unit]
+Description=Time Limit for a New Version of Crumpet OS, Once Files Are Unlocked
+DefaultDependencies=no
+IgnoreOnIsolate=yes
+Conflicts=shutdown.target
+
+[Timer]
+OnActiveSec=6min
+AccuracySec=1s
+Unit=crumpet-os-give-up.service
