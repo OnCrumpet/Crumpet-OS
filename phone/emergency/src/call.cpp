@@ -574,10 +574,8 @@ static int call(const std::string &typed)
     for (const std::string &number : {std::string(), std::string("112")})
         for (const Modem &modem : all) {
             listen(0ms);
-            if (stopped) {
-                say("ended");
-                return 0;
-            }
+            if (stopped)
+                return ended();
             place.onlyEmergency = modem.onlyEmergency;
             const std::string dial = number.empty() ? dialled(wanted, place) : number;
             if (!number.empty() && dialled(wanted, place) == number)
@@ -631,8 +629,8 @@ int main(int argc, char **argv)
         else {
             askToStop(there.path);
             // ModemManager counts a call as over also when the modem refused to end it. Only this answer tells.
-            if (!connected || noAnswer || (!there.path.empty() && !ask(there.path, "Hangup")))
-                result = 1;
+            const bool refused = !there.path.empty() && !ask(there.path, "Hangup");
+            result = !connected || noAnswer ? 2 : refused ? 1 : 0;
         }
     }
     sd_bus_flush_close_unref(bus);

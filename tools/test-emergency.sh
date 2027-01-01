@@ -100,12 +100,14 @@ check "and no other number is dialled" [ "$(times 'calls .*')" = 1 ]
 check "one can hang up" soon 10 did "ends 555012"
 check "it ends well" code 0
 check "and says so" last ended
+check "without doubt" eval '! said unconfirmed'
 wait $second
+check "for both" [ "$(tail -n 2 "$work/second" | tr "\n" " ")" = "active 555012 ended " ]
 check "there is none left" state none
 
 calls 555012; soon 15 said "active 555012"
 tell "keep on"
-check "it says when the modem does not let go" eval '! "$program" hang-up 2>/dev/null'
+"$program" hang-up 2>/dev/null; check "it says when the modem does not let go" [ $? = 1 ]
 code 0
 # ModemManager tries two commands for one wish.
 check "and only one program asked the modem" [ "$(times 'keeps 555012 at .*')" = 2 ]
@@ -124,19 +126,21 @@ check "if the one that said it ends the call is gone, it ends too" code 0
 
 calls 555012; soon 15 said "active 555012"; : > "$work/did"
 kill -STOP "${modem_pids[1]}"
-check "hanging up says when ModemManager does not answer" eval '! "$program" hang-up 2>/dev/null'
+"$program" hang-up 2>/dev/null; check "hanging up says when ModemManager does not answer" [ $? = 2 ]
 # A question is given up after five seconds, and the next comes as late. Here the time is what is tried.
 sleep 7
 check "a call is not over because ModemManager is quiet" eval '! over'
 kill -CONT "${modem_pids[1]}"
 check "it ends when ModemManager is back" soon 30 did "ends 555012"
 check "and the program with it" code 0
-check "hanging up says when there is no bus" eval '! DBUS_SYSTEM_BUS_ADDRESS=unix:path=$work/none "$program" hang-up 2>/dev/null'
+check "which has no doubt then" eval 'last ended && ! said unconfirmed'
+DBUS_SYSTEM_BUS_ADDRESS=unix:path=$work/none "$program" hang-up 2>/dev/null; check "hanging up says when there is no bus" [ $? = 2 ]
 
 calls 555012; soon 15 said "active 555012"
 tell hangup
 check "it ends when the other side hangs up" code 0
 check "with the word for it" last ended
+check "and without doubt" eval '! said unconfirmed'
 
 calls 555012; soon 15 said "active 555012"
 kill -9 "$call"; wait "$call" 2>/dev/null
@@ -144,7 +148,6 @@ check "the call goes on when the program is killed" state "active 555012"
 "$program" hang-up
 check "and can be ended by the next" soon 10 state none
 
-check "an end that the modem confirmed has no doubt" eval '! said unconfirmed'
 
 # What a call does that is told to end before there is one that hang-up could end.
 calls 555012; soon 15 said "active 555012"

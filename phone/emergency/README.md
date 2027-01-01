@@ -21,7 +21,7 @@ emergency-call call NUMBER   calls, and says "dialing N", "ringing N", "active N
                              "unconfirmed" comes before "ended" if the call may still go on
 emergency-call tone KEY      a key that the other side hears
 emergency-call state         one of those lines for a call that is going on, or "none"
-emergency-call hang-up       ends it. 1 if the modem would not or ModemManager does not answer, else 0
+emergency-call hang-up       ends it. 1 if the modem would not, 2 if ModemManager does not answer, else 0
 ```
 
 `call` ends with 0 after a call, 2 if the number is not one for emergencies, and 3 if there was none:
@@ -50,7 +50,8 @@ Any other number is refused, or a locked phone could call anybody.
   phone's own files are unlocked they can't.
 - If the modem refuses to hang up, ModemManager forgets the call all the same: `state` says "none" and `call` says "ended",
   though the line may still be open. Only the 1 of `hang-up` tells, or "unconfirmed" if it was `call` that hung up. Then
-  the page says so, and a later 0 does not take it back: a second `hang-up` finds no call any more.
+  the page says so, and a later 0 does not take it back: a second `hang-up` finds no call any more. After a 2, a `call` that
+  runs goes on trying and has the last word.
 - While ModemManager does not answer, the call counts as going on, and a wish to hang up is repeated until it does. If it
   hangs for good, `call` does not end either.
 - The call belongs to ModemManager. If the page or this program stops, it goes on, and opening the page shows it again.

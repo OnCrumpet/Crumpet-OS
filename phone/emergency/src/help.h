@@ -17,7 +17,7 @@ class Help : public QObject
     Q_PROPERTY(QString number READ number NOTIFY changed)
     Q_PROPERTY(QString asked READ asked NOTIFY changed)
     Q_PROPERTY(bool busy READ busy NOTIFY changed)
-    /// Nobody said that the call which was ended is over. It stays so until the next one.
+    /// The modem did not confirm the end of the call. Only means something once it is "ended", and stays until the next.
     Q_PROPERTY(bool unsure READ unsure NOTIFY changed)
     Q_PROPERTY(bool loud READ loud NOTIFY loudChanged)
 public:
@@ -45,7 +45,7 @@ Q_SIGNALS:
     void loudChanged();
 
 private:
-    void ask(const QStringList &what, const std::function<void(const QString &said, bool well)> &then);
+    void ask(const QStringList &what, const std::function<void(const QString &said, int code)> &then);
     void read(const QString &line);
     void become(const QString &state);
 
@@ -53,5 +53,5 @@ private:
     QStringList m_numbers{QStringLiteral("112"), QStringLiteral("911")};
     QString m_state, m_number, m_asked;
     QProcess *m_call = nullptr;
-    bool m_loud = false, m_sound = false, m_unsure = false;
+    bool m_loud = false, m_sound = false, m_unsure = false, m_ending = false;
 };

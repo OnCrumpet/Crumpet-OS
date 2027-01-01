@@ -149,7 +149,7 @@ Window {
                 horizontalAlignment: Text.AlignHCenter
                 wrapMode: Text.Wrap
                 maximumLineCount: 4
-                readonly property bool unsure: help.unsure && help.state !== "failed"
+                readonly property bool unsure: help.unsure && help.state === "ended"
                 color: unsure || help.state === "failed" ? Look.bad : Look.text
                 font.pixelSize: 19 * Look.u
                 text: unsure ? qsTr("The modem did not confirm that the call has ended. Turn the phone off to be sure.")
