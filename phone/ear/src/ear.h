@@ -15,7 +15,7 @@ public:
     /// The loudspeaker is on. The phone lies somewhere then, and a hand over it must not darken it.
     Do loud(bool yes, Time now);
     /// What the sensor says. Nothing: there is none, it went away, or it has not said yet.
-    Do near(std::optional<bool> yes);
+    Do near(std::optional<bool> yes, Time now);
     /// Another call came in. Whoever shows it lights the screen, also at the ear.
     void rings(Time now) { m_rang = now; }
     /// The screen changed, by our wish or another's.
@@ -33,5 +33,5 @@ private:
     bool m_talking = false, m_loud = false, m_watching = false;
     bool m_dark = false; // and it was this that made it so
     std::optional<bool> m_near;
-    std::optional<Time> m_rang, m_over;
+    std::optional<Time> m_rang, m_over, m_asked; // the last is when it was to go off
 };

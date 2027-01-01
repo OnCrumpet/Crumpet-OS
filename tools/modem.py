@@ -101,7 +101,7 @@ class Modem:
         self.write = write
         self.texts, self.numbers, self.parts = {}, 0, 0
         self.call = None  # [direction, state, number, when it changes]
-        self.sim, self.network, self.refused = os.environ.get("MODEM") != "no-sim", True, set()
+        self.sim, self.network, self.refused, self.dropped = os.environ.get("MODEM") != "no-sim", True, set(), set()
         self.operator_format, self.wants_body, self.next_ring = 0, None, 0
 
     def say(self, *lines):
@@ -122,6 +122,9 @@ class Modem:
             number = command[1:-1]
             if number in self.refused:
                 happened(f"refuses {number}")
+                return self.say("ERROR")
+            if self.call:
+                happened(f"is busy for {number}")
                 return self.say("ERROR")
             happened(f"calls {number}")
             self.call = [0, 2, number, time.monotonic() + 2]
@@ -183,12 +186,18 @@ class Modem:
             self.say(f"+CREG: {int(self.network)}", f"+CGREG: {int(self.network)}")
         elif what == "refuse":
             self.refused.add(rest)
+        elif what == "drop":
+            self.dropped.add(rest)
         elif what == "hangup" and self.call:
             self.call = None
             self.say("NO CARRIER")
 
     def tick(self):
         now = time.monotonic()
+        if self.call and self.call[1] == 2 and self.call[2] in self.dropped and now > self.call[3] - 1:
+            happened(f"drops {self.call[2]}")
+            self.call = None
+            self.say("NO CARRIER")
         if self.call and self.call[1] == 2 and now > self.call[3]:
             self.call[1] = 0
             happened(f"answered by {self.call[2]}")

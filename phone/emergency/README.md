@@ -42,7 +42,7 @@ Any other number is refused, or a locked phone could call anybody.
 - A modem that was switched off, as in flight mode, is switched on first.
 - Without a network of its own, or without a usable SIM card, ModemManager only lets some numbers out. Then it calls 112,
   which phones may send over any network, and the page says so.
-- If a number is refused, it tries 112. If there is more than one modem, it tries each.
+- If a number is refused, or the call ends before it rings, it tries 112. If there is more than one modem, it tries each.
 - Another call is ended first. A second wish for help joins the call that is there.
 - The call belongs to ModemManager. If the page or this program stops, it goes on, and opening the page shows it again.
 

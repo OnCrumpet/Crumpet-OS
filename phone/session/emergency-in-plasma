@@ -12,7 +12,10 @@ if [ "$(tail -n 1 "$file")" != "}" ] || ! grep -q "id: flickable$" "$file" || ! 
   echo "Plasma Mobile's lock screen has changed. The button for emergency calls is missing there." >&2
   exit 1
 fi
-new=$(mktemp "$file.XXXXXX") || exit 1
+# Whole or not at all: with a full disk the file there stays as it is.
+set -e
+new=$(mktemp "$file.XXXXXX")
+trap 'rm -f "$new"' EXIT
 head -n -1 "$file" > "$new"
 cat >> "$new" <<END
 

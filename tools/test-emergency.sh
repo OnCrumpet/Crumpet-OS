@@ -14,6 +14,7 @@ if [ -z "${APART:-}" ]; then
 fi
 work=$(mktemp -d)
 chmod 755 "$work" # polkit gives up its rights, and has to reach the bus.
+mkdir -m 700 "$work/mine"; export XDG_RUNTIME_DIR=$work/mine
 export DBUS_SYSTEM_BUS_ADDRESS=unix:path=$work/bus CRUMPET_LANGUAGE=$work/locale.conf
 echo LANG=en_CA.UTF-8 > "$CRUMPET_LANGUAGE"
 cat > "$work/bus.conf" <<END
@@ -64,7 +65,8 @@ fresh() { # [no-sim]: a modem from the start, and a ModemManager that knows only
   soon 60 only_pretend || { tail -50 "$work/mm.log"; echo "FAIL  there is no pretend modem"; exit 1; }
 }
 calls() { only_pretend || { echo "FAIL  another modem"; exit 1; }; : > "$work/said"; "$program" call "$1" > "$work/said" 2> "$work/errors" & call=$!; }
-code() { wait "$call"; [ $? = "$1" ]; }
+over() { ! kill -0 "$call" 2>/dev/null; }
+code() { soon 60 over || { kill "$call"; return 1; }; wait "$call"; [ $? = "$1" ]; }
 
 fresh
 mmcli -m any --enable >/dev/null
@@ -82,8 +84,7 @@ check "they answer" soon 15 said "active 555012"
 check "another program sees the call" state "active 555012"
 check "a key is heard at the other end" eval '"$program" tone 5 && did "tone 5"'
 "$program" call 911 > "$work/second" & second=$!
-sleep 1
-check "a second wish joins the same call" grep -qx "active 555012" "$work/second"
+check "a second wish joins the same call" soon 10 grep -qx "active 555012" "$work/second"
 check "and no other number is dialled" [ "$(times 'calls .*')" = 1 ]
 "$program" hang-up
 check "one can hang up" soon 10 did "ends 555012"
@@ -108,7 +109,12 @@ calls 555012
 check "when the modem refuses a number, 112 is called" soon 15 did "calls 112"
 check "and the person is told" soon 10 said "active 112"
 "$program" hang-up; check "it ends" code 0
-tell "refuse 112"
+fresh; mmcli -m any --enable >/dev/null; soon 20 is_state registered
+tell "drop 555012"
+calls 555012
+check "when the network drops a number before it rings, 112 is called" soon 20 did "calls 112"
+"$program" hang-up; check "and that ends too" code 0
+tell "refuse 555012"; tell "refuse 112"
 calls 555012; check "when nothing works, it says so" code 3
 check "with the word for it" last "failed refused"
 
@@ -118,10 +124,26 @@ calls 555012; soon 10 said "dialing 555012"
 check "hanging up while it dials" soon 10 code 0
 check "does not call 112 instead" eval '! did "calls 112"'
 
+# Any app could do this once, also one that is shut in and only has the internet: then nobody could call for help.
+calls 555012
+setpriv --reuid=12345 --clear-groups python3 - "$XDG_RUNTIME_DIR" <<'PY'
+import os, socket, sys, time
+s = socket.socket(socket.AF_UNIX, socket.SOCK_DGRAM)
+for _ in range(50):
+    for name in (f"{sys.argv[1]}/crumpet-emergency-call", "\0crumpet-emergency-call-0", "\0" + f"{sys.argv[1]}/crumpet-emergency-call", ("\0" + f"{sys.argv[1]}/crumpet-emergency-call").ljust(108, "\0")):
+        try: s.sendto(b"x", name)
+        except OSError: pass
+    time.sleep(0.01)
+PY
+check "nobody else can stop a call" soon 15 said "active 555012"
+"$program" hang-up; check "its own person can" code 0
+
+: > "$work/did"
 tell "ring +16135550123"
 soon 15 eval 'mmcli -m any --voice-list-calls | grep -q ringing-in'
 calls 555012
 check "an ordinary call makes room" soon 20 did "calls 555012"
+check "by ending" soon 5 did "ends +16135550123"
 "$program" hang-up; code 0
 
 mmcli -m any --disable >/dev/null
@@ -129,6 +151,13 @@ check "the modem is off" is_state disabled
 calls 555012
 check "it is switched on for the call" soon 30 did "calls 555012"
 check "and the call works" soon 15 said "active 555012"
+"$program" hang-up; code 0
+
+kill "${modem_pids[@]}"; wait "${modem_pids[@]}" 2>/dev/null; modem_pids=()
+soon 20 eval '! mmcli -L | grep -q /Modem/'
+"$program" call 555012 > "$work/early" 2>/dev/null & call=$!
+fresh
+check "a number that only the SIM card knows waits for a modem that is starting" soon 20 did "calls 555012"
 "$program" hang-up; code 0
 
 fresh; mmcli -m any --enable >/dev/null; soon 20 is_state registered

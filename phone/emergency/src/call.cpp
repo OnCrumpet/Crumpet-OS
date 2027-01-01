@@ -14,9 +14,11 @@
 #include <functional>
 #include <poll.h>
 #include <sys/socket.h>
+#include <sys/stat.h>
 #include <sys/un.h>
 #include <systemd/sd-bus.h>
 #include <unistd.h>
+#include <utility>
 
 using Clock = std::chrono::steady_clock;
 using namespace std::chrono_literals;
@@ -238,33 +240,49 @@ static std::string words(const Call &call)
 static int stopSocket = -1;
 static bool stopped = false;
 
-static sockaddr_un stopAddress(socklen_t &length)
+/// In the person's own folder, which no sandboxed app and nobody else can reach: whoever could write here could stop
+/// every call for help. Before anyone is signed in it is the system's.
+static bool stopAddress(sockaddr_un &address)
 {
-    sockaddr_un address{};
+    const char *folder = std::getenv("XDG_RUNTIME_DIR");
+    if (!folder || !*folder) {
+        if (getuid() != 0)
+            return false;
+        folder = "/run";
+    }
+    address = {};
     address.sun_family = AF_UNIX;
-    // Without a file: the first byte stays 0.
-    const int size = std::snprintf(address.sun_path + 1, sizeof address.sun_path - 1, "crumpet-emergency-call-%u", unsigned(getuid()));
-    length = socklen_t(offsetof(sockaddr_un, sun_path) + 1 + size);
-    return address;
+    return std::snprintf(address.sun_path, sizeof address.sun_path, "%s/crumpet-emergency-call", folder) < int(sizeof address.sun_path);
 }
 
 static void listenForStop()
 {
-    socklen_t length;
-    const sockaddr_un address = stopAddress(length);
+    sockaddr_un address;
+    if (!stopAddress(address))
+        return;
+    const auto *to = reinterpret_cast<const sockaddr *>(&address);
     stopSocket = socket(AF_UNIX, SOCK_DGRAM | SOCK_CLOEXEC | SOCK_NONBLOCK, 0);
-    // Another one that runs for the same call may have it. That one hangs up for both.
-    if (stopSocket >= 0 && bind(stopSocket, reinterpret_cast<const sockaddr *>(&address), length) < 0 && errno != EADDRINUSE)
+    if (stopSocket < 0)
+        return;
+    // Another one that runs for the same call may have it. That one hangs up for both. One that was killed left its file.
+    const int other = socket(AF_UNIX, SOCK_DGRAM | SOCK_CLOEXEC, 0);
+    if (other >= 0) {
+        if (connect(other, to, sizeof address) < 0 && errno == ECONNREFUSED)
+            unlink(address.sun_path);
+        close(other);
+    }
+    const mode_t before = umask(0177);
+    if (bind(stopSocket, to, sizeof address) < 0 && errno != EADDRINUSE)
         std::perror("bind");
+    umask(before);
 }
 
 static void askToStop()
 {
-    socklen_t length;
-    const sockaddr_un address = stopAddress(length);
-    const int from = socket(AF_UNIX, SOCK_DGRAM | SOCK_CLOEXEC | SOCK_NONBLOCK, 0);
+    sockaddr_un address;
+    const int from = stopAddress(address) ? socket(AF_UNIX, SOCK_DGRAM | SOCK_CLOEXEC | SOCK_NONBLOCK, 0) : -1;
     if (from >= 0) {
-        sendto(from, "x", 1, 0, reinterpret_cast<const sockaddr *>(&address), length);
+        sendto(from, "x", 1, 0, reinterpret_cast<const sockaddr *>(&address), sizeof address);
         close(from);
     }
 }
@@ -360,7 +378,10 @@ static bool stay(Told &told, const std::string &number)
         if (told.gone || told.state == Terminated) {
             // Someone else may have started it: KDE's telephone does so with every new call. Then our own
             // wish was refused, and only the reason tells.
-            return went || (told.answered && !told.refused) || (told.state == Terminated && told.reason != Failed && told.reason != None);
+            // One that ended while it was still dialling never reached anybody, whatever the modem said to the wish: many
+            // say yes first and learn of the network's no later. Somebody who hung up in another program in that moment
+            // gets a second call too. That is the smaller harm.
+            return went || stopped;
         }
         if (told.answered && told.refused && told.state == Unknown)
             return false;
@@ -434,9 +455,21 @@ static int call(const std::string &typed)
     listenForStop();
     std::vector<Modem> all = modems();
     Place place = placeOf(all);
-    if (!isEmergency(typed, place)) {
-        say("failed not-an-emergency-number");
-        return 2;
+    // A modem that is off or only starting does not say which country this is, nor what is on the SIM card.
+    const auto asleep = [&] { return all.empty() || std::any_of(all.begin(), all.end(), [](const Modem &one) { return one.state >= Disabled && one.state < Enabled; }); };
+    if (const bool unsure = asleep(); !isEmergency(typed, place)) {
+        const auto until = Clock::now() + patience;
+        for (bool woken = false; unsure && !stopped && Clock::now() < until && !isEmergency(typed, place); place = placeOf(all = modems())) {
+            if (!all.empty() && !std::exchange(woken, true))
+                for (Modem &modem : all)
+                    wake(modem);
+            if (!listen(500ms))
+                break;
+        }
+        if (!isEmergency(typed, place)) {
+            say("failed not-an-emergency-number");
+            return 2;
+        }
     }
     for (const auto until = Clock::now() + patience; all.empty() && !stopped && Clock::now() < until; all = modems())
         if (!listen(500ms))

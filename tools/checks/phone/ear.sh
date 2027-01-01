@@ -76,6 +76,7 @@ ear() { systemctl kill -s "$1" pretend-ear; }
 check "what watches for an ear runs" wait_for 30 pgrep -u crumpet -x crumpet-ear
 touched
 check "the screen is on before a call" wait_for 10 screen_is on
+echo "CHECK hands off"; sleep 3 # A key lights the screen, and check.py presses one each minute.
 ear USR1; sleep $((3 * slower))
 check "a hand over the phone does nothing without a call" screen_is on
 ear USR2
@@ -89,6 +90,8 @@ ear USR1
 check "and goes off again" wait_for 20 screen_is off
 echo "CHECK modem hangup"
 check "they hang up" wait_for 30 no_calls
+check "it stays off while the phone is still at the ear" screen_is off
 ear USR2
 check "the screen is there when the phone is taken down" wait_for 20 screen_is on
 systemctl stop pretend-ear
+echo "CHECK hands on"

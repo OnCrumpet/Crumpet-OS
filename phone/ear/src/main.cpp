@@ -55,7 +55,7 @@ public:
                 if (!owner.isEmpty())
                     findCalls();
             } else if (std::exchange(m_heard, false)) {
-                act(m_ear.near(std::nullopt));
+                act(m_ear.near(std::nullopt, now()));
                 m_lost = true;
             } else if (m_lost && !owner.isEmpty()) {
                 // Only asked again when it is back by itself. Asking starts it, and where there is no sensor it stops at once.
@@ -77,7 +77,7 @@ private Q_SLOTS:
     void sensorChanged(const QString &, const QVariantMap &changed, const QStringList &)
     {
         if (m_claimed && changed.contains(u"ProximityNear"_s))
-            act(m_ear.near(changed[u"ProximityNear"_s].toBool()));
+            act(m_ear.near(changed[u"ProximityNear"_s].toBool(), now()));
     }
     void audioChanged(const QString &, const QVariantMap &changed, const QStringList &)
     {
@@ -98,8 +98,7 @@ private:
         auto *watcher = new QDBusPendingCallWatcher(bus.asyncCall(message), this);
         connect(watcher, &QDBusPendingCallWatcher::finished, this, [watcher, then] {
             const QDBusPendingReply<QDBusVariant> reply = *watcher;
-            if (!reply.isError())
-                then(reply.value().variant());
+            then(reply.isError() ? QVariant() : reply.value().variant());
             watcher->deleteLater();
         });
     }
@@ -123,7 +122,7 @@ private:
     }
     void ask(const QString &path)
     {
-        get(QDBusConnection::systemBus(), modems, path, callInterface, u"State"_s, [this, path](const QVariant &state) { callIs(path, state.toInt()); });
+        get(QDBusConnection::systemBus(), modems, path, callInterface, u"State"_s, [this, path](const QVariant &state) { if (state.isValid()) callIs(path, state.toInt()); });
     }
     void callIs(const QString &path, int state)
     {
@@ -140,6 +139,7 @@ private:
         bool talking = false;
         for (const int state : std::as_const(m_calls))
             talking |= state == Dialing || state == RingingOut || state == Active || state == Held;
+        // No answer is no loudspeaker: what was so in the last call must not keep the screen on in this one.
         if (talking && !m_talking)
             get(QDBusConnection::sessionBus(), audio, audioPath, audio, u"SpeakerState"_s, [this](const QVariant &loud) { act(m_ear.loud(loud.toUInt() == 1, now())); });
         m_talking = talking;
@@ -173,8 +173,8 @@ private:
             m_heard = wanted && m_claimed;
             if (m_heard) // It tells changes by itself, and this is how it starts.
                 get(QDBusConnection::systemBus(), sensor, sensorPath, sensor, u"ProximityNear"_s, [this](const QVariant &near) {
-                    if (m_claimed)
-                        act(m_ear.near(near.toBool()));
+                    if (m_claimed && near.isValid())
+                        act(m_ear.near(near.toBool(), now()));
                 });
         });
     }

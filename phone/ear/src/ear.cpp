@@ -4,6 +4,9 @@ using namespace std::chrono_literals;
 
 /// A screen that goes on this soon after another call came in was lit for that call, and not by a button.
 static constexpr Ear::Time forTheCall = 3s;
+/// KWin tells what the screen did a while after it was asked. If this was the button after all, little is lost: the
+/// screen stays on until the phone was away once, as it would anyway.
+static constexpr Ear::Time late = 2s;
 /// After a call the phone may stay covered, in a pocket. The sensor is not kept awake for longer than this.
 static constexpr Ear::Time afterwards = 30s;
 
@@ -29,6 +32,7 @@ Ear::Do Ear::look(Time now)
     if (watching) {
         if (!m_dark && m_near == true) {
             m_dark = true;
+            m_asked = now;
             return Off;
         }
         return Nothing;
@@ -46,7 +50,7 @@ Ear::Do Ear::look(Time now)
     return Nothing;
 }
 
-Ear::Do Ear::near(std::optional<bool> yes)
+Ear::Do Ear::near(std::optional<bool> yes, Time now)
 {
     const auto before = m_near;
     m_near = yes;
@@ -55,6 +59,7 @@ Ear::Do Ear::near(std::optional<bool> yes)
         if (!m_watching || m_dark || before == true)
             return Nothing;
         m_dark = true;
+        m_asked = now;
         return Off;
     }
     // Away, or no longer known. A phone that stays dark for a lost sensor can't even hang up.
@@ -71,6 +76,9 @@ Ear::Do Ear::screen(bool on, Time now)
         return Nothing;
     if (m_watching && m_near == true && m_rang && now - *m_rang < forTheCall)
         return Off;
+    // Away from the ear and back at once: this tells of the "on" before our last "off", and the screen goes off after all.
+    if (m_asked && now - *m_asked < late)
+        return Nothing;
     m_dark = false;
     m_over.reset();
     return Nothing;

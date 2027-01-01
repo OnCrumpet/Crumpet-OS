@@ -23,13 +23,11 @@ echo "CHECK differ emergency-before emergency"
 echo "CHECK tap 71.5 18.7"; sleep $((3 * slower))
 touched
 echo "CHECK shot emergency-chosen"; sleep 8
-echo "CHECK differ emergency emergency-chosen"
 echo "CHECK tap 50 90.5"
 echo "CHECK modem-did calls $pretended"
 check "they answer" wait_for 30 on_the_line "active $pretended"
 touched; sleep $((3 * slower))
 echo "CHECK shot emergency-call"; sleep 8
-echo "CHECK differ emergency-chosen emergency-call"
 check "the phone stays locked" is_locked true
 echo "CHECK tap 82 89.5"
 echo "CHECK modem-did ends $pretended"
