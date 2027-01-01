@@ -19,7 +19,7 @@ Item {
     }
     QtObject { id: device; property real size: 1; property bool contrast: false; property bool calm: true; property string time: "7:10"; property string date
         property var others: []; property var into: []; property int looks: 0
-        function lookForOthers() { looks++ } function restartInto(id) { into = [...into, id] } }
+        function lookForOthers() { device.looks = device.looks + 1 } function restartInto(id) { into = [...into, id] } }
     QtObject { id: place; property bool rightToLeft: false }
     QtObject { id: family; property string who: "grown"; property var child: null; property var children: [] }
     QtObject { id: keys; function take(who) {} }
