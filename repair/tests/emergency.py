@@ -50,10 +50,11 @@ case $1 in
   call)
     [ "$2" = 999000 ] || exit 2
     echo "dialing $2"
+    if [ -e "$work/lost" ]; then until [ -e "$work/over" ]; do sleep .05; done; exit 3; fi
     if [ -e "$work/fails" ]; then why=$(cat "$work/fails"); rm "$work/fails"; echo "failed $why"; exit 3; fi
     echo "ringing $2"; echo "active $(cat "$work/other" 2> /dev/null || echo "$2")"
     until [ -e "$work/over" ]; do sleep .05; done
-    rm "$work/over"; echo ended; touch "$work/late" ;;
+    rm "$work/over"; [ ! -e "$work/itself" ] || echo unconfirmed; echo ended; touch "$work/late" ;;
 esac
 """
 
@@ -126,6 +127,11 @@ check("it shows the number that was called in the end", ended, 0)
 seen, asked, ended = run(begins + [(TALKING, "end"), (SURE, "hang-up"), (PAD, "cancel"), opens], refuses="")
 UNSURE = "text The modem did not confirm that the call has ended. Turn the phone off to be sure."
 check("it does not claim that a call is over when the modem refused", (ended, UNSURE in seen[-2]), (0, True))
+check("the page with the way to turn it off says so too", UNSURE in seen[-1], True)
+seen, asked, ended = run(begins + [(TALKING, "end"), (SURE, "hang-up"), (PAD, "cancel"), opens], itself="")
+check("nor when the program that calls was refused", (ended, UNSURE in seen[-2]), (0, True))
+seen, asked, ended = run([(CODE, "emergency"), (PAD, "pin 999000"), (CALLING, "end"), (SURE, "hang-up"), (NOT, "cancel"), (PAD, "cancel"), opens], lost="", refuses="")
+check("nor when the call did not get through", (ended, UNSURE in seen[-3]), (0, True))
 seen, asked, ended = run(begins + [(TALKING, "end"), (SURE, "hang-up"), (TALKING, "end"), (SURE, "hang-up"), (PAD, "cancel"), opens], quiet="")
 check("a second yes does not make up for it", (ended, asked.count("hang-up"), UNSURE in seen[-2]), (0, 2, True))
 
