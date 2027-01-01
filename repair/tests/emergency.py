@@ -124,10 +124,10 @@ check("a call that does not end can be ended again", (ended, asked.count("hang-u
 seen, asked, ended = run(begins + [("In a call with %1\t999111", "end"), (SURE, "cancel"), ("In a call with %1\t999111", "end"), (SURE, "hang-up"), (PAD, "cancel"), opens], other="999111")
 check("it shows the number that was called in the end", ended, 0)
 
-seen, asked, ended = run(begins + [(TALKING, "end"), (SURE, "hang-up"), (PAD, "cancel"), opens], refuses="")
+seen, asked, ended = run(begins + [(TALKING, "end"), (SURE, "hang-up"), (PAD, "cancel"), (CODE, "pin 1"), opens], refuses="")
 UNSURE = "text The modem did not confirm that the call has ended. Turn the phone off to be sure."
-check("it does not claim that a call is over when the modem refused", (ended, UNSURE in seen[-2]), (0, True))
-check("the page with the way to turn it off says so too", UNSURE in seen[-1], True)
+check("it does not claim that a call is over when the modem refused", (ended, UNSURE in seen[-3]), (0, True))
+check("the page with the way to turn it off says so too, also after a wrong code", [UNSURE in one for one in seen[-2:]], [True, True])
 seen, asked, ended = run(begins + [(TALKING, "end"), (SURE, "hang-up"), (PAD, "cancel"), opens], itself="")
 check("nor when the program that calls was refused", (ended, UNSURE in seen[-2]), (0, True))
 seen, asked, ended = run([(CODE, "emergency"), (PAD, "pin 999000"), (CALLING, "end"), (SURE, "hang-up"), (NOT, "cancel"), (PAD, "cancel"), opens], lost="", refuses="")
