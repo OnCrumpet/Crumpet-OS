@@ -76,28 +76,29 @@ after_restart_locked() {
 # types it with a finger. If that did not work, nothing here runs any more, and the checks never end.
 start_code() { as_user --pipe --wait crumpet-os-start-code "$@"; }
 opens_with() { printf %s "$1" | cryptsetup open --test-passphrase --key-file - /dev/disk/by-partlabel/crumpet-data; }
-code=4071938265
+# Not "code": the files in tools/checks share their names with this, and backup.sh has one.
+start_digits=4071938265
 choose_start_code() {
   # Whoever holds the open phone must not lock its owner out.
   check "the phone has a PIN" as_user --pipe --wait crumpet-os-protect lock-screen choose ask <<< 2580
   check "a start code needs that" is "$(start_code status)" '{"mode": "open", "pins": ["lock-screen"]}'
-  no_start_code() { ! printf '%s\n' 1111 $code | start_code choose ask && is "$(jq -r .mode <<< "$(start_code status)")" open; }
+  no_start_code() { ! printf '%s\n' 1111 $start_digits | start_code choose ask && is "$(jq -r .mode <<< "$(start_code status)")" open; }
   check "  and takes no other one" no_start_code
-  check "a start code can be chosen" start_code choose ask < <(printf '%s\n' 2580 $code)
+  check "a start code can be chosen" start_code choose ask < <(printf '%s\n' 2580 $start_digits)
   local said; said=$(cat /tmp/check.out)
   check "the PIN can go again" as_user --pipe --wait crumpet-os-protect lock-screen choose open <<< 2580
   check "there is a recovery key" grep -qxE '[0-9]{30}' <<< "$said"
   check "the phone says that it has a start code" is "$(start_code status)" '{"mode": "ask"}'
-  check "the files open with it" opens_with $code
+  check "the files open with it" opens_with $start_digits
   # 2 is "that is not the key". If it could not be asked, that is no answer.
   not_open() { opens_with crumpet; [ $? = 2 ]; }
   check "and not with what everybody knows" not_open
-  echo "CHECK start-code $code"
+  echo "CHECK start-code $start_digits"
 }
 after_start_code() {
   check "the phone still has its start code" is "$(start_code status)" '{"mode": "ask"}'
   check "it waited for somebody" test -e /run/crumpet-os/asked
-  check "the start code can be switched off" start_code choose open <<< $code
+  check "the start code can be switched off" start_code choose open <<< $start_digits
   check "the files open without one again" opens_with crumpet
 }
 check_settings() {
