@@ -171,7 +171,7 @@ private:
     QVariantList m_others;
     QString m_automatic = QStringLiteral("install"), m_looked, m_heldBack, m_previous;
     QStringList m_added;
-    bool m_knowsWhich = false, m_trial = false, m_erasing = false;
+    bool m_knowsWhich = false, m_trial = false, m_erasing = false, m_leaving = false;
     QFileSystemWatcher m_watcher;
     QTimer m_tick, m_keep, m_soon;
     KScreen::ConfigPtr m_config;

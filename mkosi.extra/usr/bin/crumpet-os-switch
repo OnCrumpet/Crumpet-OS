@@ -9,9 +9,10 @@ esac
 [ -n "${id:-}" ] || { sed -n '2,4s/^# //p' "$0" >&2; exit 2; }
 unit=crumpet-os-other@$id.service
 # However this ends without a restart, a later one must not lead there.
-trap 'systemctl --no-ask-password start crumpet-os-other@none.service' EXIT
+trap 'systemctl --no-ask-password start crumpet-os-other@none.service 2>/dev/null' EXIT
 trap 'exit 1' HUP INT TERM
-if ! systemctl --no-ask-password start "$unit" 2>/dev/null; then
+# Out of reach of Ctrl-C: systemd would still choose it, after it was taken back.
+if ! setsid --wait systemctl --no-ask-password start "$unit" 2>/dev/null; then
   case $(systemctl show -P ExecMainStatus "$unit") in
     0) echo "This can only be done by someone at the device." >&2 ;;
     3) echo "This system is not there any more." >&2 ;;

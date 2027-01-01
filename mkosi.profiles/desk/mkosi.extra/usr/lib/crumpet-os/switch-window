@@ -6,4 +6,8 @@ show "$others"; chosen=$(($? - 10))
 # When it cannot be shown, that ends with a small number too.
 [ "$chosen" -ge 0 ] && id=$(jq -er ".[$chosen].id" <<< "$others") || exit 0
 why=$(crumpet-os-switch to "$id" 2>&1) && exit
-[[ $why == *"not there any more"* ]] && show gone || show failed
+case $why in
+  *"not there any more"*) show gone ;;
+  *"does not let another system"*) show failed ;;
+  *) show refused ;;
+esac

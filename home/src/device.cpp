@@ -263,7 +263,12 @@ void Device::lookForOthers()
 
 void Device::restartInto(const QString &id)
 {
+    // A second restart is refused while the first one waits for a program, and that would take back the choice.
+    if (m_leaving)
+        return;
+    m_leaving = true;
     askProgram(switcher, {u"to"_s, id}, [this](bool worked, const QByteArray &, const QString &why) {
+        m_leaving = worked;
         if (!worked)
             Q_EMIT couldNot(inWords(why));
     });

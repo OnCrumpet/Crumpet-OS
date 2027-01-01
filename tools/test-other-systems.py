@@ -1,9 +1,11 @@
 #!/usr/bin/env python3
 """test-other-systems.py: checks which other systems are found in a firmware's list, in a moment and without a
 virtual machine. The script is the real one; the list and the disks are made up, byte for byte as firmware keeps them."""
-import contextlib, importlib.machinery, importlib.util, io, os, shutil, struct, sys, tempfile, unittest, uuid
+import contextlib, importlib.machinery, importlib.util, io, os, shutil, signal, struct, subprocess, sys, tempfile, time, unittest, uuid
+from pathlib import Path
 
 top = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
+ROOT = Path(top)
 sys.dont_write_bytecode = True
 # Numbers with a zero in front, as one in 16 has.
 OURS, WIN, LIN, GONE = (f"0{n}{n}{n}{n}{n}{n}{n}-0aaa-4bbb-8ccc-0123456789ab" for n in "1234")
@@ -203,6 +205,84 @@ class Others(unittest.TestCase):
                 self.assertEqual(f.read().strip(), f"-t vfat -o ro,nosuid,nodev,noexec /dev/sd1 {self.o.HERE}")
             self.assertEqual(self.next(), b"" if ends else b"\0\0")
             self.run_as("next", "none")
+
+
+class Command(unittest.TestCase):
+    """crumpet-os-switch and the desk's window, with stand-ins for systemd, logind and the screen."""
+
+    def setUp(self):
+        self.dir = tempfile.TemporaryDirectory()
+        self.addCleanup(self.dir.cleanup)
+        self.at = Path(self.dir.name)
+        # As the real one: what was asked for goes on when who asked is stopped, and no other
+        # start waits for it.
+        self.program("systemctl", """
+          case "$*" in
+            *show*) cat "$AT/status" 2>/dev/null || echo 0 ;;
+            *@none*) rm -f "$AT/next" ;;
+            *) [ ! -e "$AT/status" ] || exit 1
+               setsid bash -c 'touch "$AT/working"; sleep "${SLOW:-0}"; echo 3 > "$AT/next"; touch "$AT/done"' &
+               until [ -e "$AT/done" ]; do sleep 0.02; done ;;
+          esac""")
+        self.program("busctl", '[ ! -e "$AT/refuses" ] || { echo "Call failed: refused" >&2; exit 1; }; cp "$AT/next" "$AT/restarted"')
+        self.program("crumpet-os-switch", f'[ "$1" != list ] || {{ echo \'[{{"id":"0003","name":"Windows","disk":""}}]\'; exit; }}; exec bash {ROOT}/mkosi.extra/usr/bin/crumpet-os-switch "$@"')
+        self.program("qml", 'echo "${@: -1}" >> "$AT/shown"; [[ ${@: -1} != "["* ]] || exit 10')
+        window = (ROOT / "mkosi.profiles/desk/mkosi.extra/usr/lib/crumpet-os/switch-window").read_text()
+        self.assertIn("/usr/lib/qt6/bin/qml", window)
+        self.program("window", window.replace("/usr/lib/qt6/bin/qml", "qml"))
+        self.env = {**os.environ, "AT": str(self.at), "PATH": f"{self.at}:{os.environ['PATH']}"}
+
+    def program(self, name, lines):
+        (self.at / name).write_text("#!/bin/bash\n" + lines)
+        (self.at / name).chmod(0o755)
+
+    def run_it(self, *command):
+        return subprocess.run(command, env=self.env, capture_output=True, text=True, timeout=30)
+
+    def test_it_restarts_with_the_choice(self):
+        done = self.run_it("crumpet-os-switch", "to", "0003")
+        self.assertEqual((done.returncode, done.stderr), (0, ""))
+        self.assertTrue((self.at / "restarted").exists() and (self.at / "next").exists())
+
+    def test_a_refused_restart(self):
+        (self.at / "refuses").touch()
+        self.assertNotEqual(self.run_it("crumpet-os-switch", "to", "0003").returncode, 0)
+        self.assertTrue((self.at / "done").exists())
+        self.assertFalse((self.at / "next").exists())
+
+    def test_stopped_while_it_chooses(self):
+        for number in signal.SIGINT, signal.SIGHUP:
+            with self.subTest(number):
+                for name in "working", "done", "next", "restarted":
+                    (self.at / name).unlink(missing_ok=True)
+                # A group of its own, as in a terminal: Ctrl-C reaches every program in it.
+                it = subprocess.Popen(["crumpet-os-switch", "to", "0003"], env={**self.env, "SLOW": "1"}, start_new_session=True,
+                                      preexec_fn=lambda: signal.signal(signal.SIGINT, signal.SIG_DFL))
+                until = time.monotonic() + 20
+                while not (self.at / "working").exists():
+                    self.assertLess(time.monotonic(), until)
+                    time.sleep(0.02)
+                os.killpg(it.pid, number)
+                self.assertEqual(it.wait(20), 1)
+                while not (self.at / "done").exists():
+                    self.assertLess(time.monotonic(), until)
+                    time.sleep(0.02)
+                self.assertFalse((self.at / "next").exists())
+                self.assertFalse((self.at / "restarted").exists())
+
+    def test_what_the_window_says(self):
+        for status, refuses, says in (None, False, None), ("3", False, "gone"), ("1", False, "failed"), ("0", False, "refused"), (None, True, "refused"):
+            with self.subTest(says=says, status=status):
+                for name in "status", "refuses", "done", "next", "shown":
+                    (self.at / name).unlink(missing_ok=True)
+                if status:
+                    (self.at / "status").write_text(status)
+                if refuses:
+                    (self.at / "refuses").touch()
+                self.run_it("window")
+                shown = (self.at / "shown").read_text().splitlines()
+                self.assertTrue(shown[0].startswith("["))
+                self.assertEqual(shown[1:], [says] if says else [])
 
 
 unittest.main()
