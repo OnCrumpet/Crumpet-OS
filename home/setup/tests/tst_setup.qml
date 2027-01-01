@@ -17,6 +17,7 @@ Item {
         property string keyboard: "us"
         property bool rightToLeft: false
         property string edition: "tv"
+        property bool languageKnown: false
         property bool finished: false
         signal changed
         signal isProtected
@@ -126,6 +127,15 @@ Item {
             compare(window.about, "Pair it")
             send(Qt.Key_Down)
             verify(remote.touched && window.about !== "Pair it")
+        }
+        function test_theInstallerAskedForTheLanguage() {
+            setup.languageKnown = true
+            window = createTemporaryObject(whole, top)
+            setup.languageKnown = false
+            verify(window.page !== "language")
+            // Whoever reads another one still gets there.
+            window.back()
+            compare(window.page, "language")
         }
         function test_threeTimesBackReadsAloud() {
             for (let at = 0; at < 3; at++) send(Qt.Key_Escape)
@@ -557,6 +567,24 @@ Item {
             pin()
             compare(setup.answers, ["protection ask5555"])
             verify(window.answering)
+        }
+        function test_aComputerIsLockedWithAPassword() {
+            const type = () => { for (const letter of "abcd") keyClick(letter); send(Qt.Key_Return) }
+            setup.edition = "desk"
+            setup.protects = true
+            window.open("lock")
+            compare(window.page, "lock")
+            hears()
+            send(Qt.Key_Return)
+            type()
+            type()
+            compare(setup.answers, ["lock askabcd"])
+            setup.isProtected()
+            compare(window.page, "protection")
+            // The next one is a PIN again.
+            verify(!window.letters)
+            setup.edition = "tv"
+            verify(!window.pages.includes("lock"))
         }
         function test_anAnswerThatWasNotSavedCanBeGivenAgain() {
             setup.protects = true

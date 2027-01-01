@@ -94,5 +94,11 @@
  "There is still too little room": "Ainda há pouco espaço",
  "What apps can get again is gone now. The rest are your own files.": "O que os aplicativos podem baixar de novo já foi removido. O resto são seus próprios arquivos.",
  "The old settings could not be moved. The disk may be full or broken.": "Não foi possível mover os ajustes antigos. O disco pode estar cheio ou com defeito.",
- "The update server could not be reached, or its answer was not signed by Crumpet OS.": "Não foi possível acessar o servidor de atualizações, ou a resposta dele não estava assinada pelo Crumpet OS."
+ "The update server could not be reached, or its answer was not signed by Crumpet OS.": "Não foi possível acessar o servidor de atualizações, ou a resposta dele não estava assinada pelo Crumpet OS.",
+ "Forgot the lock screen's password?": "Esqueceu a senha da tela de bloqueio?",
+ "Switch the password off?": "Desativar a senha?",
+ "The password of the lock screen is switched off after one hour, on its own. Your files stay. Until then anyone can cancel it here.": "A senha da tela de bloqueio é desativada sozinha depois de uma hora. Seus arquivos ficam. Até lá, qualquer pessoa pode cancelar aqui.",
+ "The password will be switched off": "A senha será desativada",
+ "The password is switched off": "A senha está desativada",
+ "You can choose a new one in the settings.": "Você pode escolher uma nova nas configurações."
 }

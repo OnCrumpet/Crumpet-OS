@@ -45,6 +45,8 @@ class Device : public QObject
     Q_PROPERTY(QString previous MEMBER m_previous NOTIFY systemChanged)
     /// This version is new and still being checked. Until then it cannot be left.
     Q_PROPERTY(bool trial MEMBER m_trial NOTIFY systemChanged)
+    /// Other systems on this device, such as Windows: { id, name, disk }.
+    Q_PROPERTY(QVariantList others MEMBER m_others NOTIFY othersChanged)
     Q_PROPERTY(bool erasing MEMBER m_erasing NOTIFY systemChanged)
     Q_PROPERTY(QString updateSays MEMBER m_updateSays NOTIFY updateChanged)
     Q_PROPERTY(int updateDone MEMBER m_updateDone NOTIFY updateChanged)
@@ -104,7 +106,12 @@ public:
     Q_INVOKABLE void setZone(const QString &zone);
 
     Q_INVOKABLE void sleep() { power(QStringLiteral("Suspend")); }
+    /// Sleeps, or turns off where it cannot sleep. For the sleep timer: nobody is there to choose.
+    void endTheDay();
     Q_INVOKABLE void restart() { power(QStringLiteral("Reboot")); }
+    Q_INVOKABLE void lookForOthers();
+    /// Into one of the others, once. Ask first.
+    Q_INVOKABLE void restartInto(const QString &id);
     Q_INVOKABLE void turnOff() { power(QStringLiteral("PowerOff")); }
     /// Back to Plasma Bigscreen, from now on.
     Q_INVOKABLE void useBigscreen();
@@ -138,15 +145,19 @@ Q_SIGNALS:
     void behindChanged();
     void updateChanged();
     void systemChanged();
+    void othersChanged();
     void pictureChanged();
     void couldNot(const QString &what);
+    /// The sleep timer is over, and the device neither sleeps nor turns off.
+    void staysOn();
     void wentBack();
 
 private:
     void lookBehind();
     void tick();
     QString clock(const QDateTime &when) const;
-    void power(const QString &method);
+    void power(const QString &method, bool unasked = false);
+    void askProgram(const QString &program, const QStringList &arguments, const std::function<void(bool, const QByteArray &, const QString &)> &then);
     void ask(const QStringList &arguments, const std::function<void(bool, const QByteArray &, const QString &)> &then);
     void change(const QStringList &what);
     void setUpdate(const QString &state, const QString &says = {});
@@ -161,9 +172,10 @@ private:
     QVariantList m_modes;
     QString m_hdr = QStringLiteral("no"), m_vrr = QStringLiteral("no");
     QVariantMap m_news;
+    QVariantList m_others;
     QString m_automatic = QStringLiteral("install"), m_looked, m_heldBack, m_previous;
     QStringList m_added;
-    bool m_knowsWhich = false, m_trial = false, m_erasing = false;
+    bool m_knowsWhich = false, m_trial = false, m_erasing = false, m_leaving = false;
     QFileSystemWatcher m_watcher;
     QTimer m_tick, m_keep, m_soon;
     KScreen::ConfigPtr m_config;

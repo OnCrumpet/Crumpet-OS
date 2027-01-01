@@ -94,5 +94,11 @@
  "There is still too little room": "아직 공간이 너무 부족합니다",
  "What apps can get again is gone now. The rest are your own files.": "앱이 다시 받을 수 있는 것은 이제 지워졌습니다. 나머지는 사용자의 파일입니다.",
  "The old settings could not be moved. The disk may be full or broken.": "이전 설정을 옮기지 못했습니다. 디스크가 가득 찼거나 고장 났을 수 있습니다.",
- "The update server could not be reached, or its answer was not signed by Crumpet OS.": "업데이트 서버에 연결할 수 없거나 응답에 Crumpet OS의 서명이 없습니다."
+ "The update server could not be reached, or its answer was not signed by Crumpet OS.": "업데이트 서버에 연결할 수 없거나 응답에 Crumpet OS의 서명이 없습니다.",
+ "Forgot the lock screen's password?": "잠금 화면 비밀번호를 잊으셨나요?",
+ "Switch the password off?": "비밀번호를 끌까요?",
+ "The password of the lock screen is switched off after one hour, on its own. Your files stay. Until then anyone can cancel it here.": "한 시간 후 잠금 화면 비밀번호가 자동으로 꺼집니다. 파일은 그대로 남습니다. 그전에는 누구나 여기서 취소할 수 있습니다.",
+ "The password will be switched off": "비밀번호가 꺼집니다",
+ "The password is switched off": "비밀번호가 꺼졌습니다",
+ "You can choose a new one in the settings.": "설정에서 새 비밀번호를 정할 수 있습니다."
 }

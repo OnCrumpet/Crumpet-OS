@@ -1,0 +1,25 @@
+#!/bin/bash
+# crumpet-os-switch list      the other systems on this device, such as Windows, as JSON
+# crumpet-os-switch to ID     restarts into that one, at once. Only this time: the start after it is as usual
+# For whoever is at the device. Whatever offers this has to ask the person first.
+case "$1 $#" in
+  "list 1") exec /usr/lib/crumpet-os/other-systems list ;;
+  "to 2") [[ $2 =~ ^[0-9A-F]{4}$ ]] && id=$2 ;;
+esac
+[ -n "${id:-}" ] || { sed -n '2,4s/^# //p' "$0" >&2; exit 2; }
+unit=crumpet-os-other@$id.service
+# However this ends without a restart, a later one must not lead there.
+trap 'systemctl --no-ask-password start crumpet-os-other@none.service 2>/dev/null' EXIT
+trap 'exit 1' HUP INT TERM
+# Out of reach of Ctrl-C: systemd would still choose it, after it was taken back.
+if ! setsid --wait systemctl --no-ask-password start "$unit" 2>/dev/null; then
+  case $(systemctl show -P ExecMainStatus "$unit") in
+    0) echo "This can only be done by someone at the device." >&2 ;;
+    3) echo "This system is not there any more." >&2 ;;
+    *) echo "This device does not let another system be chosen from here." >&2 ;;
+  esac
+  exit 1
+fi
+# As the home screen restarts.
+busctl --quiet call org.freedesktop.login1 /org/freedesktop/login1 org.freedesktop.login1.Manager Reboot b false || exit
+trap - EXIT

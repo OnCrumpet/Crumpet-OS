@@ -1,0 +1,204 @@
+# Sourced by both ways to install from a stick: put-on, in plain text, and installer, for the screens.
+# What they have in common: which disks there are, what is on them, and putting Crumpet OS there.
+#
+# Needs fail MESSAGE [LINE...], which does not come back.
+work=/run/crumpet-install
+# What somebody chose under "Advanced", see installer. Nobody is asked about it otherwise.
+outside=no  # "yes": disks that are plugged in from outside can be taken too
+removing=   # the numbers (PARTUUID) of partitions that are to go, one on each line
+plans=/usr/lib/crumpet-os/install.d
+. /usr/lib/os-release
+
+# Only one of them at a time, also when the screens broke down while the system was still being written.
+only_one() { mkdir -p "$work"; exec 8> "$work/lock"; flock "$@" 8; }
+
+mount_stick() {
+  mkdir -p "$work"/{stick,start,target}
+  root=$(findmnt -no SOURCE /)
+  stick=/dev/$(lsblk -no PKNAME "$root")
+  mountpoint -q "$work/stick" && return
+  local start
+  start=$(lsblk -nrpo NAME,PARTTYPE "$stick" | awk '$2 == "c12a7328-f81f-11d2-ba4b-00a0c93ec93b" {print $1}')
+  mount -o ro "$start" "$work/stick"
+}
+
+name() { lsblk -dno "$1" "$2" | xargs; }
+# lsblk has no name for flash memory that is soldered on, nor does it tell that from a card in a slot.
+is_card() { grep -qsx SD "/sys/block/${1##*/}/device/type"; }
+model_of() { local model; model=$(name MODEL "$1"); echo "${model:-$(cat "/sys/block/${1##*/}/device/name" 2>/dev/null)}"; }
+size_of() { lsblk -bdnro SIZE "$1"; }
+
+# Every disk but the stick. Very small ones are the start areas of flash chips.
+all_disks() {
+  while read -r candidate; do
+    [ "$candidate" != "$stick" ] && [ "$(size_of "$candidate")" -gt $((1 << 30)) ] && echo "$candidate"
+  done < <(lsblk -dnrpo NAME,TYPE | awk '$2 == "disk" && $1 !~ /zram|loop|ram/ {print $1}' | sort)
+}
+is_raid() { [[ $(name FSTYPE "$1") == *_raid_member ]]; }
+for_all() { local each; for each in $(all_disks); do ! "$1" "$each" || echo "$each"; done; }
+# Why Crumpet OS cannot go on a disk, in one word, or nothing.
+# Whether the kernel has it in use, or a part of it: mounted, as swap, by LVM, RAID, ZFS or a disk of several. What is
+# mounted does not say so itself when this runs from another Linux (tools/install-from-linux.sh), and the second
+# disk of a btrfs never does.
+busy() { ! python3 -Ic 'import os, sys; os.open(sys.argv[1], os.O_RDONLY | os.O_EXCL)' "$1" 2> /dev/null; }
+why_not() {
+  if [ $outside != yes ] && { [ "$(name TRAN "$1")" = usb ] || is_card "$1" || [ "$(name RM "$1")" != 0 ]; }; then echo outside
+  elif [ "$(name RO "$1")" != 0 ]; then echo locked
+  # Each disk of a mirror shows the same partitions, and only one of them would be written to.
+  # One alone has only the marks of an old one.
+  elif is_raid "$1" && [ "$(for_all is_raid | wc -l)" -gt 1 ]; then echo raid
+  elif [ "$(size_of "$1")" -le $((20 << 30)) ]; then echo small
+  elif [ -n "$(lsblk -nro MOUNTPOINTS "$1" | xargs)" ] || busy "$1"; then echo used
+  fi
+}
+# For put-on, which only goes on when there is one. Those of a RAID count, or the one beside them would be taken.
+may_count() { case $(why_not "$1") in "" | raid) ;; *) return 1 ;; esac; }
+built_in() { for_all may_count; }
+# A slow one can show up seconds after the others: only go on once COMMAND said the same for SECONDS.
+steady() { # SECONDS COMMAND
+  local same=0 tries=0 before now; before=$("$2")
+  while [ $same -lt "$1" ]; do
+    [ $((tries++)) -lt 120 ] || return 1
+    sleep 1; now=$("$2")
+    if [ "$now" = "$before" ]; then same=$((same + 1)); else before=$now same=0; fi
+  done
+}
+
+# What would be lost with a disk. Only a hint: nothing is opened, so it can't tell one Linux from another.
+found_on() {
+  lsblk -nrpo FSTYPE,PARTTYPE,PARTLABEL,PARTUUID "$1" | awk -v removing="$removing" '
+    BEGIN {split(removing, each, "\n"); for (i in each) if (each[i] != "") gone[each[i]] = 1}
+    /5b3f0e0c-7a0e-4f0b-9a55-1f6c3f1f2a0/ || $NF in gone {next} # See half_made.
+    /crumpet-os_/ {ours = 1}
+    /^(ext[234]|btrfs|bcachefs|xfs|f2fs|zfs_member|crypto_LUKS|LVM2_member|linux_raid_member) / && !/crumpet-/ {linux = 1}
+    tolower($0) ~ /^bitlocker |e3c9e316-0b5c-4db8-817d-f92df00215ae/ {windows = 1}
+    END {if (windows) print "Windows"; if (linux) print "Linux"; if (ours) print "Crumpet OS"}'
+}
+
+# --- Putting it there
+
+# While it is being made, a partition has one of these types, which nobody else uses. So what was cut off is known
+# for what it is: it is taken away the next time, and does not count as a Crumpet OS that is on the device.
+half_any=5b3f0e0c-7a0e-4f0b-9a55-1f6c3f1f2a0
+half_start=${half_any}1 half_system=${half_any}2 half_second=${half_any}3 half_files=${half_any}4
+esp_type=c12a7328-f81f-11d2-ba4b-00a0c93ec93b var_type=4d21b016-b534-45c2-a9fb-5c16e091fd2d
+# Reads a list of partitions as sfdisk has it. True for what does not count: that, and what is to go. What it is
+# true for gets deleted, and every type starts with nothing.
+goes='def goes: ($half != "" and (.type | ascii_downcase | startswith($half))) or ((.uuid // "" | ascii_downcase) as $id |
+  $id != "" and ($removing | split("\n") | index($id)) != null);'
+half_made() { # DISK: the numbers of those
+  sfdisk --json "$1" | jq -r --arg half $half_any --arg removing "$removing" "$goes"'.partitiontable.partitions[]? |
+    select(goes) | .node | capture("(?<n>[0-9]+)$").n'
+}
+# The largest piece of a disk that belongs to nothing, in bytes. One that we left half made counts as free.
+# Nothing for a disk with the older kind of list (MBR), which cannot hold what Crumpet OS needs.
+largest_free() {
+  sfdisk --json "$1" 2>/dev/null | jq -r --arg half $half_any --arg removing "$removing" "$goes"'.partitiontable | select(.label == "gpt") |
+    (.sectorsize // 512) as $sector | .lastlba as $last |
+    reduce ([.partitions[]? | select(goes | not) | {start, end: (.start + .size)}] +
+      [{start: ($last + 1), end: ($last + 1)}] | sort_by(.start)[]) as $one
+      ({at: .firstlba, most: 0}; .most = ([.most, $one.start - .at] | max) | .at = ([.at, $one.end] | max)) | .most * $sector'
+}
+
+# What the new disk starts from: all of the stick's start files, but for what makes it a stick.
+start_files() {
+  local kernel
+  rm -rf "$work/start"; mkdir "$work/start"
+  cp -r "$work/stick/." "$work/start/" || return
+  kernel=$(sed -n 's/^kernel=//p' "$work/stick/crumpet-install.conf")
+  [ -n "$kernel" ] && [ -s "$work/start/crumpet-stick.efi" ] && [ -s "$work/start/loader/loader.conf.own" ] || return
+  mkdir -p "$work/start/EFI/Linux"
+  mv "$work/start/crumpet-stick.efi" "$work/start/EFI/Linux/$kernel" || return
+  mv "$work/start/loader/loader.conf.own" "$work/start/loader/loader.conf" || return
+  # The firmware starts whatever lies here, also what is half made. So it comes last.
+  rm -rf "$work/last"; mv "$work/start/EFI/BOOT" "$work/last" || return
+  rm -rf "$work"/start/{crumpet-install.conf,crumpet-report.txt,boxes.csv,crumpet-plan.json,loader/random-seed,loader/entries/crumpet-*.conf}
+}
+
+# Has the kernel forget partitions that are not in the list any more. Not with "partx --update", which forgets nothing
+# when the list is empty now. It lets none go that somebody looks at, such as udev on a slow disk.
+forget_parts() { # DISK NUMBER...
+  local disk=$1 number left; shift
+  for _ in {1..20}; do
+    udevadm settle; left=
+    for number; do
+      ! grep -qsx "$number" /sys/block/"${disk##*/}"/*/partition || partx --delete --nr "$number" "$disk" || left=yes
+    done
+    [ -n "$left" ] || return 0
+    sleep 1
+  done
+  return 1
+}
+# write_to DISK whole|beside [GB|all]: makes our two partitions and fills them. The first start makes the rest. With
+# a third word all four are made now, the one for files with at most that much.
+write_to() {
+  local old how=(--empty=force)
+  if [ "$2" = beside ]; then
+    old=$(half_made "$1") || return
+    # All in one write. Others on this disk may be in use, when it is done from the system that is there.
+    [ -z "$old" ] || { sfdisk --quiet --no-reread --no-tell-kernel --delete "$1" $old && forget_parts "$1" $old; } > "$work/log" 2>&1 || return
+    udevadm settle
+    how=(--empty=refuse)
+  fi
+  # systemd-repart goes by types, and would take another system's for ours if these had the real ones.
+  rm -rf "$work/plans"; mkdir "$work/plans"
+  sed "s/^Type=.*/Type=$half_start/" "$plans/00-esp.conf" > "$work/plans/00-esp.conf"
+  # The system that is running, block for block.
+  sed "s/^Type=.*/Type=$half_system/; s,^CopyBlocks=.*,CopyBlocks=$root," "$plans/10-root.conf" > "$work/plans/10-root.conf"
+  if [ -n "${3:-}" ]; then
+    sed "s/^Type=.*/Type=$half_second/" "$plans"/../partitions/system/*.conf > "$work/plans/20-second.conf"
+    sed "s/^Type=.*/Type=$half_files/" "$plans"/../partitions/data/*.conf > "$work/plans/30-files.conf"
+    [ "$3" = all ] || echo "SizeMaxBytes=$(($3 * 1000000000 / 1048576))M" >> "$work/plans/30-files.conf"
+  fi
+  systemd-repart --dry-run=no "${how[@]}" --seed=random --definitions="$work/plans" "$1" > "$work/log" 2>&1 || return
+  udevadm settle
+}
+# new_parts DISK: where that is (new_root, new_start, and new_files if it was made too).
+new_parts() {
+  new_root=$(lsblk -nrpo NAME,PARTLABEL "$1" | awk -v l="crumpet-os_$IMAGE_VERSION" '$2 == l {print $1}')
+  new_start=$(lsblk -nrpo NAME,PARTTYPE "$1" | awk -v t="$half_start" '$2 == t {print $1}')
+  new_files=$(lsblk -nrpo NAME,PARTTYPE "$1" | awk -v t="$half_files" '$2 == t {print $1}')
+  [ -b "$new_root" ] && [ -b "$new_start" ]
+}
+
+sums() { (cd "$1" && find . -type f -print0 | sort -z | xargs -0 sha256sum); }
+# Compares what is on the disk with what should be there. Leaves the start files mounted.
+system_is_right() {
+  sync; echo 3 > /proc/sys/vm/drop_caches # Or the memory would be compared with itself.
+  local found
+  sha256sum < "$root" > "$work/wanted" &
+  found=$(sha256sum < "$new_root")
+  wait $!
+  [ -s "$work/wanted" ] && [ "$found" = "$(cat "$work/wanted")" ]
+}
+start_files_are_right() {
+  mount "$new_start" "$work/target" && [ -n "$(sums "$work/start")" ] && [ "$(sums "$work/start")" = "$(sums "$work/target")" ]
+}
+# real_types DISK: from here on it is a whole Crumpet OS. Everything has to be written and compared before.
+real_types() {
+  local system_type
+  sync
+  system_type=$(sfdisk --part-type "$stick" "$(cat "/sys/class/block/${root##*/}/partition")") || return
+  # All in one write, so that no power cut comes between.
+  sfdisk --dump "$1" | sed "s/$half_start/$esp_type/I; s/$half_system/$system_type/I; s/$half_second/$system_type/I; s/$half_files/$var_type/I" > "$work/list" &&
+    [ "$(grep -c '^/' "$work/list")" -ge 2 ] &&
+    sfdisk --quiet --no-reread --no-tell-kernel --wipe never --wipe-partitions never "$1" < "$work/list" > "$work/log" 2>&1 || return
+  sync
+}
+# The ordinary start file. Only after real_types: the firmware takes it whatever the type of its partition is, and
+# a system with the made-up ones would run, but never find an update.
+can_start() {
+  rm -rf "$work/target/EFI/BOOT"
+  cp -r "$work/last" "$work/target/EFI/BOOT" && sync || return
+  echo 3 > /proc/sys/vm/drop_caches
+  [ "$(sums "$work/last")" = "$(sums "$work/target/EFI/BOOT")" ]
+}
+# Puts it first in the firmware's list, before whatever the disk held. Firmware that will not take it still has the
+# ordinary start file. bootctl asks the disk itself for the type and number of the partition.
+# start_first yes|no: with "no" it is only there to be chosen. In the folder of a running system (tools/install-from-linux.sh)
+# bootctl would leave the firmware alone without being told.
+start_first() {
+  bootctl --variables="${1:-yes}" --esp-path="$work/target" --make-entry-directory=no --random-seed=no --entry-token=machine-id install > "$work/log" 2>&1
+}
+# However it ends, or the disk would count as in use the next time.
+let_go() { ! mountpoint -q "$work/target" || umount "$work/target"; }

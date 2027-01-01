@@ -48,6 +48,8 @@ public:
     Q_INVOKABLE void choose(const QString &app, bool on);
     /// To the middle of the screen, where a new app is looked at first.
     Q_INVOKABLE void toMiddle();
+    /// To this place, for the magnifier: KWin enlarges what is around it.
+    Q_INVOKABLE void put(qreal x, qreal y);
     /// Close to the edge, until the arrows move it: where it rests, a game marks what lies under it.
     Q_INVOKABLE void outOfTheWay();
     /// Presses Escape in the app, which closes a menu or a question there.

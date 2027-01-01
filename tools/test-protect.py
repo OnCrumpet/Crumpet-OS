@@ -2,7 +2,7 @@
 """test-protect.py: checks how the PINs are kept, in seconds and without a virtual machine. The script is
 the real one. Its clock, its folders and a full disk are made up. With node installed, also what
 polkit's rules ask for the PIN."""
-import errno, importlib.machinery, importlib.util, os, shutil, subprocess, sys, tempfile, unittest
+import errno, importlib.machinery, importlib.util, json, os, shutil, socket, subprocess, sys, tempfile, unittest, unittest.mock
 
 top = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
 sys.dont_write_bytecode = True
@@ -196,6 +196,60 @@ class Pins(unittest.TestCase):
         self.p.choose("ask", "1379", "")
         self.wrong(5)
 
+    def lock_screen_of(self, edition):
+        p = self.p
+        p.EDITION, p.HERE = f"{self.work}/edition", f"{self.work}/lock-screen"
+        os.makedirs(p.HERE, exist_ok=True)
+        with open(p.EDITION, "w") as f:
+            f.write(edition + "\n")
+
+    def test_a_desk_has_a_password(self):
+        self.lock_screen_of("desk")
+        for wrong in ("", "abc", "x" * 65, "abcd\n", "ab\0cd", "abc\tdef"):
+            with self.assertRaisesRegex(self.p.No, "password"):
+                self.p.choose("ask", wrong, "")
+        self.assertIsNone(self.p.read("mode"))
+        self.p.choose("ask", "Gr\u00fc\u00dfe, 12", "")
+        self.assertIsNone(self.says("Gr\u00fc\u00dfe, 12"))
+        self.assertIsNone(self.says("Gru\u0308\u00dfe, 12"))  # From a keyboard that sends the dots by themselves.
+        for wrong in ("", "\n", "nothing", "gr\u00fc\u00dfe, 12"):
+            self.assertEqual(self.says(wrong), "That is not the PIN.")
+
+    def test_only_the_lock_screen_of_a_desk_takes_letters(self):
+        with self.assertRaisesRegex(self.p.No, "digits"):
+            self.p.choose("ask", "letters", "2580")
+        self.lock_screen_of("phone")
+        with self.assertRaisesRegex(self.p.No, "digits"):
+            self.p.choose("ask", "letters", "")
+        os.unlink(self.p.EDITION)
+        with self.assertRaisesRegex(self.p.No, "digits"):
+            self.p.choose("ask", "letters", "")
+
+    def test_changing_it_as_the_disk_fills_up(self):
+        kept = self.p.write
+
+        def only_the_pin(name, *rest):
+            if name == "mode":
+                raise OSError(errno.ENOSPC, "No space left on device")
+            kept(name, *rest)
+        self.p.write = only_the_pin
+        self.p.choose("ask", "1379", "2580")  # It is kept, so nobody may be told that it is not.
+        self.assertIsNone(self.says("1379"))
+
+    def test_forgetting_one_leaves_the_other(self):
+        system = self.p.HERE
+        self.lock_screen_of("desk")
+        lock = self.p.HERE
+        self.p.choose("ask", "letters", "")
+        self.p.HERE = system
+        with unittest.mock.patch.object(self.p, "PLACES", {"system": system, "lock-screen": lock}), \
+                unittest.mock.patch.object(sys, "argv", ["protect", "forget", "lock-screen"]):
+            self.p.main()
+        self.p.HERE = lock
+        self.assertEqual(self.p.read("mode"), "open")
+        self.p.HERE = system
+        self.assertEqual(self.p.read("mode"), "ask")
+
     def test_forgotten_while_it_is_needed(self):
         os.makedirs(f"{self.p.HERE}/needed-by")
         with open(f"{self.p.HERE}/needed-by/family", "w") as f:
@@ -205,12 +259,50 @@ class Pins(unittest.TestCase):
         self.assertEqual(self.p.read("mode"), "ask")
 
 
+class Client(unittest.TestCase):
+    """What crumpet-os-protect hands on, with a stand-in that only listens."""
+    def asks(self, typed, *what, mode=None):
+        with tempfile.TemporaryDirectory() as work, socket.socket(socket.AF_UNIX) as s:
+            os.mkdir(f"{work}/lock-screen")
+            if mode:
+                with open(f"{work}/lock-screen/mode", "w") as f:
+                    f.write(mode + "\n")
+            s.bind(f"{work}/socket")
+            s.listen()
+            s.settimeout(20)
+            with open(f"{top}/mkosi.extra/usr/bin/crumpet-os-protect") as f:
+                script = f.read()
+            for there, mine in (("/run/crumpet-os-protect", f"{work}/socket"), ("/var/lib/crumpet-os/", f"{work}/")):
+                self.assertEqual(script.count(there), 1)
+                script = script.replace(there, mine)
+            client = subprocess.Popen([sys.executable, "-I", "-c", script, "lock-screen", *what], stdin=subprocess.PIPE, text=True)
+            client.stdin.write(typed)
+            client.stdin.close()
+            asked = s.accept()[0]
+            with asked, asked.makefile("rw") as f:
+                request = json.loads(f.readline())
+                f.write("{}\n")
+            self.assertEqual(client.wait(), 0)
+            return request
+
+    def test_an_empty_field_is_no_password(self):
+        for typed in ("", "\0", "\n"):
+            asked = self.asks(typed, "check")["check"]
+            self.assertTrue(asked)  # Or it would be taken for another request.
+            self.assertFalse(asked.isprintable())  # And nobody can have chosen it.
+
+    def test_spaces_at_the_ends_never_count(self):
+        self.assertEqual(self.asks(" let me in \0", "check")["check"], "let me in")
+        self.assertEqual(self.asks(" let me in \n", "choose", "ask"), {"for": "lock-screen", "mode": "ask", "pin": "let me in"})
+        self.assertEqual(self.asks("before\nafter\n", "choose", "ask", mode="ask"), {"for": "lock-screen", "mode": "ask", "old": "before", "pin": "after"})
+
+
 RULES = """
-const units = process.argv.slice(2), rules = [];
+const units = process.argv.slice(2), rules = [], who = JSON.parse(process.env.WHO || '{"local": true, "active": true}');
 const polkit = {Result: {YES: "yes", AUTH_ADMIN: "pin"}, spawn() {}, addRule(f) { rules.push(f); }, addAdminRule() {}};
 eval(require("fs").readFileSync(process.argv[1], "utf8"));
 for (const unit of units) console.log(rules[0]({id: "org.freedesktop.systemd1.manage-units",
-    lookup: what => what === "verb" ? "start" : `crumpet-os-${unit}.service`}, {local: true, active: true}) || "no");
+    lookup: what => what === "verb" ? "start" : `crumpet-os-${unit}.service`}, who) || "no");
 """
 
 
@@ -220,10 +312,15 @@ class Rules(unittest.TestCase):
         wanted = {"status": "yes", "check": "yes", "install": "yes", "again": "yes", "again@changes": "pin", "again@x": "no",
                   "rollback": "pin", "reset": "pin", "change@tested": "yes", r"change@install\x20tested": "yes",
                   "change@newest": "pin", r"change@add\x20htop": "pin", r"change@install\x20without\x20htop": "pin",
-                  "automatic@install": "yes", "automatic@look": "yes", "automatic@off": "pin", "repair": "no"}
+                  "automatic@install": "yes", "automatic@look": "yes", "automatic@off": "pin", "repair": "no",
+                  "other@0003": "yes", "other@none": "yes", "other@3": "no", "other@0003/x": "no", "other@000a": "no"}
         path = f"{top}/mkosi.extra/usr/share/polkit-1/rules.d/50-crumpet-os.rules"
         said = subprocess.run(["node", "-e", RULES, path, *wanted], capture_output=True, text=True, check=True).stdout.split()
         self.assertEqual(dict(zip(wanted, said)), wanted)
+        # Somebody who is not at the device, or not in front of it now.
+        for who in ('{"local": false, "active": true}', '{"local": true, "active": false}'):
+            said = subprocess.run(["node", "-e", RULES, path, *wanted], capture_output=True, text=True, check=True, env={**os.environ, "WHO": who}).stdout.split()
+            self.assertEqual(said, ["no"] * len(wanted), who)
 
 
 unittest.main()

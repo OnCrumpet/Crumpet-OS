@@ -25,11 +25,13 @@ Window {
     LayoutMirroring.enabled: place.rightToLeft
     LayoutMirroring.childrenInherit: true
     property bool open: false
+    signal lookAround                  // with the magnifier
     property bool keysElsewhere: false  // something else that covers the app has them by now
     // As it was when the menu came. A window that opens behind it would add lines while somebody
     // counts their way down, and three presses would end on "Turn off" instead of "Settings".
     property bool atHome: true
     property var opened: []
+    property var systems: []          // systems that are also on this device
     property bool stops: false        // the app under it is a game that this makes stop
     property bool aside: false        // and nobody steers it with a pointer
     property bool plays: false
@@ -39,7 +41,7 @@ Window {
     readonly property var front: atHome || !opened.length ? null : opened[0]
 
     // What is open first: the line of the app before this one would go for a moment, and with it the remote.
-    function look() { opened = [...windows.open]; atHome = windows.atHome; apart = corner.atHome.width > 0; stops = !!front?.id && pointer.stopsUnderMenu(front.id); aside = stops && !pointer.fits(front.id) }
+    function look() { opened = [...windows.open]; systems = device.others; atHome = windows.atHome; apart = corner.atHome.width > 0; stops = !!front?.id && pointer.stopsUnderMenu(front.id); aside = stops && !pointer.fits(front.id) }
     // An app that was still starting came up under it. Without this the menu went on as over the home screen, with nothing to close the app.
     // The remote stays on its line, or goes to the first one if nobody has pressed anything yet: "Volume" is
     // the first over the home screen, and who is at it would leave the app with the next press. The same once a window that only said "loading" is gone.
@@ -53,7 +55,8 @@ Window {
         look()
         if (!lines.used || (was !== undefined && was !== front?.id)) lines.toFirst()
     })
-    function show() { look(); plays = canPlay; played = playing.now; chose = sound.outputs.length > 1; batteries.look(); sheetless(); giving.stop(); open = true; visible = true; keys.take(menu); lines.toFirst(); lines.used = false; lines.forceActiveFocus() }
+    // A slow disk may have come after the home screen. What is found now has its line the next time.
+    function show() { look(); device.lookForOthers(); plays = canPlay; played = playing.now; chose = sound.outputs.length > 1; magnifier.look(); batteries.look(); sheetless(); giving.stop(); open = true; visible = true; keys.take(menu); lines.toFirst(); lines.used = false; lines.forceActiveFocus() }
     // The game shows its own menu now. The remote would begin on what is under the pointer, such as "start again".
     function hide() { if (open) { if (aside) pointer.outOfTheWay(); open = false; giving.restart() } }
     // A little later, or the app would get the end of the press that closed the menu.
@@ -67,8 +70,12 @@ Window {
     // An app that was still starting came up under it and got the keyboard. The keys come here all
     // the same, but Qt would no longer show where the remote is.
     onActiveChanged: if (!active) Qt.callLater(() => { if (open) lines.forceActiveFocus() })
-    function sheetless() { sure = ""; choosing = false }
+    function sheetless() { sure = ""; choosing = false; leaving = false; inside = "" }
+    property string inside: ""         // "bedtime" while the minutes of the sleep timer are chosen
+    function showBedtime() { show(); inside = "bedtime"; lines.toUsed() }
+    signal endsAt(int minutes)         // what was chosen there
     property bool choosing: false      // which of the open apps is to be the small second picture
+    property bool leaving: false       // which of the other systems to restart into
     property string sure: ""           // the line that was pressed once and asks again
 
     readonly property var charges: {
@@ -97,6 +104,8 @@ Window {
             lines.push({ label: qsTr("Sound from"), about: at >= 0 ? [outputs[at].name, outputs[at].own].filter(name => name).join(" · ") : "", sign: "sound",
                          run: () => { if (outputs.length > 1) sound.use(outputs[(at + 1) % outputs.length].id) } })
         }
+        // During a film is when one misses it.
+        if (night.able) lines.push({ kind: "switch", label: qsTr("Softer loud sounds"), sign: "moon", value: night.on, run: () => night.on = !night.on })
         return lines
     }
     readonly property var fitting: opened.filter(app => corner.may(app.window))
@@ -125,6 +134,15 @@ Window {
     readonly property var list: {
         const list = []
         const go = then => () => { menu.hide(); then() }
+        const twice = (name, label, sign, does, about) => list.push({ label: sure === name ? qsTr("Press again: %1").arg(label) : label, about: about || "", sign: sign, danger: sure === name,
+            run: () => { if (sure === name) does(); else sure = name } })
+        const into = (system, about) => twice("into " + system.id, qsTr("Restart into %1").arg(system.name), "restart", () => device.restartInto(system.id), about)
+        if (leaving) {
+            list.push({ kind: "head", label: qsTr("Only this time. After that, this device starts as usual.") })
+            for (const system of systems) into(system, system.disk)
+            return list
+        }
+        if (inside === "bedtime") return Bedtimes.lines(bedtime, bells.alarms.some(one => one.on), minutes => { menu.hide(); bedtime.set(minutes); menu.endsAt(minutes) })
         if (choosing) return [{ kind: "head", label: qsTr("Which one should be small?") },
             ...fitting.map(app => ({ label: app.name, icon: app.icon, about: front && app.window === front.window ? qsTr("Then choose what to see large.") : "", run: go(() => corner.begin(app.window)) }))]
         if (front) {
@@ -143,6 +161,13 @@ Window {
         if (plays) list.push({ kind: "media", label: now.title || now.app, about: now.by || (now.title ? now.app : ""), sign: "film", value: canPlay && now.plays,
             before: canPlay && now.previous, after: canPlay && now.next, change: by => !canPlay ? undefined : by > 0 ? now.next && playing.next() : now.previous && playing.previous(), run: () => { if (canPlay) playing.toggle() } })
         if (!front) list.push(...soundLines())
+        if (magnifier.offered) {
+            list.push({ kind: "slider", label: qsTr("Magnifier"), sign: "zoom", value: 100 * magnifier.level / magnifier.most, says: magnifier.level ? Math.round(magnifier.zoom * 10) * 10 + "%" : qsTr("Off"),
+                change: by => magnifier.level += by, run: () => magnifier.level = magnifier.level ? 0 : 2 })
+            // A pointer that the arrows move takes the picture along by itself, as does what is chosen on the home screen.
+            if (magnifier.level && front && !(front.id && pointer.fits(front.id)))
+                list.push({ label: qsTr("Look around with the arrows"), sign: "move", run: go(() => menu.lookAround()) })
+        }
         list.push(...smallLines(go))
         const others = opened.slice(front ? 1 : 0)
         if (others.length) list.push({ kind: "head", label: qsTr("Also open") })
@@ -153,10 +178,12 @@ Window {
         // While it is open it has a line already.
         const isHelp = app => app.id === "io.github.oncrumpet.help"
         if ([...apps.home, ...apps.others, ...apps.allowed].some(isHelp) && !opened.some(isHelp)) list.push({ label: qsTr("Help"), sign: "question", run: go(() => menu.wantsHelp()) })
+        list.push({ kind: "go", label: qsTr("Sleep timer"), sign: "timer", says: bedtime.chosen ? qsTr("%1 min").arg(bedtime.left) : "", run: () => { inside = "bedtime"; lines.toUsed() } })
         list.push({ label: qsTr("Sleep"), sign: "sleep", run: go(() => device.sleep()) })
-        const twice = (name, label, sign, does) => list.push({ label: sure === name ? qsTr("Press again: %1").arg(label) : label, sign: sign, danger: sure === name,
-            run: () => { if (sure === name) does(); else sure = name } })
         twice("restart", qsTr("Restart"), "restart", () => device.restart())
+        // A child's limits end where another system starts.
+        if (family.who === "grown" && systems.length === 1) into(systems[0], qsTr("Only this time. After that, this device starts as usual."))
+        else if (family.who === "grown" && systems.length) list.push({ kind: "go", label: qsTr("Restart into another system"), sign: "restart", run: () => { leaving = true; lines.toFirst() } })
         twice("off", qsTr("Turn off"), "power", () => device.turnOff())
         return list
     }
@@ -235,7 +262,7 @@ Window {
             anchors { top: head.bottom; topMargin: 28 * Look.u; bottom: parent.bottom; bottomMargin: 28 * Look.u; left: parent.left; right: parent.right; leftMargin: 28 * Look.u; rightMargin: 28 * Look.u }
             list: menu.list
             onCurrentIndexChanged: menu.sure = ""
-            onBack: if (menu.choosing) { menu.choosing = false; lines.toFirst() } else menu.hide()
+            onBack: if (menu.inside) { menu.inside = ""; lines.toLine(qsTr("Sleep timer")) } else if (menu.choosing || menu.leaving) { menu.sheetless(); lines.toFirst() } else menu.hide()
         }
     }
 }

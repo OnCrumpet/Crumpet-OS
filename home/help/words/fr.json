@@ -274,5 +274,21 @@
  "Hold Home for the quick menu and choose {Small picture in a corner}.": "Maintenez Accueil pour le menu rapide et choisissez {Small picture in a corner}.",
  "Open what you want to see large. The remote and the controller are for that one.": "Ouvrez ce que vous voulez voir en grand. La télécommande et la manette agissent sur cette appli.",
  "Two websites cannot be seen at once. Opening another one, such as YouTube, closes the small one. The TV asks first, unless another app opens it.": "On ne peut pas voir deux sites à la fois. En ouvrir un autre, comme YouTube, ferme le petit. La TV demande avant, sauf si une autre appli l’ouvre.",
- "Hold Home again to hear the small one too, to move it to another corner, to change places or to close it. Some apps stop when they are not in front.": "Maintenez encore Accueil pour entendre aussi la petite, la mettre dans un autre coin, échanger les places ou la fermer. Certaines applis s’arrêtent quand elles ne sont pas au premier plan."
+ "Hold Home again to hear the small one too, to move it to another corner, to change places or to close it. Some apps stop when they are not in front.": "Maintenez encore Accueil pour entendre aussi la petite, la mettre dans un autre coin, échanger les places ou la fermer. Certaines applis s’arrêtent quand elles ne sont pas au premier plan.",
+ "I also have Windows here. How do I start it?": "J'ai aussi Windows ici. Comment le démarrer ?",
+ "Below {Restart} is the other system, such as Windows. Press that line twice.": "Sous {Restart} se trouve l'autre système, par exemple Windows. Appuyez deux fois sur cette ligne.",
+ "That is only for this one time. When you restart or switch on again later, this device starts as usual. If no other system is listed, the device's own start menu may still have it: the key is often F12, F11, F8 or Esc, right after switching on.": "Cela ne vaut que pour cette fois. Quand vous redémarrez ou rallumez plus tard, cet appareil démarre comme d'habitude. Si aucun autre système n'est affiché, il est peut-être dans le menu de démarrage de l'appareil : la touche est souvent F12, F11, F8 ou Échap, juste après l'allumage.",
+ "Can a part of the screen be made larger?": "Peut-on agrandir une partie de l’écran ?",
+ "Open {Picture} and switch on {Magnifier}. On the home screen and in the quick menu it follows the remote.": "Ouvrez {Picture} et activez {Magnifier}. Sur l’écran d’accueil et dans le menu rapide, l’agrandissement suit la télécommande.",
+ "In an app, hold Home for the quick menu and choose {Look around with the arrows}. OK goes back to the app.": "Dans une appli, maintenez Accueil pour ouvrir le menu rapide et choisissez {Look around with the arrows}. OK ramène à l’appli.",
+ "The line {Magnifier} in the quick menu makes it stronger or weaker, or ends it.": "La ligne {Magnifier} du menu rapide augmente ou réduit l’agrandissement, ou y met fin.",
+ "A mouse moves it too, and while you type it goes along with the words in many apps.": "Une souris le déplace aussi, et pendant la saisie il suit le texte dans beaucoup d’applis.",
+ "Bangs are too loud and voices too quiet": "Les explosions sont trop fortes et les voix trop faibles",
+ "Open {Sound} in the settings, or hold Home for the quick menu, and switch on {Softer loud sounds}.": "Ouvrez {Sound} dans les réglages, ou maintenez Accueil pour ouvrir le menu rapide, et activez {Softer loud sounds}.",
+ "Turn up {Volume} until you understand the voices. Loud sounds are then held back.": "Montez {Volume} jusqu’à bien comprendre les voix. Les sons forts sont alors retenus.",
+ "It works in every app. While it is on, films with sound all around play as ordinary stereo.": "Cela marche dans toutes les applis. Pendant ce temps, les films en son surround passent en stéréo ordinaire.",
+ "Can it turn itself off when I fall asleep?": "Peut-il s’éteindre tout seul quand je m’endors ?",
+ "Hold Home for the quick menu and choose {Sleep timer}.": "Maintenez Accueil pour ouvrir le menu rapide et choisissez {Sleep timer}.",
+ "Choose the minutes. In the last one you are asked whether it should stay on.": "Choisissez les minutes. À la dernière, on vous demande s’il doit rester allumé.",
+ "What plays is paused then. Whether the TV turns off along with it is set under {TV and its remote}. An alarm does not ring while this device is off or asleep.": "La lecture est alors mise en pause. Le réglage {TV and its remote} décide si le téléviseur s’éteint avec lui. Une alarme ne sonne pas tant que cet appareil est éteint ou en veille."
 }

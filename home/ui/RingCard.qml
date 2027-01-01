@@ -1,5 +1,6 @@
 // What rings, with two buttons: end it, or five more minutes. The home screen shows it over every
-// app, and Weather and clock where there is another home screen. "bells" is the Clock object.
+// app, and Weather and clock where there is another home screen. "bells" is the Clock object. Ringing.qml
+// also shows the last minute of the sleep timer with it.
 import QtQuick
 
 FocusScope {
@@ -12,11 +13,14 @@ FocusScope {
     /// Somebody may be pressing OK for the film just when this comes.
     property bool ready: false
     readonly property var one: bells.ringing[0] || ({ kind: "timer", seconds: 60, minutes: 0 })
-    readonly property string what: one.kind === "timer" ? qsTr("The time is up") : bells.written(one.minutes)
-    readonly property string about: one.kind === "timer" ? bell.lasts(one.seconds) : qsTr("Alarm")
+    /// Something else that asks in this place: { sign, what, buttons }.
+    property var instead: null
+    readonly property string sign: instead ? instead.sign : one.kind === "timer" ? "timer" : "bell"
+    readonly property string what: instead ? instead.what : one.kind === "timer" ? qsTr("The time is up") : bells.written(one.minutes)
+    readonly property string about: instead ? "" : one.kind === "timer" ? bell.lasts(one.seconds) : qsTr("Alarm")
     readonly property var spokenTitle: [what, about, silent]
     readonly property var spoken: [buttons[at].label]
-    readonly property var buttons: [{ label: qsTr("End it"), run: () => bells.stop() }, { label: qsTr("5 more minutes"), run: () => bells.later() }]
+    readonly property var buttons: instead ? instead.buttons : [{ label: qsTr("End it"), run: () => bells.stop() }, { label: qsTr("5 more minutes"), run: () => bells.later() }]
     visible: shows
     height: 200 * Look.u
     width: Math.max(760 * Look.u, inside.width + 80 * Look.u)
@@ -49,12 +53,12 @@ FocusScope {
             spacing: 20 * Look.u
             Sign {
                 anchors.verticalCenter: parent.verticalCenter
-                name: card.one.kind === "timer" ? "timer" : "bell"
+                name: card.sign
                 size: 46 * Look.u
                 colour: Look.accent
                 transformOrigin: Item.Top
                 SequentialAnimation on rotation {
-                    running: card.shows && Look.quick > 0
+                    running: card.shows && !card.instead && Look.quick > 0
                     loops: Animation.Infinite
                     NumberAnimation { to: 14; duration: 120 }
                     NumberAnimation { to: -14; duration: 240 }

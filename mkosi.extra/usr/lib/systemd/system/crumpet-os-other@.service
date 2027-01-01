@@ -1,0 +1,12 @@
+[Unit]
+Description=Choose the System for the Next Start (%i)
+StartLimitIntervalSec=0
+
+[Service]
+Type=oneshot
+RuntimeDirectory=crumpet-os
+RuntimeDirectoryPreserve=yes
+ExecStart=/usr/lib/crumpet-os/other-systems next %i
+# It looks whether that system is still there.
+PrivateMounts=yes
+TimeoutStartSec=30

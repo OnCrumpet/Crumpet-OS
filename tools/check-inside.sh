@@ -59,6 +59,19 @@ has_network() {
   grep -H ^psk "$networks"/*; journalctl -b --no-pager -o cat -u NetworkManager -n 5; return 1
 }
 networks=/var/lib/NetworkManager/system-connections
+# The lock screen of a desk: tools/checks/desk/lock.sh tries it and leaves a password, and the computer
+# must come back locked, as it signs in by itself.
+lock_is() { bus call org.freedesktop.ScreenSaver /ScreenSaver org.freedesktop.ScreenSaver GetActive | tee /dev/stderr | grep -qx "b $1"; }
+# The first key only brings up the field.
+type_on_lock() { echo "CHECK key shift"; sleep $((4 * slower)); echo "CHECK key $* ret"; }
+after_restart_locked() {
+  check "a restart does not get round the lock" wait_for 60 lock_is true
+  # A locked screen goes dark after a minute without a key.
+  sleep $((8 * slower)); echo "CHECK key shift"; sleep $((2 * slower))
+  echo "CHECK shot locked-after-restart"; sleep 8
+  type_on_lock l e t spc m e spc i n
+  check "the password opens it after a restart" wait_for 60 lock_is false
+}
 check_settings() {
   check "the time zone $1" has_zone
   check "the language $1" has_language de_DE.UTF-8
@@ -105,7 +118,7 @@ if [ ! -e $told ]; then
       check "and can be taken back" wait_for 20 likes '@Invalid()'
       echo "CHECK key up ret"; sleep $((4 * slower))
     }
-    [ "$edition" != phone ] || page 5-lock down ret # No PIN, here and on the next one
+    [ "$edition" = tv ] || page 5-lock down ret # No PIN, here and on the next one
     page 6-protection down ret
     page 7-ready ret
     check "the first setup ends" wait_for 30 setup_gone
@@ -124,6 +137,7 @@ if [ -e $told ]; then
   check "the first setup does not come again" test ! -e /run/user/1000/crumpet-setup-shown
   check "someone is signed in after a restart" wait_for 120 session
   check "the shell is running after a restart" wait_for 120 shell_up
+  [ $edition != desk ] || after_restart_locked
   check "the shell uses the language" shell_speaks de_DE.UTF-8
   sleep $((20 * slower))
   echo "CHECK shot after-restart"; sleep 8

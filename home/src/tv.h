@@ -46,6 +46,8 @@ Q_SIGNALS:
     void menu();
     /// Whether it showed this device until then.
     void turnedOff(bool shown);
+    /// The device is going to sleep.
+    void slept();
 
 private:
     struct Wire;

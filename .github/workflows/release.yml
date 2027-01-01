@@ -42,7 +42,7 @@ jobs:
     needs: ready
     name: ${{ matrix.edition }}
     runs-on: ubuntu-24.04
-    timeout-minutes: 90
+    timeout-minutes: 150
     permissions:
       contents: write
     strategy:
@@ -73,7 +73,7 @@ jobs:
       matrix:
         # Not run here: newest
         # It takes what Arch has today, so a fault of theirs could hold up a release.
-        tests: [broken, power, update menu key signature, name next freeze network, full reset, own, held, settings, erase, quiet, pin, repair, beside]
+        tests: [broken, power, update menu key signature, name next freeze network, full reset, own, held, settings switch, erase, quiet, pin, repair, beside]
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
         with:
@@ -106,7 +106,7 @@ jobs:
         env:
           GH_TOKEN: ${{ github.token }}
         run: |
-          gh release upload "$VERSION" files/SHA256SUMS files/SHA256SUMS.gpg
+          gh release upload "$VERSION" files/SHA256SUMS files/SHA256SUMS.gpg files/crumpet-os.json
           echo "Draft $VERSION is ready under Releases. Publishing it sends it to devices." >> "$GITHUB_STEP_SUMMARY"
 
   # Half a release must not be left where someone could publish it.

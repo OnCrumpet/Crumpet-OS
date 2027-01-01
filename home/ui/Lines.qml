@@ -56,6 +56,14 @@ ListView {
         stayLabel = list[stay] ? list[stay].label : ""
         positionViewAtBeginning()
     }
+    /// To the one with this label, or to the first.
+    function toLine(label) {
+        const at = list.findIndex(line => stops(line) && line.label === label)
+        if (at < 0) { toFirst(); return }
+        currentIndex = stay = at
+        stayLabel = label
+        positionViewAtIndex(at, ListView.Contain)
+    }
     /// To what is chosen now, in a list of choices, or to the first.
     function toUsed() {
         const used = list.findIndex(line => line.kind === "choice" && line.value)

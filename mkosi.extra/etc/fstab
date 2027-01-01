@@ -1,3 +1,4 @@
 # What cannot be opened must not hold up the start: with "requires" it goes on to the repair screen at once,
 # instead of waiting a minute and a half for a device that does not come.
+# The usual 90 seconds count from when that service is done: dev-mapper-crumpet\x2ddata.device.d.
 /dev/mapper/crumpet-data /var btrfs defaults,x-systemd.requires=crumpet-os-data.service 0 0

@@ -147,5 +147,12 @@
  "Listen": "استماع",
  "Radio, podcasts and your own music": "الراديو والبودكاست وموسيقاك",
  "To cast from a phone": "للبث من هاتف",
- "First open “Cast to this TV” on the home screen.": "افتح أولًا «البث إلى هذا التلفاز» على الشاشة الرئيسية."
+ "First open “Cast to this TV” on the home screen.": "افتح أولًا «البث إلى هذا التلفاز» على الشاشة الرئيسية.",
+ "Lock the screen with a password?": "هل تريد قفل الشاشة بكلمة مرور؟",
+ "Ask for a password": "اطلب كلمة مرور",
+ "When the computer starts, wakes up, or was left alone for a while.": "عند بدء تشغيل الحاسوب أو تنبيهه، أو بعد تركه لفترة.",
+ "Whoever sits down at the computer can then use it.": "عندها يمكن لأي شخص يجلس أمام الحاسوب أن يستخدمه.",
+ "The same password once more": "كلمة المرور نفسها مرة أخرى",
+ "The new password, 4 characters or more": "كلمة المرور الجديدة، 4 أحرف أو أكثر",
+ "A password needs 4 to 64 characters that can be typed.": "يجب أن تتكون كلمة المرور من 4 إلى 64 حرفًا يمكن كتابتها."
 }

@@ -52,16 +52,24 @@ mkdir -p keep
 # the most that the updater unpacks, and takes it 140 MB of memory. -15 and up save little for their time.
 zstd -T0 -12 --long=27 "out/$name.root.raw" -o "keep/$name.root.raw.zst"
 echo "::endgroup::"
-# GitHub takes no larger file into a release. Looked at for every change, since a release would
-# only find out after everything was built.
-size=$(stat -c %s "keep/$name.root.raw.zst") most=$((2 ** 31 - 1))
-echo "The download is $((size / 1000000)) MB, and can be $((most / 1000000)) MB."
-[ "$size" -le "$most" ] || { echo "::error::The $edition edition is too large for a release."; exit 1; }
+# GitHub takes no larger file into a release. The largest one is looked at for every change, since a release
+# would only find out after everything was built.
+small_enough() {
+  local size most=$((2 ** 31 - 1)); size=$(stat -c %s "$1")
+  echo "$1 is $((size / 1000000)) MB, and can be $((most / 1000000)) MB."
+  [ "$size" -le "$most" ] || { echo "::error::The $edition edition is too large for a release."; exit 1; }
+}
+small_enough "keep/$name.root.raw.zst"
 
 if [ "${KEEP:-}" = true ]; then
   echo "::group::Keep what a release needs"
   cp "out/$name.efi" keep/
-  xz -T0 < "out/$name.raw" > "keep/install-$name.raw.xz"
+  xz -T0 < "out/$name.raw" > "keep/disk-$name.raw.xz"
+  tools/install-stick.sh "out/$name.raw" /var/tmp/stick.raw
+  xz -T0 < /var/tmp/stick.raw > "keep/install-$name.raw.xz"
+  rm /var/tmp/stick.raw
+  small_enough "keep/disk-$name.raw.xz"
+  small_enough "keep/install-$name.raw.xz"
   tools/package-copy.py pkgcache /var/tmp/release-copy
   # Their licences ask for the source of what is made here, with every change to it.
   [ "$edition" != phone ] || cp -r apps/sources mkosi.profiles/phone/calls /var/tmp/release-copy/
@@ -69,8 +77,17 @@ if [ "${KEEP:-}" = true ]; then
   tar -c -C /var/tmp/release-copy . | split -b 1500M -d - "keep/packages-${edition}_$version.tar."
   du -h --apparent-size keep/*
   echo "::endgroup::"
-  # The very file people get, on the kind of disk a real device has.
-  xz -dc "keep/install-$name.raw.xz" > /var/tmp/install.raw
-  cmp "out/$name.raw" /var/tmp/install.raw
-  CRUMPET_DISK=nvme,serial=1 tools/check.py /var/tmp/install.raw "$edition" "$version" result/installed
+  # The very files people get, and the kind of disk a real device has.
+  xz -dc "keep/disk-$name.raw.xz" > /var/tmp/disk.raw
+  cmp "out/$name.raw" /var/tmp/disk.raw
+  CRUMPET_DISK=nvme,serial=1 tools/check.py /var/tmp/disk.raw "$edition" "$version" result/installed
+  rm /var/tmp/disk.raw
+  xz -dc "keep/install-$name.raw.xz" > /var/tmp/stick.raw
+  echo "::group::Install from the stick, as a person does"
+  PICTURES=result/installer STICK=/var/tmp/stick.raw tools/test-sticks.sh "out/$name.raw" screens beside
+  echo "::endgroup::"
+elif [ "$edition" = tv ]; then
+  echo "::group::Install from a stick, as a person does"
+  PICTURES=result/installer tools/test-sticks.sh "out/$name.raw" screens beside
+  echo "::endgroup::"
 fi

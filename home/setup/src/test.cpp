@@ -315,15 +315,15 @@ private Q_SLOTS:
         QVERIFY(device.open(QIODevice::ReadOnly));
         const QString source = QString::fromUtf8(device.readAll());
         QMap<QString, QString> says;
-        for (const char *name : {"bin/crumpet-os-update", "bin/crumpet-os-reset", "lib/crumpet-os/updater"}) {
+        for (const char *name : {"bin/crumpet-os-update", "bin/crumpet-os-reset", "bin/crumpet-os-switch", "lib/crumpet-os/updater"}) {
             QFile file(system.filePath(name));
             QVERIFY(file.open(QIODevice::ReadOnly));
             says[name] = QString::fromUtf8(file.readAll());
         }
         // Which of them say it. One that is worded anew in one place only would show in English.
         const QMap<QString, int> places = {{"Nothing was changed: this needs the PIN", 1}, {"Nothing was erased: this needs the PIN", 1},
-            {"The system is already being changed", 2}, {"This can only be done by someone at the device", 2},
-            {"This version was just installed and is still being checked", 2}};
+            {"The system is already being changed", 2}, {"This can only be done by someone at the device", 3},
+            {"This version was just installed and is still being checked", 2}, {"This system is not there any more", 1}, {"This device does not let another system be chosen", 1}};
         static const QRegularExpression known("\\{\"([^\"]+)\"_L1, Device::tr");
         int count = 0;
         for (auto found = known.globalMatch(source); found.hasNext(); ++count) {
@@ -331,7 +331,7 @@ private Q_SLOTS:
             const auto in = std::count_if(says.cbegin(), says.cend(), [&](const QString &one) { return one.contains('"' + text) || one.contains(":-" + text); });
             QVERIFY2(in == places.value(text), qPrintable(QString("%1 commands say: %2").arg(in).arg(text)));
         }
-        QCOMPARE(count, 5);
+        QCOMPARE(count, 7);
     }
     // A text without a translation shows up in English in the middle of another language.
     void everyLanguageHasEveryText()
@@ -353,6 +353,11 @@ private Q_SLOTS:
                 if (name != "keys.cpp")
                     files << QString(folder) + '/' + name;
         haveAll(textsIn(files), {"setup/words", "words"});
+    }
+    // So do the screens of an install stick.
+    void theInstallerHasThemToo()
+    {
+        haveAll(textsIn({"install/Install.qml", "install/DiskBar.qml", "setup/src/setup.cpp", "ui/Lines.qml"}), {"setup/words", "install/words"});
     }
 
 private:

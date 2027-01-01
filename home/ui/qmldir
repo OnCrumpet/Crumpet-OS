@@ -1,3 +1,4 @@
 singleton Look 1.0 Look.qml
 singleton Child 1.0 Child.qml
 singleton Games 1.0 Games.qml
+singleton Bedtimes 1.0 Bedtimes.qml

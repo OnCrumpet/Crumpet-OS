@@ -274,5 +274,21 @@
  "Hold Home for the quick menu and choose {Small picture in a corner}.": "长按主页键打开快捷菜单，选择{Small picture in a corner}。",
  "Open what you want to see large. The remote and the controller are for that one.": "打开你想放大观看的内容。遥控器和手柄控制的是它。",
  "Two websites cannot be seen at once. Opening another one, such as YouTube, closes the small one. The TV asks first, unless another app opens it.": "无法同时看两个网站。打开另一个网站（例如 YouTube）会关闭小的那个。电视会先询问，除非是由其他应用打开的。",
- "Hold Home again to hear the small one too, to move it to another corner, to change places or to close it. Some apps stop when they are not in front.": "再次长按主页键，可以也播放小画面的声音、把它移到另一个角落、互换位置或关闭它。有些应用不在前面时会停止。"
+ "Hold Home again to hear the small one too, to move it to another corner, to change places or to close it. Some apps stop when they are not in front.": "再次长按主页键，可以也播放小画面的声音、把它移到另一个角落、互换位置或关闭它。有些应用不在前面时会停止。",
+ "I also have Windows here. How do I start it?": "这里还装有 Windows。怎么启动它？",
+ "Below {Restart} is the other system, such as Windows. Press that line twice.": "{Restart}下方是其他系统，例如 Windows。按两次那一行。",
+ "That is only for this one time. When you restart or switch on again later, this device starts as usual. If no other system is listed, the device's own start menu may still have it: the key is often F12, F11, F8 or Esc, right after switching on.": "仅这一次有效。以后重新启动或再次开机时，此设备照常启动。如果没有列出其他系统，它可能在设备自己的启动菜单中：按键通常是 F12、F11、F8 或 Esc，开机后立即按下。",
+ "Can a part of the screen be made larger?": "可以放大屏幕的一部分吗？",
+ "Open {Picture} and switch on {Magnifier}. On the home screen and in the quick menu it follows the remote.": "打开{Picture}，然后开启{Magnifier}。在主屏幕和快捷菜单中，它会跟随遥控器。",
+ "In an app, hold Home for the quick menu and choose {Look around with the arrows}. OK goes back to the app.": "在应用中，长按主页键打开快捷菜单，然后选择{Look around with the arrows}。按 OK 返回应用。",
+ "The line {Magnifier} in the quick menu makes it stronger or weaker, or ends it.": "快捷菜单中的{Magnifier}一行可以增大、减小或关闭放大。",
+ "A mouse moves it too, and while you type it goes along with the words in many apps.": "鼠标也可以移动它。在许多应用中输入文字时，它会跟随文字。",
+ "Bangs are too loud and voices too quiet": "爆炸声太响，人声太小",
+ "Open {Sound} in the settings, or hold Home for the quick menu, and switch on {Softer loud sounds}.": "在设置中打开{Sound}，或长按主页键打开快捷菜单，然后开启{Softer loud sounds}。",
+ "Turn up {Volume} until you understand the voices. Loud sounds are then held back.": "调高{Volume}，直到听清人声。响亮的声音会被压低。",
+ "It works in every app. While it is on, films with sound all around play as ordinary stereo.": "它在所有应用中都有效。开启期间，环绕声电影会以普通立体声播放。",
+ "Can it turn itself off when I fall asleep?": "我睡着后，它能自动关闭吗？",
+ "Hold Home for the quick menu and choose {Sleep timer}.": "长按主页键打开快捷菜单，然后选择{Sleep timer}。",
+ "Choose the minutes. In the last one you are asked whether it should stay on.": "选择分钟数。最后一分钟会询问是否保持开启。",
+ "What plays is paused then. Whether the TV turns off along with it is set under {TV and its remote}. An alarm does not ring while this device is off or asleep.": "届时正在播放的内容会暂停。电视是否一起关闭，可在{TV and its remote}中设置。本设备关机或睡眠时，闹钟不会响。"
 }

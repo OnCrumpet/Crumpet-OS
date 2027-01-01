@@ -28,6 +28,11 @@ add_executable(crumpet-setup setup/src/main.cpp setup/src/looks.cpp setup/src/se
 target_compile_definitions(crumpet-setup PRIVATE SHARE_DIR="${CMAKE_INSTALL_FULL_DATADIR}/crumpet-home")
 target_link_libraries(crumpet-setup PRIVATE choose decide Qt6::Quick Qt6::DBus Qt6::Svg KF6::ConfigCore KF6::NetworkManagerQt KF6::BluezQt)
 
+# The screens of an install stick.
+add_executable(crumpet-install install/src/main.cpp install/src/engine.cpp setup/src/looks.cpp setup/src/setup.cpp src/aloud.cpp src/pads.cpp src/pictures.cpp)
+target_compile_definitions(crumpet-install PRIVATE SHARE_DIR="${CMAKE_INSTALL_FULL_DATADIR}/crumpet-home")
+target_link_libraries(crumpet-install PRIVATE choose decide Qt6::Quick Qt6::DBus Qt6::Svg Qt6::Network KF6::ConfigCore)
+
 add_executable(keep setup/src/keep.cpp)
 target_link_libraries(keep PRIVATE Qt6::Gui)
 add_executable(cover setup/src/cover.cpp)
@@ -72,11 +77,13 @@ add_test(NAME buttons COMMAND buttons-test)
 set_tests_properties(buttons PROPERTIES ENVIRONMENT QT_QPA_PLATFORM=offscreen)
 
 install(TARGETS crumpet-setup RUNTIME DESTINATION ${CMAKE_INSTALL_BINDIR})
-install(TARGETS keep cover RUNTIME DESTINATION lib/crumpet-setup)
+install(TARGETS keep cover crumpet-install RUNTIME DESTINATION lib/crumpet-setup)
 # Plain files on purpose, not built into the program: whoever wants to change them can.
 install(DIRECTORY ui DESTINATION ${CMAKE_INSTALL_DATADIR}/crumpet-home)
 install(FILES setup/Setup.qml setup/SoundPage.qml setup/Practice.qml setup/FirstRemote.qml setup/Offer.qml DESTINATION ${CMAKE_INSTALL_DATADIR}/crumpet-home/setup)
 install(DIRECTORY chinese DESTINATION ${CMAKE_INSTALL_DATADIR}/crumpet-home PATTERN "*.py" EXCLUDE)
+install(FILES install/Install.qml install/DiskBar.qml DESTINATION ${CMAKE_INSTALL_DATADIR}/crumpet-home/install)
+install(DIRECTORY install/words DESTINATION ${CMAKE_INSTALL_DATADIR}/crumpet-home/install)
 install(DIRECTORY setup/words DESTINATION ${CMAKE_INSTALL_DATADIR}/crumpet-home/setup)
 install(PROGRAMS setup/start DESTINATION lib/crumpet-setup)
 install(FILES setup/kwinrc DESTINATION ${CMAKE_INSTALL_DATADIR}/crumpet-setup/xdg)
@@ -103,7 +110,7 @@ pkg_check_modules(OPUS REQUIRED IMPORTED_TARGET opusfile)
 add_executable(crumpet-home
     src/main.cpp src/agent.cpp src/aloud.cpp src/casting.cpp src/door.cpp src/apps.cpp src/windows.cpp src/keys.cpp src/pads.cpp src/pointer.cpp src/sound.cpp
     src/network.cpp src/device.cpp src/notices.cpp src/pictures.cpp src/tv.cpp src/bluetooth.cpp src/family.cpp
-    src/playing.cpp src/corner.cpp src/hush.cpp src/progress.cpp src/batteries.cpp src/clicks.cpp src/music.cpp src/sharper.cpp src/listen.cpp setup/src/setup.cpp weather/src/clock.cpp)
+    src/playing.cpp src/corner.cpp src/hush.cpp src/progress.cpp src/batteries.cpp src/clicks.cpp src/music.cpp src/sharper.cpp src/listen.cpp src/bedtime.cpp src/night.cpp src/magnifier.cpp setup/src/setup.cpp weather/src/clock.cpp)
 target_compile_definitions(crumpet-home PRIVATE UI_DIR="${CMAKE_INSTALL_FULL_DATADIR}/crumpet-home/ui")
 target_link_libraries(crumpet-home PRIVATE choose decide KF6::ConfigCore Qt6::Quick Qt6::DBus Qt6::Svg KF6::Service
     KF6::KIOGui KF6::GlobalAccel KF6::PulseAudioQt KF6::Screen KF6::NetworkManagerQt KF6::BluezQt Plasma::KWaylandClient
@@ -125,6 +132,25 @@ add_executable(listen-test tests/listen.cpp src/listen.cpp)
 target_compile_definitions(listen-test PRIVATE SPEECH_DIR="${CMAKE_CURRENT_SOURCE_DIR}/speech")
 target_link_libraries(listen-test PRIVATE decide Qt6::Test)
 add_test(NAME listen COMMAND listen-test)
+# "Softer loud sounds": a plugin for PipeWire, which finds it by its path in night/night.conf.
+add_library(evener MODULE night/evener.c)
+set_target_properties(evener PROPERTIES PREFIX "" C_VISIBILITY_PRESET hidden)
+target_link_libraries(evener PRIVATE m)
+install(TARGETS evener LIBRARY DESTINATION lib/crumpet-home)
+install(FILES night/night.conf DESTINATION ${CMAKE_INSTALL_DATADIR}/crumpet-home)
+install(FILES night/crumpet-night-sound.service DESTINATION lib/systemd/user)
+add_executable(night-test tests/night.cpp src/night.cpp)
+add_dependencies(night-test evener)
+target_compile_definitions(night-test PRIVATE EVENER="$<TARGET_FILE:evener>")
+target_link_libraries(night-test PRIVATE Qt6::DBus Qt6::Test)
+add_test(NAME night COMMAND dbus-run-session -- $<TARGET_FILE:night-test>)
+add_executable(bedtime-test tests/bedtime.cpp src/bedtime.cpp)
+target_link_libraries(bedtime-test PRIVATE Qt6::Test)
+add_test(NAME bedtime COMMAND bedtime-test)
+add_executable(magnifier-test tests/magnifier.cpp src/magnifier.cpp)
+target_compile_definitions(magnifier-test PRIVATE KWINRC="${CMAKE_CURRENT_SOURCE_DIR}/session/kwinrc")
+target_link_libraries(magnifier-test PRIVATE KF6::ConfigCore Qt6::DBus Qt6::Test)
+add_test(NAME magnifier COMMAND dbus-run-session -- $<TARGET_FILE:magnifier-test>)
 add_executable(casting-test tests/casting.cpp src/casting.cpp)
 target_link_libraries(casting-test PRIVATE Qt6::Test)
 target_compile_definitions(casting-test PRIVATE CAST_DIR="${CMAKE_CURRENT_SOURCE_DIR}/../cast")

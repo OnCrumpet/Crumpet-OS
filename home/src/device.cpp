@@ -10,21 +10,26 @@
 #include <QDBusConnection>
 #include <QDBusMessage>
 #include <QDBusPendingCallWatcher>
+#include <QDBusPendingReply>
 #include <QDir>
 #include <QFile>
 #include <QFileInfo>
+#include <QJsonArray>
 #include <QJsonDocument>
 #include <QJsonObject>
 #include <QLocale>
 #include <QProcess>
 #include <QStandardPaths>
+#include <QTimer>
 #include <QTimeZone>
 
 using namespace Qt::StringLiterals;
 
-static const auto updater = u"crumpet-os-update"_s;
+static const auto updater = u"crumpet-os-update"_s, switcher = u"crumpet-os-switch"_s;
 /// Written to whenever something about the versions has changed.
 static const auto changes = u"/run/crumpet-os/changed"_s;
+
+static QString inWords(const QString &why);
 
 Device::Device(QObject *parent)
     : QObject(parent)
@@ -55,6 +60,7 @@ Device::Device(QObject *parent)
     if (m_settings.contains(u"old-picture"_s))
         goBack();
 
+    lookForOthers();
     if (!QStandardPaths::findExecutable(updater).isEmpty()) {
         setUpdate(u"idle"_s);
         // An update may come by itself, and Crumpet Market changes things too.
@@ -232,14 +238,56 @@ void Device::setSize(qreal size)
 
 // --- Power
 
-void Device::power(const QString &method)
+void Device::power(const QString &method, bool unasked)
 {
     auto call = QDBusMessage::createMethodCall(u"org.freedesktop.login1"_s, u"/org/freedesktop/login1"_s, u"org.freedesktop.login1.Manager"_s, method);
     call << false; // No password: there may be no keyboard.
     auto *watcher = new QDBusPendingCallWatcher(QDBusConnection::systemBus().asyncCall(call), this);
-    connect(watcher, &QDBusPendingCallWatcher::finished, this, [this, watcher] {
-        if (watcher->isError())
+    connect(watcher, &QDBusPendingCallWatcher::finished, this, [this, watcher, unasked] {
+        if (watcher->isError() && unasked)
+            Q_EMIT staysOn();
+        else if (watcher->isError())
             Q_EMIT couldNot(watcher->error().message());
+        watcher->deleteLater();
+    });
+}
+
+void Device::lookForOthers()
+{
+    if (QStandardPaths::findExecutable(switcher).isEmpty())
+        return;
+    askProgram(switcher, {u"list"_s}, [this](bool worked, const QByteArray &out, const QString &) {
+        const auto others = QJsonDocument::fromJson(out).array().toVariantList();
+        if (!worked || others == m_others)
+            return;
+        m_others = others;
+        Q_EMIT othersChanged();
+    });
+}
+
+void Device::restartInto(const QString &id)
+{
+    // A second restart is refused while the first one waits for a program, and that would take back the choice.
+    if (m_leaving)
+        return;
+    m_leaving = true;
+    // Not for good: the restart may never come, or the command not even start.
+    QTimer::singleShot(60'000, this, [this] { m_leaving = false; });
+    askProgram(switcher, {u"to"_s, id}, [this](bool worked, const QByteArray &, const QString &why) {
+        m_leaving = worked;
+        if (!worked)
+            Q_EMIT couldNot(inWords(why));
+    });
+}
+
+void Device::endTheDay()
+{
+    const auto call = QDBusMessage::createMethodCall(u"org.freedesktop.login1"_s, u"/org/freedesktop/login1"_s, u"org.freedesktop.login1.Manager"_s, u"CanSuspend"_s);
+    auto *watcher = new QDBusPendingCallWatcher(QDBusConnection::systemBus().asyncCall(call), this);
+    connect(watcher, &QDBusPendingCallWatcher::finished, this, [this, watcher] {
+        const QDBusPendingReply<QString> reply = *watcher;
+        // "na" is a device that cannot, and the others would ask somebody.
+        power(!reply.isError() && reply.value() == "yes"_L1 ? u"Suspend"_s : u"PowerOff"_s, true);
         watcher->deleteLater();
     });
 }
@@ -260,6 +308,8 @@ static QString inWords(const QString &why)
         {"Nothing was erased: this needs the PIN"_L1, Device::tr("Nothing was erased, because it needs the PIN.")},
         {"The system is already being changed"_L1, Device::tr("The system is being changed")},
         {"This can only be done by someone at the device"_L1, Device::tr("This can only be done by someone at the device.")},
+        {"This system is not there any more"_L1, Device::tr("This system is not there any more.")},
+        {"This device does not let another system be chosen"_L1, Device::tr("This device does not let another system be chosen from here. Its own start menu can: the key is often F12, F11, F8 or Esc, right after switching on.")},
         {"This version was just installed and is still being checked"_L1, Device::tr("This version is new here and still being checked. Try again in a few minutes.")},
     };
     for (const auto &one : known)
@@ -270,12 +320,17 @@ static QString inWords(const QString &why)
 
 void Device::ask(const QStringList &arguments, const std::function<void(bool, const QByteArray &, const QString &)> &then)
 {
+    askProgram(updater, arguments, then);
+}
+
+void Device::askProgram(const QString &program, const QStringList &arguments, const std::function<void(bool, const QByteArray &, const QString &)> &then)
+{
     auto *process = new QProcess(this);
     connect(process, &QProcess::finished, this, [process, then](int code) {
         then(code == 0, process->readAllStandardOutput(), QString::fromUtf8(process->readAllStandardError()).trimmed());
         process->deleteLater();
     });
-    process->start(updater, arguments);
+    process->start(program, arguments);
 }
 
 void Device::setUpdate(const QString &state, const QString &says)

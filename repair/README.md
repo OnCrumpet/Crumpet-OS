@@ -29,6 +29,7 @@ A new version on trial never shows it. That one goes back by itself ([docs/UPDAT
 | Go back to the version before, or use the other version | Files |
 | Look for a newer version | Files |
 | Forgot the PIN? | Everything but the PIN, after an hour |
+| Forgot the lock screen's password? On a desk only | Everything but that password, after an hour |
 | Erase everything | Nothing |
 | What went wrong | It only shows, for a photo |
 
@@ -40,6 +41,9 @@ partition cannot be opened, the PIN cannot be read either, and erasing is offere
 The files stay, and the home screen says at the next start that it was done. While there are
 children's profiles, it erases everything after that hour instead, so that no child gets rid of the
 limits quietly. So the PIN stops programs and passers-by, not someone who has the device to themselves.
+
+The password of a desk's lock screen goes the same way, whether or not there are children's profiles or a PIN. Nothing says so at the next start,
+but the lock screen no longer asks.
 
 "Repair the storage" unlocks it if that has not worked yet, and then tries, in this order: the copies of the superblock (`btrfs rescue
 super-recover`), an older root (`rescue=usebackuproot`), and dropping the log of the last seconds

@@ -147,5 +147,12 @@
  "Listen": "Hören",
  "Radio, podcasts and your own music": "Radio, Podcasts und deine eigene Musik",
  "To cast from a phone": "Vom Handy streamen",
- "First open “Cast to this TV” on the home screen.": "Öffne zuerst „Auf diesen Fernseher streamen“ auf dem Startbildschirm."
+ "First open “Cast to this TV” on the home screen.": "Öffne zuerst „Auf diesen Fernseher streamen“ auf dem Startbildschirm.",
+ "Lock the screen with a password?": "Den Bildschirm mit einem Passwort sperren?",
+ "Ask for a password": "Nach einem Passwort fragen",
+ "When the computer starts, wakes up, or was left alone for a while.": "Wenn der Computer startet, aufwacht oder eine Weile nicht benutzt wurde.",
+ "Whoever sits down at the computer can then use it.": "Wer sich an den Computer setzt, kann ihn dann benutzen.",
+ "The same password once more": "Dasselbe Passwort noch einmal",
+ "The new password, 4 characters or more": "Das neue Passwort, mindestens 4 Zeichen",
+ "A password needs 4 to 64 characters that can be typed.": "Ein Passwort braucht 4 bis 64 Zeichen, die man tippen kann."
 }

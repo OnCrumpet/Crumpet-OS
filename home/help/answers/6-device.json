@@ -13,6 +13,32 @@
    }
   },
   {
+   "id": "other-system", "ask": "I also have Windows here. How do I start it?",
+   "do": [
+    "Hold Home for the quick menu.",
+    "Below {Restart} is the other system, such as Windows. Press that line twice."
+   ],
+   "then": "That is only for this one time. When you restart or switch on again later, this device starts as usual. If no other system is listed, the device's own start menu may still have it: the key is often F12, F11, F8 or Esc, right after switching on.",
+   "rests": {
+    "home/ui/QuickMenu.qml": ["qsTr(\"Restart into %1\").arg(system.name)", "Only this time. After that, this device starts as usual."],
+    "mkosi.extra/usr/lib/crumpet-os/other-systems": ["BootNext"]
+   }
+  },
+  {
+   "id": "sleep-timer", "ask": "Can it turn itself off when I fall asleep?", "child": true,
+   "do": [
+    "Hold Home for the quick menu and choose {Sleep timer}.",
+    "Choose the minutes. In the last one you are asked whether it should stay on."
+   ],
+   "then": "What plays is paused then. Whether the TV turns off along with it is set under {TV and its remote}. An alarm does not ring while this device is off or asleep.",
+   "rests": {
+    "home/ui/QuickMenu.qml": ["label: qsTr(\"Sleep timer\")"],
+    "home/ui/Ringing.qml": ["qsTr(\"30 more minutes\")"],
+    "home/src/main.cpp": ["device.endTheDay()"],
+    "home/ui/SettingsPage.qml": ["tv.rests = !tv.rests", "label: qsTr(\"TV and its remote\")"]
+   }
+  },
+  {
    "id": "tv-together", "ask": "Can it turn on and off together with the TV?", "open": "tv",
    "do": [
     "Open {TV and its remote}. Under {Turning on and off} are three switches for it."

@@ -16,6 +16,19 @@
    }
   },
   {
+   "id": "softer", "ask": "Bangs are too loud and voices too quiet", "open": "sound",
+   "do": [
+    "Open {Sound} in the settings, or hold Home for the quick menu, and switch on {Softer loud sounds}.",
+    "Turn up {Volume} until you understand the voices. Loud sounds are then held back."
+   ],
+   "then": "It works in every app. While it is on, films with sound all around play as ordinary stereo.",
+   "rests": {
+    "home/ui/SettingsPage.qml": ["night.on = !night.on"],
+    "home/ui/QuickMenu.qml": ["label: qsTr(\"Softer loud sounds\")"],
+    "home/night/night.conf": ["filter.smart = true", "audio.position = [ FL FR ]"]
+   }
+  },
+  {
    "id": "wrong-place", "ask": "The sound comes from the wrong place", "open": "sound",
    "do": [
     "Open {Sound}. Under {Where it plays} is what can play sound right now.",

@@ -16,6 +16,7 @@ After=getty@tty1.service
 Type=oneshot
 # A new version has minutes to prove that its home screen works. It asks at the start after that.
 ExecCondition=+/bin/sh -c '! /usr/lib/crumpet-os/on-trial'
+ExecStartPre=-+/usr/lib/crumpet-os/from-installer
 ExecStart=/usr/lib/crumpet-setup/start
 User=crumpet
 WorkingDirectory=~

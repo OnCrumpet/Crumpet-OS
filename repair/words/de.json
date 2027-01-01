@@ -94,5 +94,11 @@
  "There is still too little room": "Es ist immer noch zu wenig Platz",
  "What apps can get again is gone now. The rest are your own files.": "Was Apps wieder holen können, ist jetzt weg. Der Rest sind deine eigenen Dateien.",
  "The old settings could not be moved. The disk may be full or broken.": "Die alten Einstellungen konnten nicht verschoben werden. Der Datenträger ist vielleicht voll oder defekt.",
- "The update server could not be reached, or its answer was not signed by Crumpet OS.": "Der Update-Server war nicht erreichbar, oder seine Antwort war nicht von Crumpet OS signiert."
+ "The update server could not be reached, or its answer was not signed by Crumpet OS.": "Der Update-Server war nicht erreichbar, oder seine Antwort war nicht von Crumpet OS signiert.",
+ "Forgot the lock screen's password?": "Passwort des Sperrbildschirms vergessen?",
+ "Switch the password off?": "Passwort ausschalten?",
+ "The password of the lock screen is switched off after one hour, on its own. Your files stay. Until then anyone can cancel it here.": "Das Passwort des Sperrbildschirms wird nach einer Stunde von selbst ausgeschaltet. Deine Dateien bleiben. Bis dahin kann es hier jeder abbrechen.",
+ "The password will be switched off": "Das Passwort wird bald ausgeschaltet",
+ "The password is switched off": "Das Passwort ist ausgeschaltet",
+ "You can choose a new one in the settings.": "Ein neues kannst du in den Einstellungen festlegen."
 }

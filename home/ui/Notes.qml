@@ -9,7 +9,7 @@ Window {
     transientParent: null
     LayerShell.Window.scope: "crumpet-notes"
     LayerShell.Window.layer: LayerShell.Window.LayerOverlay
-    LayerShell.Window.anchors: LayerShell.Window.AnchorTop
+    LayerShell.Window.anchors: seen ? LayerShell.Window.AnchorTop | LayerShell.Window.AnchorBottom | LayerShell.Window.AnchorLeft | LayerShell.Window.AnchorRight : LayerShell.Window.AnchorTop
     LayerShell.Window.keyboardInteractivity: LayerShell.Window.KeyboardInteractivityNone
     LayerShell.Window.exclusionZone: -1
     flags: Qt.WindowTransparentForInput
@@ -20,6 +20,8 @@ Window {
     visible: volume.shown || note !== null
     LayoutMirroring.enabled: place.rightToLeft
     LayoutMirroring.childrenInherit: true
+    /// The part of the screen that the magnifier shows, or null. What is said has to be in it, and no larger than that.
+    property var seen: null
     property bool menuOpen: false      // it shows the volume itself
 
     property var queue: Queue.none
@@ -49,7 +51,11 @@ Window {
     Timer { id: fades; interval: volume.unseen ? 6000 : 3000; onTriggered: volume.shown = false }
 
     Column {
-        anchors { top: parent.top; topMargin: 48 * Look.u; horizontalCenter: parent.horizontalCenter }
+        readonly property real less: notes.seen ? Math.min(1, 0.92 * notes.seen.width / (900 * Look.u)) : 1
+        x: (notes.seen ? notes.seen.x + notes.seen.width / 2 : notes.width / 2) - width / 2
+        y: (notes.seen ? notes.seen.y : 0) + 48 * Look.u * less
+        scale: less
+        transformOrigin: Item.Top
         spacing: 20 * Look.u
         Rectangle {
             id: volume

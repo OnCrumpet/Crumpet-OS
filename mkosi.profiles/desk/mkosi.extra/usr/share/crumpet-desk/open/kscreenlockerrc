@@ -1,0 +1,3 @@
+# Only used while the lock screen has no password (/etc/xdg/plasma-workspace/env/crumpet-lock.sh).
+[Daemon]
+LockOnStart=false
