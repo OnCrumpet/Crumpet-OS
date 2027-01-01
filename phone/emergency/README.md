@@ -53,7 +53,8 @@ Any other number is refused, or a locked phone could call anybody.
   the page says so, and a later 0 does not take it back: a second `hang-up` finds no call any more. After a 2, a `call` that
   runs goes on trying and has the last word.
 - While ModemManager does not answer, the call counts as going on, and a wish to hang up is repeated until it does. If it
-  hangs for good, `call` does not end either.
+  hangs for good, `call` does not end either. After more than 20 seconds of quiet it can say
+  "unconfirmed" although the modem did end the call.
 - The call belongs to ModemManager. If the page or this program stops, it goes on, and opening the page shows it again.
 
 The numbers at the top only fill in the number. The call is a second touch elsewhere, because pockets touch too.
