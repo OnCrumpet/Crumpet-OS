@@ -71,7 +71,7 @@ jobs:
       - run: command -v cryptsetup || { sudo apt-get update && sudo apt-get install --yes cryptsetup-bin; }
       - run: tools/test-data.sh
       - run: tools/test-beside.sh
-      - run: command -v mdir mkfs.ntfs || { sudo apt-get update && sudo apt-get install --yes mtools ntfs-3g; }
+      - run: command -v mdir && command -v mkfs.ntfs || { sudo apt-get update && sudo apt-get install --yes mtools ntfs-3g; }
       - run: sudo tools/test-installer.sh
 
   image:

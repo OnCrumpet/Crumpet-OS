@@ -50,7 +50,8 @@ in its swap. Starting to use that swap throws it away.
 - **Another system that updates itself with `systemd-sysupdate`** also calls its spare partition `_empty`. On the
   same disk, ours then refuses to update and says why, as the update could go to either. Added packages still work,
   but can go to the other one if it is large enough.
-- **Two copies of Crumpet OS** in one device have the same names, and either can start. On one disk, erasing one
+- **Two copies of Crumpet OS** in one device have the same names, and either can start. If one is an exact copy of the other, an update can
+  put its start file on the wrong one. On one disk, erasing one
   can take the files of the other.
 - **The start menu** also lists another Linux whose start files are on the same disk, and that one may come first.
 - **Test images from before this** go by the type again. Don't go back to one, or erase from one, beside another Linux.
