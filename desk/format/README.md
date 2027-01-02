@@ -19,8 +19,8 @@ The drive gets one partition, in the old kind of table (MBR) that every device r
 - A disk that is built in: udisks calls it part of the system, and lets nobody format it without an administrator.
   A chip that is soldered in and looks like a memory card (eMMC) is left out too, and so is a disk that is wired to USB inside,
   if the computer's firmware says so. Where it does not, such a disk is offered like one on a cable, unless it has a start
-  partition, as another system would. One that calls itself removable is offered too: it looks like the card in a
-  built-in reader. The other way round, a disk in a case with a hub of its own may be missing.
+  partition, as another system would. A chip inside that calls itself removable is treated the same: it looks like the
+  card in a built-in reader. So an install card in such a reader is missing, and some disks of Macs are too. The other way round, a disk in a case with a hub of its own may be missing.
 - The drive that the system runs from, also when that is a stick or a disk on a cable. Anything on it that is mounted
   outside of `/run/media`, used as swap, or part of a Btrfs over several drives rules out the whole drive.
 - The drive with the start menu that this computer started from, if that is another one.

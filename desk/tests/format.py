@@ -163,7 +163,7 @@ class WhatIsOffered(Case):
         self.started("id-SDA1")
         for name in ("sdd", "sde", "sdf"):
             self.pc.objects[f"/blocks/{name}1"][f"{D}.Block"]["HintIgnore"] = True
-        self.assertEqual(self.offered(), ["sdb", "sde", "sdf"])
+        self.assertEqual(self.offered(), ["sdb", "sde"])
 
     def test_an_install_stick_but_not_our_own_start_menu(self):
         self.pc.objects["/blocks/sdb1"][f"{D}.Block"]["HintIgnore"] = True

@@ -99,15 +99,16 @@ class Kernel:
         Their firmware can say so, but not all of it does."""
         if name.startswith("mmcblk"):
             return "outside" if read(self.block(name, "device/type")).strip() == "SD" else "inside"
-        if read(self.block(name, "removable")).strip() == "1":
-            return "outside"  # A card reader can be built in, its card is not.
+        removable = read(self.block(name, "removable")).strip() == "1"
         at = os.path.realpath(self.block(name, "device"))
         while len(at) > len(self.root) + 1:
             if os.path.exists(f"{at}/idVendor"):  # The USB device it is, and not the hub that it is plugged into.
                 says = read(f"{at}/removable").strip() if os.path.exists(f"{at}/removable") else ""
-                return {"fixed": "inside", "removable": "outside"}.get(says, "unknown")
+                if removable and says == "fixed":
+                    return "unknown"  # The card in a reader that is built in, or a chip that is built in.
+                return "outside" if removable else {"fixed": "inside", "removable": "outside"}.get(says, "unknown")
             at = os.path.dirname(at)
-        return "unknown"
+        return "outside" if removable else "unknown"
 
     def started_from(self):
         """The partition with the start menu, or None if nothing tells. It is mounted only while it is needed."""
