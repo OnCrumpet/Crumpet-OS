@@ -56,13 +56,17 @@ Window {
             pad: pinPad
             sheet: sheet
             onTell: (title, text) => window.say(title, text)
+            onPractise: lesson.begin()
         }
         Ask { id: sheet; anchors.fill: parent }
     }
 
-    Bar { id: bar; screen: window.screen; news: window.news; quiet: window.quiet; shade: shade; covered: window.covered }
-    Strip { id: strip; screen: window.screen; switcher: switcher; covered: window.covered; onHome: window.goHome() }
-    Switcher { id: switcher; screen: window.screen; onHome: windows.goHome() }
+    Bar { id: bar; screen: window.screen; news: window.news; quiet: window.quiet; shade: shade; lesson: lesson; covered: window.covered }
+    Beside { screen: window.screen; atLeft: true }
+    Beside { screen: window.screen; atLeft: false }
+    Lesson { id: lesson; screen: window.screen; above: bar.height }
+    Strip { id: strip; screen: window.screen; switcher: switcher; lesson: lesson; covered: window.covered; onHome: window.goHome() }
+    Switcher { id: switcher; screen: window.screen; above: bar.height; onHome: windows.goHome() }
     Shade {
         id: shade
         screen: window.screen
@@ -75,8 +79,8 @@ Window {
         onDroppedAll: { for (const n of window.news) notices.gone(n.id, true); window.news = [] }
         onOff: powerMenu.open()
     }
-    Glance { id: glance; screen: window.screen; shadeOpen: shade.openness > 0; ringing: window.news.find(n => n.rings) || null; onAnswered: (item, key) => window.answer(item, key); onDropped: item => window.drop(item.id, true) }
-    PinPad { id: pinPad; screen: window.screen }
+    Glance { id: glance; screen: window.screen; above: bar.height; shadeOpen: shade.openness > 0; ringing: window.news.find(n => n.rings) || null; onAnswered: (item, key) => window.answer(item, key); onDropped: item => window.drop(item.id, true) }
+    PinPad { id: pinPad; screen: window.screen; above: bar.height }
     PowerMenu { id: powerMenu; screen: window.screen }
     // The forecast is only asked for while somebody can see it.
     Timer { interval: 60000; repeat: true; triggeredOnStart: true; running: windows.atHome && !power.locked; onTriggered: bells.lookOut() }

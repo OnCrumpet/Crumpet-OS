@@ -7,6 +7,7 @@ import "../ui"
 Window {
     id: switcher
     signal home
+    property real above                // how high the bar is, which is not part of the apps
     transientParent: null
     LayerShell.Window.scope: "crumpet-switcher"
     LayerShell.Window.layer: LayerShell.Window.LayerTop
@@ -170,7 +171,7 @@ Window {
                     radius: width / 18
                     color: card.app.colour || Look.surface
                 }
-                Image { id: shot; anchors { fill: parent; topMargin: 30 * Look.u; bottomMargin: 22 * Look.u } source: card.app.picture || ""; cache: false; asynchronous: false
+                Image { id: shot; anchors { fill: parent; topMargin: switcher.above; bottomMargin: 22 * Look.u } source: card.app.picture || ""; cache: false; asynchronous: false
                     // It may be from before the phone was turned.
                     fillMode: Image.PreserveAspectCrop; verticalAlignment: Image.AlignTop }
                 // Its icon and name, above it. They keep their size whatever the card does.

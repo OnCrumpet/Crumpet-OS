@@ -6,6 +6,7 @@ Rectangle {
     id: page
     signal ask(var what)
     signal tell(string title, string text)
+    signal practise
     property var pad                   // PinPad.qml
     readonly property var lockPin: pin // Inside PinTalk "pin" is its own.
     property var sheet                 // Ask.qml
@@ -206,6 +207,7 @@ Rectangle {
             { kind: "go", label: qsTr("Go back to Plasma Mobile"), about: qsTr("KDE's interface for phones. You can return from there."), sign: "restart",
               run: () => ask({ title: qsTr("Go back to Plasma Mobile?"), text: qsTr("Open apps are closed. To return, open “Crumpet's own home screen” there."), choices: [
                   { label: qsTr("Go back"), sign: "restart", run: () => power.usePlasma() }, { label: qsTr("Stay here"), sign: "home" }] }) },
+            { kind: "go", label: qsTr("Practise the swipes"), about: qsTr("How to go home, change the app and see what is new."), sign: "phone", run: () => practise() },
             { kind: "head", label: qsTr("Make it yours") },
             { kind: "says", label: qsTr("Every page is a plain file"), about: qsTr("Copy one from /usr/share/crumpet-home/phone to ~/.local/share/crumpet-home/phone and change it. If it does not work, the original is used.") }]
     }

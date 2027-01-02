@@ -7,6 +7,7 @@ import "../ui"
 Window {
     id: strip
     property var switcher
+    property var lesson                // while it is there, a swipe is only practice
     property bool covered: false       // a dark page is over the light of the home screen
     signal home
     transientParent: null
@@ -43,12 +44,14 @@ Window {
         onPositionChanged: mouse => {
             touch.move(mouse.x / Look.u, mouse.y / Look.u)
             const x = mouse.x - from.x, y = from.y - mouse.y
+            if (strip.lesson?.visible) return
             if (!carries && Math.hypot(x, y) > 7 * Look.u) { carries = true; strip.switcher.begin() }
             if (carries) strip.switcher.carry(x, Math.max(0, y))
         }
         onReleased: {
             const means = touch.end()
             if (carries) strip.switcher.end(means)
+            else if (strip.lesson?.visible) { strip.lesson.did(means); return }
             if (means === "home") strip.home()
         }
         onCanceled: if (carries) strip.switcher.end("stay")

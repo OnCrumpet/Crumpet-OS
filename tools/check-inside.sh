@@ -1,7 +1,7 @@
 #!/bin/bash
 # Runs inside a started image, put there by check.py from outside. Reports on the
 # port check.py added: "CHECK ok|FAIL what" for each check, "CHECK shot NAME" when there is something
-# to take a picture of, "CHECK differ ONE OTHER" when two pictures should not show the same,
+# to take a picture of, "CHECK differ ONE OTHER [SHARE]" when two pictures should not show the same, in more than 0.3 of them or that share,
 # "CHECK key KEY..." for keys to press, "CHECK hands off" and "CHECK hands on" around what a key
 # pressed each minute would disturb, and "CHECK end" last. On a phone also "CHECK modem ..." for
 # what the pretend modem should do (see modem.py), and "CHECK modem-did ..." for what it should have

@@ -31,7 +31,9 @@ Window {
 
     Behavior on openness { enabled: !shade.held; NumberAnimation { duration: Look.smooth; easing.type: Easing.OutCubic } }
     function pull(way) { held = true; openness = Math.max(0, Math.min(1, way / (height * 0.55))) }
-    function settle(speed) { held = false; openness = speed > 250 || (openness > 0.3 && speed > -250) ? 1 : 0 }
+    /// Whether it stays open when a finger that brought it this far lets go. The lesson asks for the same.
+    function stays(openness, speed) { return speed > 250 || (openness > 0.3 && speed > -250) }
+    function settle(speed) { held = false; openness = stays(openness, speed) ? 1 : 0 }
     function show() { held = false; openness = 1 }
     function hide() { held = false; openness = 0 }
     onVisibleChanged: if (visible) network.look()
@@ -39,11 +41,12 @@ Window {
     Rectangle { anchors.fill: parent; color: "#b305070b"; opacity: shade.openness; MouseArea { anchors.fill: parent; onClicked: shade.hide() } }
     Rectangle {
         id: panel
-        anchors.horizontalCenter: parent.horizontalCenter
+        // Between what is cut out of the screen at its sides.
+        anchors { horizontalCenter: parent.horizontalCenter; horizontalCenterOffset: (cutout.left - cutout.right) / 2 }
         // On its side, a phone is too low for all of it: what apps said goes beside the switches.
         readonly property bool wide: shade.width > shade.height
         readonly property real column: (width - (wide ? 58 : 36) * Look.u) / (wide ? 2 : 1)
-        width: Math.min(parent.width, (wide ? 820 : 480) * Look.u)
+        width: Math.min(parent.width - cutout.left - cutout.right, (wide ? 820 : 480) * Look.u)
         height: Math.min(Math.max(inside.y + inside.height, news.y + news.height) + 26 * Look.u, shade.height - 20 * Look.u)
         y: -height * (1 - shade.openness)
         color: "#f7101420"
@@ -59,7 +62,7 @@ Window {
         }
         Column {
             id: inside
-            x: 18 * Look.u; y: 16 * Look.u
+            x: 18 * Look.u; y: Math.max(16 * Look.u, cutout.top + 6 * Look.u)
             width: panel.column
             spacing: 14 * Look.u
             Item {

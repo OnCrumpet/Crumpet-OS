@@ -28,13 +28,13 @@ find_package(PolkitQt6-1 REQUIRED)
 # What knows the device is the TV's.
 set(shared ${CMAKE_CURRENT_SOURCE_DIR}/../home)
 add_executable(crumpet-phone
-    src/main.cpp src/swipe.cpp src/touch.h src/battery.cpp src/lights.cpp src/power.cpp src/startcode.cpp
+    src/main.cpp src/swipe.cpp src/touch.h src/cutout.cpp src/battery.cpp src/lights.cpp src/power.cpp src/startcode.cpp
     ${shared}/src/agent.cpp ${shared}/src/apps.cpp ${shared}/src/bluetooth.cpp ${shared}/src/decide.cpp ${shared}/src/device.cpp ${shared}/src/fetch.cpp ${shared}/src/keys.cpp ${shared}/src/news.cpp ${shared}/src/question.cpp ${shared}/src/saves.cpp
     ${shared}/src/network.cpp ${shared}/src/notices.cpp ${shared}/src/pictures.cpp ${shared}/src/pin.cpp
     ${shared}/src/sound.cpp ${shared}/src/turning.cpp ${shared}/src/windows.cpp ${shared}/weather/src/clock.cpp
     ${shared}/setup/src/setup.cpp ${shared}/setup/src/choose.cpp)
 set(UI "${CMAKE_INSTALL_DATADIR}/crumpet-home")
-target_compile_definitions(crumpet-phone PRIVATE UI_DIR="${CMAKE_INSTALL_FULL_DATADIR}/crumpet-home")
+target_compile_definitions(crumpet-phone PRIVATE UI_DIR="${CMAKE_INSTALL_FULL_DATADIR}/crumpet-home" SCREENS_DIR="${CMAKE_INSTALL_FULL_DATADIR}/crumpet-phone/screens")
 target_link_libraries(crumpet-phone PRIVATE Qt6::Quick Qt6::DBus Qt6::Svg ICU::i18n ICU::uc KF6::ConfigCore KF6::Service KF6::KIOGui
     KF6::GlobalAccel KF6::IdleTime KF6::PulseAudioQt KF6::Screen KF6::ScreenDpms KF6::NetworkManagerQt KF6::BluezQt
     Plasma::KWaylandClient LayerShellQt::Interface PolkitQt6-1::Agent)
@@ -50,6 +50,11 @@ target_link_libraries(crumpet-phone PRIVATE Qt6::WaylandClient PkgConfig::WAYLAN
 add_executable(swipe-test tests/swipe.cpp src/swipe.cpp)
 target_link_libraries(swipe-test PRIVATE Qt6::Test)
 add_test(NAME swipe COMMAND swipe-test)
+add_executable(cutout-test tests/cutout.cpp src/cutout.cpp)
+target_compile_definitions(cutout-test PRIVATE SCREENS_DIR="")
+target_link_libraries(cutout-test PRIVATE Qt6::Gui Qt6::Svg Qt6::Test)
+add_test(NAME cutout COMMAND cutout-test)
+set_tests_properties(cutout PROPERTIES ENVIRONMENT QT_QPA_PLATFORM=offscreen)
 add_executable(words-test tests/words.cpp)
 target_compile_definitions(words-test PRIVATE ROOT_DIR="${CMAKE_CURRENT_SOURCE_DIR}/..")
 target_link_libraries(words-test PRIVATE Qt6::Test)
