@@ -36,7 +36,7 @@ last page before installing says it again, with the partitions that go by name.
 **What other installers have and this one does not:** choosing a place for each folder, other file systems, LVM, a system
 on a RAID, and installing anew while keeping the files of before. Crumpet OS updates as a whole, goes back as a whole and erases in seconds, and its partitions are what
 makes that work. Other partitions can be made in the terminal, and stay as they are. Making a partition of another system smaller is left to that
-system, or to the terminal.
+system, or to the terminal. Only when Crumpet OS is installed [from a running Linux](FROM-MARKET.md#next-to-the-linux-that-is-running), it does that.
 
 ## Why it is like that
 

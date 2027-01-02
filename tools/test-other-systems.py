@@ -158,6 +158,55 @@ class Others(unittest.TestCase):
         os.makedirs(os.path.dirname(path), exist_ok=True)
         self.write(path, b"")
 
+    def order(self):
+        return list(struct.unpack(f"<{len(self.o.variable('BootOrder')) // 2}H", self.o.variable("BootOrder")))
+
+    def test_our_own_place_in_the_list(self):
+        # bootctl makes two, and firmware one more by itself. With any of them in front, we would not come
+        # once but always.
+        self.has(entry("Windows Boot Manager", WIN, WINDOWS), entry("UEFI OS", OURS, r"\EFI\BOOT\BOOTX64.EFI"),
+                 entry("Linux Boot Manager", OURS, r"\EFI\systemd\systemd-bootx64.efi"), entry("Fedora", LIN, r"\EFI\fedora\shimx64.efi"),
+                 entry("Fallback Linux Boot Manager", OURS, r"\EFI\systemd\systemd-boot-fallbackx64.efi"), order=[4, 2, 3, 1, 0])
+        self.assertEqual(self.run_as("start", OURS.upper(), "once"), 0)
+        self.assertEqual((self.order(), self.next()), ([3, 0, 2, 4, 1], b"\2\0"))
+        self.assertEqual(self.run_as("start", OURS, "first"), 0)
+        self.assertEqual(self.order(), [2, 4, 1, 3, 0])
+        # It may be in the list only once, and is the one to come next only if that is asked for.
+        self.o.set_next(None)
+        self.assertEqual(self.run_as("start", OURS, "last"), 0)
+        self.assertEqual((self.order(), self.next()), ([3, 0, 2, 4, 1], b""))
+        self.assertEqual(self.run_as("start", OURS, "first"), 0)
+        self.assertEqual(self.run_as("start", GONE, "first"), "The firmware does not know it.")
+        self.assertEqual(self.order(), [2, 4, 1, 3, 0])
+
+    def test_one_that_is_not_in_the_order(self):
+        self.has(entry("Fedora", LIN, r"\EFI\fedora\shimx64.efi"), entry("Linux Boot Manager", OURS, r"\EFI\systemd\systemd-bootx64.efi"), order=[0])
+        self.run_as("start", OURS, "once")
+        self.assertEqual(self.order(), [0, 1])
+
+    def test_taking_one_out(self):
+        self.has(entry("Linux Boot Manager", OURS, r"\EFI\systemd\systemd-bootx64.efi"), entry("Fedora", LIN, r"\EFI\fedora\shimx64.efi"),
+                 entry("UEFI OS", LIN, r"\EFI\BOOT\BOOTX64.EFI"), entry("Windows Boot Manager", WIN, WINDOWS))
+        self.o.set_next("0003")
+        self.assertEqual(self.run_as("forget", LIN.upper()), 0)
+        self.assertEqual(self.next(), b"\3\0")
+        self.assertEqual(self.order(), [0, 3])
+        self.assertEqual(sorted(n for n in os.listdir(self.o.VARS) if n.startswith("Boot0")), [f"Boot000{n}-{self.o.FIRMWARE}" for n in (0, 3)])
+        self.assertEqual(self.run_as("forget", GONE), 0)
+        self.assertEqual(self.run_as("forget", WIN), 0)
+        self.assertEqual((self.order(), self.next()), ([0], b""))
+        self.assertEqual(self.run_as("forget", GONE), 0)
+        self.assertEqual(self.order(), [0])
+
+    def test_an_order_that_is_not_kept(self):
+        # Then it is still gone, as the firmware passes over what is not there.
+        self.has(entry("Linux Boot Manager", OURS, r"\EFI\systemd\systemd-bootx64.efi"), entry("Fedora", LIN, r"\EFI\fedora\shimx64.efi"))
+        self.o.set_order = lambda numbers: sys.exit("The firmware did not keep it.")
+        self.assertEqual(self.run_as("start", OURS, "once"), "The firmware did not keep it.")
+        self.assertEqual(self.next(), b"")
+        self.assertEqual(self.run_as("forget", OURS), "The firmware did not keep it.")
+        self.assertEqual([part for _, part, _ in self.o.entries().values()], [LIN])
+
     def test_choosing(self):
         self.has(*[entry("x", None, "")] * 10, entry("Windows Boot Manager", WIN, WINDOWS))
         self.there(1)

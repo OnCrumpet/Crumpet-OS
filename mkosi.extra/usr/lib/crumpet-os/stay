@@ -1,0 +1,17 @@
+#!/bin/bash
+# After installing from another system (docs/FROM-MARKET.md) the firmware starts Crumpet OS once, and keeps the other
+# one first. So whatever goes wrong here, the next start leads back to where the person came from. Somebody who went
+# through the first setup has a picture, sound, and something to steer with, and the home screen shows that the
+# rest works too. From then on Crumpet OS is first.
+#   stay once   at every start: if the power went before the installer had put Crumpet OS behind the other one, it does so itself
+files=$(bootctl --print-esp-path) || { echo "The start files were not found." >&2; exit 1; }
+[ -e "$files/crumpet-once" ] || exit 0
+here=$(findmnt -nro PARTUUID "$files" | tail -n 1)
+[ "${1:-}" != once ] || exec /usr/lib/crumpet-os/other-systems start "$here" last
+[ -e /usr/lib/crumpet-os/no-setup ] || [ -e /var/lib/crumpet-os/settings/setup/done ] ||
+  { echo "The first setup was not finished, so the next start leads back to the system of before."; exit 0; }
+/usr/lib/crumpet-os/home-is-up || exit
+# If this fails, the next time Crumpet OS starts it is tried again.
+/usr/lib/crumpet-os/other-systems start "$here" first || exit
+rm -f "$files/crumpet-once"; sync
+echo "From now on this device starts Crumpet OS."

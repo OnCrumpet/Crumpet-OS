@@ -1,0 +1,14 @@
+[Unit]
+Description=Leave the Other System First Until Crumpet OS Has Proven Itself
+# The stick has no start files of its own that are mounted.
+ConditionKernelCommandLine=!crumpet.install
+ConditionKernelCommandLine=!crumpet.try
+RequiresMountsFor=/boot
+Before=display-manager.service
+
+[Service]
+Type=oneshot
+ExecStart=/usr/lib/crumpet-os/stay once
+
+[Install]
+WantedBy=multi-user.target

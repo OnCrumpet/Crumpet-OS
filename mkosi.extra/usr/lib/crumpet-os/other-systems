@@ -5,6 +5,12 @@ other-systems list       as JSON: [{"id": "0003", "name": "Windows", "disk": "Sa
 other-systems next ID    the firmware starts that one at the next start, and only then. Ends with 3 if it is gone
 other-systems next none  takes that back
 
+For the installer and for the first start after it. PART is the number (PARTUUID) of a partition with start files:
+other-systems start PART once    the system there comes at the next start, and only then. It is last in the list
+other-systems start PART first   it is first in the list from now on
+other-systems start PART last    it is last in the list, and nothing else
+other-systems forget PART...     takes what starts from there out of the list
+
 The firmware starts it itself, as if it was chosen in the device's own start menu. Starting Windows from our
 start menu instead would change what BitLocker measures, and it would ask for its recovery key.
 """
@@ -78,12 +84,11 @@ def read_entry(raw):
 
 def entries():
     """Every entry by its number, in the order in which the firmware goes through them."""
-    order = [f"{n:04X}" for n, in struct.iter_unpack("<H", variable("BootOrder")[:len(variable("BootOrder")) & ~1])]
     try:
         there = sorted(m[1] for m in (re.fullmatch(rf"Boot([0-9A-F]{{4}})-{FIRMWARE}", f) for f in os.listdir(VARS)) if m)
     except OSError:
         return {}
-    numbers = [n for n in dict.fromkeys(order) if n in there] + [n for n in there if n not in order]
+    numbers = [n for n in dict.fromkeys(order()) if n in there] + [n for n in there if n not in order()]
     return {n: entry for n in numbers if (entry := read_entry(variable(f"Boot{n}")))}
 
 
@@ -170,15 +175,59 @@ def set_next(number):
         with contextlib.suppress(FileNotFoundError):
             os.unlink(path)
         return
-    # Kept when the power is off, for the firmware and for us. It has to be a single write.
-    new = struct.pack("<IH", 7, int(number, 16))
-    handle = os.open(path, os.O_WRONLY | os.O_CREAT, 0o644)
+    keep("BootNext", struct.pack("<H", int(number, 16)))
+
+
+def keep(name, raw):
+    """Kept when the power is off, for the firmware and for us. It has to be a single write."""
+    handle = os.open(f"{VARS}/{name}-{FIRMWARE}", os.O_WRONLY | os.O_CREAT | os.O_TRUNC, 0o644)
     try:
-        os.write(handle, new)
+        os.write(handle, struct.pack("<I", 7) + raw)
     finally:
         os.close(handle)
-    if variable("BootNext") != new[4:]:
+    if variable(name) != raw:
         sys.exit("The firmware did not keep it.")
+
+
+def order():
+    raw = variable("BootOrder")
+    return [f"{n:04X}" for n, in struct.iter_unpack("<H", raw[:len(raw) & ~1])]
+
+
+def set_order(numbers):
+    if numbers != order():
+        keep("BootOrder", b"".join(struct.pack("<H", int(n, 16)) for n in numbers))
+
+
+def start(part, when):
+    """bootctl makes two: ours, and one behind it that starts the start menu of before if that is damaged. The firmware adds more
+    of its own for each disk. All of them lead to us, so they keep together."""
+    found = [(file.lower().startswith("\\efi\\boot\\"), "fallback" in name.lower() or "fallback" in file.lower(), n)
+             for n, (name, of, file) in entries().items() if of == part.lower() and file.lower().startswith(("\\efi\\boot\\", "\\efi\\systemd\\"))]
+    if not found:
+        sys.exit("The firmware does not know it.")
+    ours = [n for *_, n in sorted(found)]
+    number, others = ours[0], [n for n in order() if n not in ours]
+    if when == "first":
+        set_order([*ours, *others])
+    else:
+        # In this order: if the power goes in between, the device starts as before.
+        set_order([*others, *ours])
+        if when == "once":
+            set_next(number)
+
+
+def forget(parts):
+    parts = {part.lower() for part in parts}
+    gone = [n for n, (_, part, _) in entries().items() if part in parts]
+    # The firmware passes over numbers that lead nowhere, so this comes first.
+    for number in gone:
+        with contextlib.suppress(OSError):
+            os.unlink(f"{VARS}/Boot{number}-{FIRMWARE}")
+    if gone:
+        set_order([n for n in order() if n not in gone])
+        if (raw := variable("BootNext")) and f"{int.from_bytes(raw[:2], 'little'):04X}" in gone:
+            set_next(None)
 
 
 def main():
@@ -192,6 +241,10 @@ def main():
             print("This system is not there any more.", file=sys.stderr)
             sys.exit(3)
         set_next(sys.argv[2])
+    elif len(sys.argv) == 4 and sys.argv[1] == "start" and sys.argv[3] in ("once", "first", "last"):
+        start(*sys.argv[2:])
+    elif len(sys.argv) > 2 and sys.argv[1] == "forget":
+        forget(sys.argv[2:])
     else:
         sys.exit(__doc__)
 

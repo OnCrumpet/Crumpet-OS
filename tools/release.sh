@@ -37,7 +37,7 @@ describe() {
       --arg sha256 "$(sha256sum "$file" | cut -d' ' -f1)" --argjson bytes "$(stat -c %s "$file")" \
       --argjson unpacked "$(xz --robot --list "$file" | awk '$1 == "totals" {print $5}')" \
       '{$file, $for, $edition, $processor, $version, $bytes, $unpacked, $sha256, $unpacked_sha256}' || return
-  done | jq -s '{format: 1, version: (.[0].version // ""), plan: 1, files: map(del(.version)),
+  done | jq -s '{format: 1, version: (.[0].version // ""), plan: 1, beside_running: true, files: map(del(.version)),
     needs: {uefi: true, secure_boot: false, memory_bytes: 4000000000, stick_bytes: 16000000000,
       disk_bytes: 21474836480, free_bytes_beside: 34359738368}}' > crumpet-os.json
 }

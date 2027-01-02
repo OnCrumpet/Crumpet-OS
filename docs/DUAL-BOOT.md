@@ -13,8 +13,11 @@ The [installer](INSTALLING.md) shows every disk with what is on it. Where there 
 | A disk without that room | The whole disk, or the room of partitions that are marked for deleting under "Advanced". For Windows it says how to make room there |
 | A second disk | The whole second disk, and the first one stays as it is |
 
-It does not make a partition of another system smaller: if the power goes while that runs, files can be lost, and each
-system has a tool of its own for it. Choose which system starts in the device's start menu. Windows may put
+From a stick it does not make a partition of another system smaller: if the power goes while that runs, files can be lost, and each
+system has a tool of its own for it. A running Linux with Btrfs is the exception, as Btrfs does this while it is in use and keeps
+everything when it is cut off ([how](FROM-MARKET.md#next-to-the-linux-that-is-running)): first `/usr/lib/crumpet-os/running-linux` has the files
+move out of the end, then it asks the disk whether they did, and only then the partition ends earlier. Our partition for files comes
+right behind it, and the system after that. Choose which system starts in the device's start menu. Windows may put
 itself first again after an update.
 
 While it writes, our partitions have types that nobody uses, so that no system takes them for its own. Both get their
@@ -53,6 +56,8 @@ in its swap. Starting to use that swap throws it away.
 - **Two copies of Crumpet OS** in one device have the same names, and either can start. If one is an exact copy of the other, an update can
   put its start file on the wrong one. On one disk, erasing one
   can take the files of the other.
+- **Going back to the Linux it was installed from** ("back" in [FROM-MARKET.md](FROM-MARKET.md)) takes an `_empty` only if it lies right beside
+  the one system partition of ours, or is as large and was made right before or after it. Another one stays, and is then to be deleted by hand.
 - **The start menu** also lists another Linux whose start files are on the same disk, and that one may come first.
 - **Test images from before this** go by the type again. Don't go back to one, or erase from one, beside another Linux.
 - **The other system** may not be as careful with our partitions. What its installer does is not in our hands.
