@@ -24,5 +24,8 @@
  "A password needs 4 to 64 characters that can be typed.": "Ein Passwort braucht 4 bis 64 Zeichen, die man tippen kann.",
  "This could not be kept. The storage may be full.": "Das konnte nicht gespeichert werden. Vielleicht ist der Speicher voll.",
  "This can only be done by someone at the device.": "Das kann nur jemand direkt am Gerät tun.",
- "This could not be kept. The disk may be full.": "Das konnte nicht gespeichert werden. Vielleicht ist der Speicher voll."
+ "This could not be kept. The disk may be full.": "Das konnte nicht gespeichert werden. Vielleicht ist der Speicher voll.",
+ "Turn with the computer": "Mit dem Computer drehen",
+ "Off: the picture stays as it is. Press to let it turn.": "Aus: Das Bild bleibt, wie es ist. Drücken, damit es sich dreht.",
+ "On, while it is used as a tablet. Press to keep the picture as it is.": "An, solange er als Tablet benutzt wird. Drücken, damit das Bild bleibt, wie es ist."
 }

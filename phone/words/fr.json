@@ -81,5 +81,12 @@
  "The start code could not be kept. Nothing is lost. Try again.": "Le code de démarrage n'a pas pu être enregistré. Rien n'est perdu. Réessayez.",
  "That is neither the start code nor the recovery key.": "Ce n'est ni le code de démarrage ni la clé de secours.",
  "The code counts, but an old key could not be destroyed. Restart the phone and choose a code once more.": "Le code est actif, mais une ancienne clé n'a pas pu être détruite. Redémarrez le téléphone et choisissez à nouveau un code.",
- "The PIN of the lock screen": "Le code PIN de l'écran de verrouillage"
+ "The PIN of the lock screen": "Le code PIN de l'écran de verrouillage",
+ "Turn with the phone": "Pivoter avec le téléphone",
+ "Turning": "Rotation",
+ "Automatic": "Automatique",
+ "Locked": "Verrouillée",
+ "The screen stays as it is. To keep it on its side, switch this on, turn the phone, and switch it off again.": "L’écran reste tel quel. Pour le garder à l’horizontale, activez ceci, tournez le téléphone, puis désactivez-le.",
+ "Hold the phone on its side, and the screen and the apps turn along.": "Tenez le téléphone à l’horizontale : l’écran et les applis pivotent avec lui.",
+ "The screen could not be changed": "Impossible de modifier l’écran"
 }

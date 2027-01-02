@@ -105,6 +105,8 @@ Rectangle {
     function screenLines() {
         const lines = []
         if (lights.hasScreen) lines.push({ kind: "slider", label: qsTr("Brightness"), sign: "sun", says: lights.screen + "%", value: lights.screen, change: value => lights.screen = value })
+        if (turning.able) lines.push({ kind: "switch", label: qsTr("Turn with the phone"), sign: "turning", value: !turning.locked, run: () => turning.locked = !turning.locked,
+            about: turning.locked ? qsTr("The screen stays as it is. To keep it on its side, switch this on, turn the phone, and switch it off again.") : qsTr("Hold the phone on its side, and the screen and the apps turn along.") })
         lines.push({ kind: "head", label: qsTr("Size of words and pictures, on the home screen") })
         for (const [size, label] of [[0.9, qsTr("Smaller")], [1, qsTr("Usual")], [1.1, qsTr("Larger")], [1.2, qsTr("Very large")]])
             lines.push({ kind: "choice", label: label, value: Math.abs(device.size - size) < 0.04, run: () => device.size = size })

@@ -12,6 +12,7 @@
 #include "../../home/src/pin.h"
 #include "startcode.h"
 #include "../../home/src/sound.h"
+#include "../../home/src/turning.h"
 #include "../../home/src/windows.h"
 #include "../../home/setup/src/setup.h"
 #include "../../home/weather/src/clock.h"
@@ -70,12 +71,17 @@ int main(int argc, char **argv)
     if (qgetenv("TZ").isEmpty())
         qputenv("TZ", device.zone().toUtf8());
     // A card in the switcher is the whole app, sharp enough to start out as large as the screen.
-    if (const QScreen *screen = app.primaryScreen()) {
+    const auto cards = [&device](const QRect &screen) {
         // The bar and the strip, 30 and 22 of the units in Size.qml, are not the app's.
-        QSize whole = screen->size();
+        QSize whole = screen.size();
         whole.rheight() -= qRound(52 * device.size() * qMin(whole.width(), whole.height()) / 390.0);
-        const QSize size = whole.scaled(720, 1600, Qt::KeepAspectRatio);
-        Pictures::cardSize(size, size.width() / 18);
+        const bool wide = whole.width() > whole.height();
+        const QSize size = whole.scaled(wide ? 1600 : 720, wide ? 720 : 1600, Qt::KeepAspectRatio);
+        Pictures::cardSize(size, qMin(size.width(), size.height()) / 18);
+    };
+    if (const QScreen *screen = app.primaryScreen()) {
+        cards(screen->geometry());
+        QObject::connect(screen, &QScreen::geometryChanged, &app, cards);
     }
     Apps apps;
     QObject::connect(&place, &Setup::localeSaved, &apps, &Apps::readAgain, Qt::QueuedConnection);
@@ -92,6 +98,7 @@ int main(int argc, char **argv)
     Agent agent;
     Power power;
     Touch touch;
+    Turning turning(Turning::When::Always);
     // Of what it knows only the weather is shown here: KDE's clock has the timers and alarms.
     Clock bells(false);
     QObject::connect(&keys, &Keys::volume, &sound, &Sound::step);
@@ -103,7 +110,7 @@ int main(int argc, char **argv)
         Pictures::provideTo(engine, files + u"/phone"_s);
         const std::initializer_list<std::pair<const char *, QObject *>> known = {
             {"apps", &apps}, {"windows", &windows}, {"keys", &keys}, {"sound", &sound}, {"network", &network}, {"bluetooth", &bluetooth}, {"device", &device},
-            {"notices", &notices}, {"battery", &battery}, {"lights", &lights}, {"power", &power}, {"pin", &pin}, {"systemPin", &systemPin}, {"startCode", &startCode}, {"agent", &agent}, {"touch", &touch}, {"place", &place}, {"bells", &bells}};
+            {"notices", &notices}, {"battery", &battery}, {"lights", &lights}, {"power", &power}, {"pin", &pin}, {"systemPin", &systemPin}, {"startCode", &startCode}, {"agent", &agent}, {"touch", &touch}, {"turning", &turning}, {"place", &place}, {"bells", &bells}};
         for (const auto &[name, object] : known)
             engine->rootContext()->setContextProperty(QLatin1String(name), object);
         QObject::connect(&place, &Setup::spoken, engine, &QQmlEngine::retranslate);

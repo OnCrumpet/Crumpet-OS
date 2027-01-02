@@ -217,13 +217,19 @@ QString Pictures::colourOf(const QString &icon)
 
 void Pictures::cardSize(const QSize &size, int corner)
 {
+    const QMutexLocker locked(&s_lock);
     s_card = size;
     s_corner = corner;
 }
 
 QImage Pictures::card(const QImage &window)
 {
-    QImage small(s_card, QImage::Format_ARGB32_Premultiplied);
+    // This runs beside the screen, and a phone may be turned meanwhile.
+    s_lock.lock();
+    const QSize size = s_card;
+    const int corner = s_corner;
+    s_lock.unlock();
+    QImage small(size, QImage::Format_ARGB32_Premultiplied);
     small.fill(Qt::transparent);
     const QImage scaled = window.scaled(small.size(), Qt::KeepAspectRatioByExpanding, Qt::SmoothTransformation);
     QBrush brush(scaled.convertToFormat(QImage::Format_RGB32));
@@ -232,7 +238,7 @@ QImage Pictures::card(const QImage &window)
     painter.setRenderHint(QPainter::Antialiasing);
     painter.setPen(QPen(QColor(255, 255, 255, 40), 3));
     painter.setBrush(brush);
-    painter.drawRoundedRect(QRectF(small.rect()).adjusted(1, 1, -1, -1), s_corner, s_corner);
+    painter.drawRoundedRect(QRectF(small.rect()).adjusted(1, 1, -1, -1), corner, corner);
     return small;
 }
 

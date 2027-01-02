@@ -24,5 +24,8 @@
  "A password needs 4 to 64 characters that can be typed.": "パスワードは、入力できる文字で 4～64 文字にしてください。",
  "This could not be kept. The storage may be full.": "保存できませんでした。ストレージがいっぱいかもしれません。",
  "This can only be done by someone at the device.": "これはデバイスの前にいる人だけができます。",
- "This could not be kept. The disk may be full.": "保存できませんでした。ストレージがいっぱいかもしれません。"
+ "This could not be kept. The disk may be full.": "保存できませんでした。ストレージがいっぱいかもしれません。",
+ "Turn with the computer": "コンピューターに合わせて回転",
+ "Off: the picture stays as it is. Press to let it turn.": "オフ：画面は今の向きのままです。押すと回転するようになります。",
+ "On, while it is used as a tablet. Press to keep the picture as it is.": "タブレットとして使っている間はオンです。押すと今の向きのままになります。"
 }
