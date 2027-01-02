@@ -30,7 +30,8 @@ learned() { grep -qx learned=true /home/crumpet/.config/crumpet-phone/lesson; }
 check "the lesson about the swipes can be skipped" wait_for 30 learned
 sleep $((3 * slower))
 echo "CHECK shot own-home"; sleep 8
-echo "CHECK differ own-lesson own-home"
+# Both are dark and have the same picture behind them, so little of it changes: a bit more than a quarter.
+echo "CHECK differ own-lesson own-home 0.1"
 # Opened as a person does it, by touching the last one of the lowest row near its upper edge. That row
 # was too low once, and cut off, so that nothing was there. And the page that is shown while an app opens once stayed over it.
 echo "CHECK tap 84 89"

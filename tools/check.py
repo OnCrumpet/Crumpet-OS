@@ -129,10 +129,10 @@ def picture(name):
     return len(colours) > 50 and black < 0.995 * 320 * 180
 
 
-def differ(one, other):
-    """Whether two pictures show something else, not only another time on the clock."""
+def differ(one, other, share=0.3):
+    """Whether two pictures show something else, not only another time on the clock: in more than this share of them."""
     changed = ImageChops.difference(tiny(one), tiny(other)).convert("L").point(lambda grey: 255 * (grey > 12))
-    return changed.histogram()[255] > 0.3 * 320 * 180
+    return changed.histogram()[255] > share * 320 * 180
 
 
 ACCENT = (0xf0, 0xa0, 0x70)  # repair/src/page.cpp
@@ -329,8 +329,8 @@ try:
             elif line in ("CHECK hands off", "CHECK hands on"):
                 hands_on, touched = line.endswith("on"), time.monotonic()
             elif line.startswith("CHECK differ "):
-                one, other = line.split()[2:]
-                if not differ(one, other):
+                one, other, *share = line.split()[2:]
+                if not differ(one, other, *map(float, share)):
                     failed.append(f"the pictures of {one} and {other} show the same")
             elif line.startswith("CHECK alike "):
                 one, other = line.split()[2:]
