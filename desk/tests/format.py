@@ -80,6 +80,12 @@ class Case(unittest.TestCase):
         self.pc.ready()
         return [one["at"].rsplit("/", 1)[1] for one in engine.sticks(self.pc.objects)]
 
+    def started(self, partition):
+        folder = f"{self.pc.root}/sys/firmware/efi/efivars"
+        os.makedirs(folder, exist_ok=True)
+        with open(f"{folder}/LoaderDevicePartUUID-4a67b082-0a4c-41cf-b6c7-440b29bb8c4f", "wb") as f:
+            f.write(b"\6\0\0\0" + f"{partition}\0".encode("utf-16-le"))
+
     def id(self, name="sdb"):
         return engine.kernel.id(name)
 
@@ -153,14 +159,17 @@ class WhatIsOffered(Case):
             self.pc.disk(name, 1, removable=removable)
             wire(name, says)
         self.assertEqual(self.offered(), ["sdb", "sdd", "sde", "sdf"])
+        # Another system on a disk that may be built in, and an install disk that is certainly not.
+        self.started("id-SDA1")
+        for name in ("sdd", "sde", "sdf"):
+            self.pc.objects[f"/blocks/{name}1"][f"{D}.Block"]["HintIgnore"] = True
+        self.assertEqual(self.offered(), ["sdb", "sde", "sdf"])
 
     def test_an_install_stick_but_not_our_own_start_menu(self):
         self.pc.objects["/blocks/sdb1"][f"{D}.Block"]["HintIgnore"] = True
         self.assertEqual(self.offered(), [])  # Nothing tells what this computer started from.
         for started, offered in (("id-SDB1", []), ("id-SDA1", ["sdb"])):
-            os.makedirs(f"{self.pc.root}/sys/firmware/efi/efivars", exist_ok=True)
-            with open(f"{self.pc.root}/sys/firmware/efi/efivars/LoaderDevicePartUUID-4a67b082-0a4c-41cf-b6c7-440b29bb8c4f", "wb") as f:
-                f.write(b"\6\0\0\0" + f"{started}\0".encode("utf-16-le"))
+            self.started(started)
             self.assertEqual(self.offered(), offered)
         self.pc.objects["/blocks/sdb"][f"{D}.Block"]["HintIgnore"] = True
         self.assertEqual(self.offered(), [])
@@ -266,10 +275,13 @@ class Formatting(Case):
         self.assertEqual([c[:1] + c[2:3] for c in self.pc.calls[:3]], [("/blocks/dm", "Unmount"), ("/blocks/sdb1", "Lock"), ("/blocks/sdb", "Format")])
 
     def test_each_kind_says_what_it_is(self):
-        for kind, number in (("exfat", "0x07"), ("fat", "0x0c"), ("ext4", "0x83")):
-            self.pc.ready()
-            engine.format_(self.id(), kind, "")
-            self.assertEqual(self.pc.calls[-1][6], number)
+        basic, linux = "ebd0a0a2-b9e5-4433-87c0-68b6b72699c7", "0fc63daf-8483-4772-8e79-3d69d8477de4"
+        self.pc.disk("sdc", 0, size=4000 * GB)
+        self.pc.ready()
+        for kind, old, new in (("exfat", "0x07", basic), ("fat", "0x0c", basic), ("ext4", "0x83", linux)):
+            for name, number in (("sdb", old), ("sdc", new)):
+                engine.format_(self.id(name), kind, "")
+                self.assertEqual(self.pc.calls[-1][6], number)
 
     def test_the_program_says_when_it_did_not_work(self):
         """As the window hears it, with a busctl that fails."""

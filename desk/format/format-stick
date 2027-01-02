@@ -93,19 +93,21 @@ class Kernel:
                 return True
         return False
 
-    def built_in(self, name):
-        """What udisks takes for a drive that can be pulled out: the storage of small computers looks like a memory
-        card, and some have a disk on a USB connection inside. Their firmware can say so, but not all of it does."""
+    def where(self, name):
+        """"outside", "inside", or "unknown". udisks takes some things for a drive that can be pulled out which cannot:
+        the storage of small computers looks like a memory card, and some have a disk on a USB connection inside.
+        Their firmware can say so, but not all of it does."""
         if name.startswith("mmcblk"):
-            return read(self.block(name, "device/type")).strip() != "SD"
+            return "outside" if read(self.block(name, "device/type")).strip() == "SD" else "inside"
         if read(self.block(name, "removable")).strip() == "1":
-            return False  # A card reader can be built in, its card is not.
+            return "outside"  # A card reader can be built in, its card is not.
         at = os.path.realpath(self.block(name, "device"))
         while len(at) > len(self.root) + 1:
             if os.path.exists(f"{at}/idVendor"):  # The USB device it is, and not the hub that it is plugged into.
-                return os.path.exists(f"{at}/removable") and read(f"{at}/removable").strip() == "fixed"
+                says = read(f"{at}/removable").strip() if os.path.exists(f"{at}/removable") else ""
+                return {"fixed": "inside", "removable": "outside"}.get(says, "unknown")
             at = os.path.dirname(at)
-        return False
+        return "unknown"
 
     def started_from(self):
         """The partition with the start menu, or None if nothing tells. It is mounted only while it is needed."""
@@ -138,15 +140,18 @@ def sticks(all_):
         block = blocks[whole[0]][f"{DISKS}.Block"]
         if not block.get("Size") or block.get("HintIgnore", True) or any(o[f"{DISKS}.Block"].get("HintSystem", True) for o in blocks.values()):
             continue
-        # A start partition, as an install stick has one. This system's own may be on another drive than the rest of it.
-        if any(o[f"{DISKS}.Block"].get("HintIgnore", True) for o in blocks.values()):
-            start = kernel.started_from()
-            if not start or any(o.get(f"{DISKS}.Partition", {}).get("UUID", "").lower() == start for o in blocks.values()):
-                continue
         name = os.path.basename(bytes(block["Device"]).split(b"\0")[0].decode())
         try:
-            if kernel.built_in(name) or kernel.of_the_system(name):
+            where = kernel.where(name)
+            if where == "inside" or kernel.of_the_system(name):
                 continue
+            # A start partition. An install stick has one, and so has another system on a disk that may be built in. This
+            # system's own can be on another drive than the rest of it.
+            if any(o[f"{DISKS}.Block"].get("HintIgnore", True) for o in blocks.values()):
+                start = kernel.started_from()
+                if where != "outside" or not start or \
+                        any(o.get(f"{DISKS}.Partition", {}).get("UUID", "").lower() == start for o in blocks.values()):
+                    continue
             id_ = kernel.id(name)
         except OSError:
             continue  # Pulled out meanwhile, or the kernel does not tell. Then it is not offered.
