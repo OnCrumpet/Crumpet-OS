@@ -82,6 +82,21 @@ private Q_SLOTS:
         cutout.set({360, 780}, 2);
         QCOMPARE(cutout.top() + cutout.left() + cutout.right(), 0);
     }
+    void oneAsFarFromBothEdgesToo()
+    {
+        QTemporaryDir folder;
+        for (const int x : {20, 320}) {
+            Cutout cutout(write(folder.path(), "screen.json", QStringLiteral(R"({"x-res": 360, "y-res": 780, "cutouts": [{"path": "M %1 20 h 20 v 20 h -20 Z"}]})").arg(x).toUtf8()));
+            cutout.set({360, 780}, 0);
+            QCOMPARE(QList<qreal>({cutout.top(), cutout.left(), cutout.right()}), QList<qreal>({40, 0, 0}));
+            cutout.set({780, 360}, 1);
+            QCOMPARE(QList<qreal>({cutout.top(), cutout.left(), cutout.right()}), QList<qreal>({0, 0, 40}));
+            cutout.set({780, 360}, 3);
+            QCOMPARE(QList<qreal>({cutout.top(), cutout.left(), cutout.right()}), QList<qreal>({0, 40, 0}));
+            cutout.set({360, 780}, 2);
+            QCOMPARE(QList<qreal>({cutout.top(), cutout.left(), cutout.right()}), QList<qreal>({0, 0, 0}));
+        }
+    }
     void itTellsWhenThePhoneIsTurned()
     {
         // The new size comes first. Until it is known which way round, the hole is nowhere.

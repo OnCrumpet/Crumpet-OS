@@ -117,16 +117,29 @@ void Cutout::set(QSizeF screen, int turned)
         const bool tall = screen.height() > screen.width();
         const double end = std::max(screen.height(), screen.width()) / 8;
         const double first = tall ? above : before, last = tall ? below : after;
-        const double least = first <= end && first <= last ? first : last <= end ? last : std::min({above, below, before, after});
-        if (least == above) {
+        // By name: where a hole is as far from two edges, the distance does not say which one was meant.
+        enum { Above, Below, Before, After } edge = Above;
+        if (first <= end && first <= last) {
+            edge = tall ? Above : Before;
+        } else if (last <= end) {
+            edge = tall ? Below : After;
+        } else {
+            const double least = std::min({above, below, before, after});
+            edge = least == above ? Above : least == below ? Below : least == before ? Before : After;
+        }
+        switch (edge) {
+        case Above:
             top = std::max(top, above);
             holes << hole;
-        } else if (least == below) {
-            continue;
-        } else if (least == before) {
+            break;
+        case Before:
             left = std::max(left, before);
-        } else {
+            break;
+        case After:
             right = std::max(right, after);
+            break;
+        case Below:
+            break;
         }
     }
     if (top == m_top && left == m_left && right == m_right && holes == m_holes)
