@@ -1,0 +1,99 @@
+#!/bin/bash
+# Secure Boot: has the device start ours although its firmware only knows Microsoft's keys (docs/SECURE-BOOT.md).
+#
+# secure-start put FOLDER    puts the signed chain on a start partition that is mounted there. After "bootctl install",
+#                            which puts the start menu where the first link of the chain has to be
+# secure-start update        the same for this device's own, when this version brings a newer start menu
+# secure-start ask [own]     whether the key that our start files are signed with is trusted here. With "own" the key that
+#                            only this device has, for versions that are made on it. It is made when there is none. Prints
+#                              off         Secure Boot is off, so nobody asks for a key
+#                              trusted     the key was confirmed before
+#                              code 1234   the next start asks for it, and for this code
+# All of them fail with a sentence that says why.
+set -euo pipefail
+ours=/usr/lib/crumpet-os/secure-boot
+menu=/usr/lib/systemd/boot/efi/systemd-bootx64.efi.signed
+mine=/var/lib/crumpet-os/start-key
+fail() { echo "$1" >&2; exit 1; }
+
+# Four bytes that say what kind of variable it is, and then its value.
+firmware_says() { [ "$(tail -c 1 "/sys/firmware/efi/efivars/$1-8be4df61-93ca-11d2-aa0d-00e098032b8c" 2>/dev/null | od -An -tu1 | tr -d ' ')" = 1 ]; }
+is_on() { firmware_says SecureBoot; }
+is_signed() { [ -s "$menu" ] && [ -s "$ours/shimx64.efi" ] && [ -s "$ours/mmx64.efi" ] && [ -s "$ours/crumpet-os.cer" ]; }
+
+# What mokutil gives back is 0 for a key that is not trusted and also when it fails, so its words count.
+about() { LC_ALL=C mokutil --test-key "$1" 2>&1 || true; }
+trusted() { [[ $(about "$1") == *"is already "@(enrolled|in db)* ]]; }
+asked_for() { [[ $(about "$1") == *"is already in the enrollment request"* ]]; }
+
+# place FROM TO: FAT has no journal. A power cut leaves the old file or the new one.
+place() {
+  cmp -s "$1" "$2" && return
+  cp "$1" "$2.new" && sync "$2.new" && mv "$2.new" "$2" && sync -f "$2"
+}
+put() {
+  local folder first
+  [ -d "$1/EFI/BOOT" ] || fail "There are no start files in $1."
+  # Each in the folder it is started from. The firmware's own list has the second, as bootctl writes it there, and the
+  # first is what it starts without a list. The shim goes last: until then the firmware starts what was there before.
+  for first in EFI/systemd/systemd-bootx64.efi EFI/BOOT/BOOTX64.EFI; do
+    folder=$1/${first%/*}
+    [ -d "$folder" ] || continue
+    place "$ours/mmx64.efi" "$folder/mmx64.efi"
+    place "$menu" "$folder/grubx64.efi" # The one name this shim looks for.
+    place "$ours/shimx64.efi" "$1/$first"
+  done
+  place "$ours/crumpet-os.cer" "$1/crumpet-os.cer" # For confirming it by hand.
+}
+
+version_of() { LC_ALL=C grep -aom1 '#### LoaderInfo: systemd-boot [^ ]* ####' "$1" | cut -d' ' -f4; }
+
+# The code is only good for one start. Nobody who could guess it gains anything without the keyboard.
+queue() { # CERTIFICATE
+  local code waiting
+  waiting=$(LC_ALL=C mokutil --list-new --short 2>/dev/null | grep -cE '^[0-9a-f]{10} ' || true)
+  if asked_for "$1" && [ "$waiting" = 1 ]; then
+    # Its code is not known any more.
+    mokutil --revoke-import > /dev/null 2>&1 || fail "The firmware did not take back an earlier request."
+  elif [ "$waiting" != 0 ]; then
+    fail "Another key waits to be confirmed at the next start. Restart first, and then try again."
+  fi
+  code=$(shuf -i 1000-9999 -n 1)
+  printf '%s\n%s\n' "$code" "$code" | mokutil --import "$1" > /dev/null 2>&1 || fail "The firmware did not take the key."
+  asked_for "$1" || fail "The firmware did not keep the key."
+  # Instead of 10 seconds. Some televisions show nothing for that long after a restart.
+  mokutil --timeout 60 > /dev/null 2>&1 || true
+  echo "code $code"
+}
+
+make_mine() {
+  [ ! -s $mine/key.cer ] || return 0
+  rm -rf $mine; mkdir -p -m 700 $mine
+  (umask 077; openssl req -new -x509 -newkey rsa:2048 -noenc -days 36500 -subj "/CN=Crumpet OS, made on this device" \
+    -keyout $mine/key.pem -out $mine/key.crt 2>/dev/null) &&
+    openssl x509 -in $mine/key.crt -outform DER -out $mine/new.cer && sync -f $mine && mv $mine/new.cer $mine/key.cer && sync -f $mine ||
+    fail "A key could not be made."
+}
+
+case "${1:-} ${2:-}" in
+  put\ /*)
+    if is_signed; then put "$2"
+    elif is_on; then fail "Secure Boot is on, and this version of Crumpet OS is not signed for it. Switch it off first."; fi ;;
+  update\ )
+    # What systemd would do. Without a start partition, as on a stick, that is nothing.
+    if ! boot=$(bootctl -x 2>/dev/null) || [ ! -s "$boot/EFI/BOOT/grubx64.efi" ]; then exec bootctl --variables=no --graceful update; fi
+    is_signed && ! /usr/lib/crumpet-os/on-trial || exit 0
+    # Going back a version brings no older one back.
+    [ "$(systemd-analyze compare-versions "$(version_of "$menu")" "$(version_of "$boot/EFI/BOOT/grubx64.efi")" | awk '{print $2}')" = ">" ] || exit 0
+    # Signed with a key that was not confirmed here, it would not start any more.
+    ! is_on || trusted "$ours/crumpet-os.cer" || { echo "The newer start menu is signed with a key that is not trusted here yet."; exit 0; }
+    put "$boot" ;;
+  ask\ | ask\ own)
+    if ! is_on; then echo off; exit; fi
+    if [ "${2:-}" = own ]; then make_mine; key=$mine/key.cer; else
+      is_signed || fail "Secure Boot is on, and this version of Crumpet OS is not signed for it. Switch it off first."
+      key=$ours/crumpet-os.cer
+    fi
+    if trusted "$key"; then echo trusted; else queue "$key"; fi ;;
+  *) sed -n '4,13s/^# \?//p' "$0" >&2; exit 2 ;;
+esac
