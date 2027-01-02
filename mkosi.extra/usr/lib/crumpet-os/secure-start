@@ -46,7 +46,9 @@ put() {
   local folder first
   [ -d "$1/EFI/BOOT" ] || fail "There are no start files in $1."
   # Which shim it is, before the shim itself, so that no older version ever takes a newer one for its own.
-  place "$ours/number" "$1/EFI/BOOT/shim-number"
+  for folder in "$1/EFI/systemd" "$1/EFI/BOOT"; do
+    [ ! -d "$folder" ] || place "$ours/number" "$folder/shim-number"
+  done
   # Each in the folder it is started from. The firmware's own list has the second, as bootctl writes it there, and the
   # first is what it starts without a list. The shim goes last: until then the firmware starts what was there before.
   for first in EFI/systemd/systemd-bootx64.efi EFI/BOOT/BOOTX64.EFI; do
@@ -59,6 +61,18 @@ put() {
   place "$ours/crumpet-os.cer" "$1/crumpet-os.cer" # For confirming it by hand.
 }
 
+# number_on FOLDER: of the shim on a start partition, 0 for one from before there were numbers. There are two copies in
+# case one is damaged, and the higher one counts.
+number_on() {
+  local file number highest=0 damaged=
+  for file in "$1"/EFI/{systemd,BOOT}/shim-number; do
+    [ -e "$file" ] || continue
+    number=$(cat "$file" 2>/dev/null | tr -d '\0') || true
+    if [[ $number =~ ^[1-9][0-9]{0,8}$ ]]; then [ "$number" -lt $highest ] || highest=$number; else damaged=1; fi
+  done
+  [ $highest != 0 ] || [ -z "$damaged" ] || fail "It cannot be seen which shim is on the start partition, so it stays."
+  echo $highest
+}
 version_of() { LC_ALL=C grep -aom1 '#### LoaderInfo: systemd-boot [^ ]* ####' "$1" | cut -d' ' -f4; }
 
 # The code is only good for one start. Nobody who could guess it gains anything without the keyboard.
@@ -102,7 +116,8 @@ case "${1:-} ${2:-}" in
       ">" | "==") ;;
       *) exit 0 ;;
     esac
-    [ "$(cat "$ours/number")" -ge "$(cat "$boot/EFI/BOOT/shim-number" 2>/dev/null || echo 0)" ] || exit 0
+    there=$(number_on "$boot")
+    [ "$(cat "$ours/number")" -ge "$there" ] || exit 0
     # Signed with a key that was not confirmed here, it would not start any more.
     if is_on && ! trusted "$ours/crumpet-os.cer"; then echo "This start menu is signed with a key that is not trusted here yet."; exit 0; fi
     put "$boot" ;;

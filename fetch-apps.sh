@@ -47,7 +47,9 @@ if [ "$(uname -m)" = x86_64 ]; then
   mv "$new/shim/parts/usr/lib/shim/mmx64.efi.signed" "$new/shim/mmx64.efi"
   mv "$new/shim/parts/usr/share/doc/shim-signed/copyright" "$new/shim/LICENSE"
   rm -r "$new/shim/parts"
-  # One more with every other shim. Devices that go back a version keep the shim with the higher number.
+  # Another shim has another sum here and a number that is one higher: devices that go back a version keep the shim with
+  # the higher number.
+  echo "e103c5d02657879f141b086ed703584d28bb9e2721b423333be085ee1b4d397b  $new/shim/shimx64.efi" | sha256sum --check --quiet
   echo 1 > "$new/shim/number"
 fi
 # What the phone edition makes itself.

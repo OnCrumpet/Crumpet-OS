@@ -81,7 +81,7 @@ breaks() { # cp or mv
 }
 for what in cp mv; do
   breaks $what
-  for cut in 1 2 3 4 5 6 7 8; do
+  for cut in 1 2 3 4 5 6 7 8 9; do
     disk; echo $cut > "$work/cut"; rm -f "$work/calls"; it put "$work/esp" 2> /dev/null
     now=$(chain); ok=no
     # Each file is the old one, the new one or not there. A shim is only there with what it starts.
@@ -94,10 +94,14 @@ done
 # The same when a device gets a newer menu and shim. Whatever it was, the next start of it repairs that.
 cutting() {
   rm -rf "$work/before"; cp -r "$work/esp" "$work/before"; breaks $1
-  for cut in 1 2 3; do
+  for cut in 1 2 3 4; do
     rm -r "$work/esp"; cp -r "$work/before" "$work/esp"; echo $cut > "$work/cut"; rm -f "$work/calls"; update > /dev/null 2>&1
     [[ $(chain) =~ ^(repaired|third)\ newer\ mok\ (repaired|third)\ newer\ mok\ cer$ ]]; is "  an update cut off in $1 number $cut" "$? $(chain)" "0 $(chain)"
-    echo 0 > "$work/cut"; is "    and the next time all of it" "$(update)" "0 third newer mok third newer mok cer"
+    # Whoever goes back then keeps each file that is already the newer one.
+    now=$(chain); mv "$work/ours" "$work/third"; cp -r "$work/third" "$work/ours"; echo repaired > "$work/ours/shimx64.efi"; echo 2 > "$work/ours/number"
+    echo 0 > "$work/cut"; update > /dev/null; gone=$(comm -12 <(tr ' ' '\n' <<< "$now" | grep -n third | sort) <(chain | tr ' ' '\n' | grep -n repaired | sed s/repaired/third/ | sort))
+    is "    and then going back" "$gone" ""; rm -r "$work/ours"; mv "$work/third" "$work/ours"
+    is "    and the next time all of it" "$(update)" "0 third newer mok third newer mok cer"
   done
   rm "$work/bin/$1"
 }
@@ -119,6 +123,14 @@ touch -d 2020-01-01 "$work"/esp/EFI/*/*; update > /dev/null; is "  and only once
 echo shim > "$work/ours/shimx64.efi"; echo 1 > "$work/ours/number"; is "but not the one before it, after going back" "$(update)" "0 repaired newer mok repaired newer mok cer"
 echo third > "$work/ours/shimx64.efi"; echo 3 > "$work/ours/number"
 cutting cp; cutting mv
+# What is left of a damaged number. Going back is tried each time.
+older() { mv "$work/ours" "$work/third"; cp -r "$work/third" "$work/ours"; echo older > "$work/ours/shimx64.efi"; echo 2 > "$work/ours/number"; update; rm -r "$work/ours"; mv "$work/third" "$work/ours"; }
+update > /dev/null; kept="third newer mok third newer mok cer"
+: > "$work/esp/EFI/BOOT/shim-number"; is "one number is empty" "$(older) $(update)" "0 $kept 0 $kept"
+is "  and is mended" "$(cat "$work/esp/EFI/BOOT/shim-number")" 3
+echo ab > "$work/esp/EFI/BOOT/shim-number"; : > "$work/esp/EFI/systemd/shim-number"; is "both are damaged" "$(older) $(cat "$work/said")" "1 $kept It cannot be seen which shim is on the start partition, so it stays."
+rm "$work"/esp/EFI/*/shim-number; echo from before > "$work/esp/EFI/BOOT/BOOTX64.EFI"; is "a shim from before there were numbers" "$(update)" "0 $kept"
+mv "$work/ours/number" "$work/"; is "an image without a number is not signed" "$(it put "$work/esp" | cut -d. -f1)" "Secure Boot is on, and this version of Crumpet OS is not signed for it"; mv "$work/number" "$work/ours/"
 menu 263-2-arch older; is "never an older one" "$(update)" "0 third newer mok third newer mok cer"
 menu 265-1-arch newest; echo nothing > "$work/trusted"; secure 0; is "with Secure Boot off nobody has to trust it" "$(update)" "0 third newest mok third newest mok cer"
 rm "$work"/efivars/*; rm -r "$work/esp"; mkdir -p "$work/esp/EFI/BOOT"; is "a start partition without a shim needs no variables of the firmware" "$(update | cut -d" " -f1) $(cat "$work/bootctl")" "0 --variables=no --graceful update"
