@@ -13,6 +13,10 @@ decide by itself which disk is safe.**
 
 ## What a release holds
 
+Releases are [GitHub's](https://github.com/OnCrumpet/Crumpet-OS/releases), with the files attached. The newest one's are at
+`https://github.com/OnCrumpet/Crumpet-OS/releases/latest/download/` and the name of the file. GitHub takes no file of 2 GiB or
+more, and every build checks that.
+
 Every release has `crumpet-os.json`. It is in the signed list `SHA256SUMS`, so check in this order:
 
 1. `SHA256SUMS.gpg` is a signature of `SHA256SUMS` by the key in [`keys/crumpet-os.pgp`](../keys). Keep a copy of the key
@@ -21,7 +25,7 @@ Every release has `crumpet-os.json`. It is in the signed list `SHA256SUMS`, so c
 3. The sum of the `install-` file is the one in either of them, before it is written anywhere.
 
 ```json
-{"format": 1, "version": "2027.02.01", "plan": 1,
+{"format": 1, "version": "2027.02.01", "plan": 1, "beside_running": true,
  "files": [{"file": "install-crumpet-os-tv_2027.02.01.raw.xz", "for": "install", "edition": "tv",
             "processor": "x86-64", "bytes": 1900000000, "unpacked": 9000000000, "sha256": "...", "unpacked_sha256": "..."}],
  "needs": {"uefi": true, "secure_boot": false, "memory_bytes": 4000000000, "stick_bytes": 16000000000,
@@ -35,6 +39,7 @@ Every release has `crumpet-os.json`. It is in the signed list `SHA256SUMS`, so c
 | `processor` | `x86-64` or `arm64` |
 | `unpacked` | How large it is without `.xz`, which is what goes on the stick |
 | `plan` | The highest `format` of [the choices](#choices-made-ahead) that this release knows |
+| `beside_running` | `true`: its installer can go [next to the Linux that is running](#next-to-the-linux-that-is-running) and make the room for that. Without this key it can't |
 | `free_bytes_beside` | What has to belong to no partition, in one piece, to go next to another system |
 
 A `format` that the program does not know means: send the person to the release page. Unknown keys mean nothing.
