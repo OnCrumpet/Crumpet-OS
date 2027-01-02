@@ -36,10 +36,12 @@ try_never+=" crumpet-os-starts.service crumpet-os-home.service crumpet-os-quiet.
 
 # With Secure Boot on, what the menu says to start with does not count, and the stick would start as if it were a device
 # that Crumpet OS is installed on. So it has no shim, and a device with Secure Boot on does not start it at all.
-if mdir -b -i "$stick@@$start" ::/EFI/BOOT/grubx64.efi > /dev/null 2>&1; then
-  mdel -i "$stick@@$start" ::/EFI/BOOT/BOOTX64.EFI ::/EFI/BOOT/mmx64.efi
-  mren -i "$stick@@$start" ::/EFI/BOOT/grubx64.efi ::/EFI/BOOT/BOOTX64.EFI
-fi
+for first in EFI/BOOT/BOOTX64.EFI EFI/systemd/systemd-bootx64.efi; do
+  if mdir -b -i "$stick@@$start" "::/${first%/*}/grubx64.efi" > /dev/null 2>&1; then
+    mdel -i "$stick@@$start" "::/$first" "::/${first%/*}/mmx64.efi"
+    mren -i "$stick@@$start" "::/${first%/*}/grubx64.efi" "::/$first"
+  fi
+done
 
 # Moved to where it is not found by itself. Started in the ordinary way, it would make a data
 # partition, and might take one that a disk inside has under the same name.

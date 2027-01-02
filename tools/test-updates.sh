@@ -384,12 +384,17 @@ t_own() { # Packages that the person adds. They come from Arch's archive.
   changed "$v1.7" tested; restart; settled "$v1.7"; has_not htop
   publish 3; installed 3; restart; settled 3
 }
+# Until nothing more is drawn for a moment, but not for ever: one of these screens counts down.
+drawn() {
+  local size=
+  for _ in 1 2 3 4 5; do [ "$size" != "$(stat -c %s "$1")" ] || return; size=$(stat -c %s "$1"); sleep 1; done
+}
 # says TEXT: waits until the firmware's screen has it. It writes the same to the serial port. Only what came after the last one counts.
 says() {
   local log=$work/vm/serial.log at
   for _ in $(seq 120); do
     at=$(tail -c +"$((read_to + 1))" "$log" 2>/dev/null | LC_ALL=C grep -abom1 "$1" | head -1 | cut -d: -f1)
-    [ -z "$at" ] || { read_to=$((read_to + at + ${#1})); sleep 1; return; } # It may still be drawing.
+    [ -z "$at" ] || { read_to=$((read_to + at + ${#1})); drawn "$log"; return; }
     sleep 1
   done
   bad "the firmware's screen never said: $1"; exit 1

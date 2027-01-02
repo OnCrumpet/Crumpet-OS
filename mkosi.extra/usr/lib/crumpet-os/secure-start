@@ -5,7 +5,8 @@
 #                            which puts the start menu where the first link of the chain has to be
 # secure-start update        the same for this device's own, when this version brings a newer start menu
 # secure-start ask [own]     whether the key that our start files are signed with is trusted here. With "own" the key that
-#                            only this device has, for versions that are made on it. It is made when there is none. Prints
+#                            only this device has, for versions that are made on it. A signed image makes one when there is none.
+#                            Prints
 #                              off         Secure Boot is off, so nobody asks for a key
 #                              trusted     the key was confirmed before
 #                              code 1234   the next start asks for it, and for this code
@@ -16,9 +17,17 @@ menu=/usr/lib/systemd/boot/efi/systemd-bootx64.efi.signed
 mine=/var/lib/crumpet-os/start-key
 fail() { echo "$1" >&2; exit 1; }
 
+vars=/sys/firmware/efi/efivars
+# Firmware without Secure Boot has no such variable. When none can be seen at all, nobody knows.
+[ ! -d "${vars%/*}" ] || [ -n "$(ls "$vars" 2>/dev/null)" ] || fail "It cannot be seen whether Secure Boot is on."
 # Four bytes that say what kind of variable it is, and then its value.
-firmware_says() { [ "$(tail -c 1 "/sys/firmware/efi/efivars/$1-8be4df61-93ca-11d2-aa0d-00e098032b8c" 2>/dev/null | od -An -tu1 | tr -d ' ')" = 1 ]; }
-is_on() { firmware_says SecureBoot; }
+is_on() {
+  local value=$vars/SecureBoot-8be4df61-93ca-11d2-aa0d-00e098032b8c
+  [ -e "$value" ] || return 1
+  value=$(od -An -tu1 -j4 -N1 "$value" 2>/dev/null | tr -d ' ')
+  [[ $value == [01] ]] || fail "It cannot be seen whether Secure Boot is on."
+  [ "$value" = 1 ]
+}
 is_signed() { [ -s "$menu" ] && [ -s "$ours/shimx64.efi" ] && [ -s "$ours/mmx64.efi" ] && [ -s "$ours/crumpet-os.cer" ]; }
 
 # What mokutil gives back is 0 for a key that is not trusted and also when it fails, so its words count.
@@ -26,9 +35,11 @@ about() { LC_ALL=C mokutil --test-key "$1" 2>&1 || true; }
 trusted() { [[ $(about "$1") == *"is already "@(enrolled|in db)* ]]; }
 asked_for() { [[ $(about "$1") == *"is already in the enrollment request"* ]]; }
 
+# The TV edition has no cmp.
+same() { [ -f "$2" ] && [ "$(sha256sum < "$1")" = "$(sha256sum < "$2")" ]; }
 # place FROM TO: FAT has no journal. A power cut leaves the old file or the new one.
 place() {
-  cmp -s "$1" "$2" && return
+  ! same "$1" "$2" || return 0
   cp "$1" "$2.new" && sync "$2.new" && mv "$2.new" "$2" && sync -f "$2"
 }
 put() {
@@ -83,17 +94,27 @@ case "${1:-} ${2:-}" in
     # What systemd would do. Without a start partition, as on a stick, that is nothing.
     if ! boot=$(bootctl -x 2>/dev/null) || [ ! -s "$boot/EFI/BOOT/grubx64.efi" ]; then exec bootctl --variables=no --graceful update; fi
     is_signed && ! /usr/lib/crumpet-os/on-trial || exit 0
-    # Going back a version brings no older one back.
-    [ "$(systemd-analyze compare-versions "$(version_of "$menu")" "$(version_of "$boot/EFI/BOOT/grubx64.efi")" | awk '{print $2}')" = ">" ] || exit 0
+    # Going back a version brings no older one back. With the same menu there can still be a repaired shim, and "put"
+    # writes only what is different.
+    case $(systemd-analyze compare-versions "$(version_of "$menu")" "$(version_of "$boot/EFI/BOOT/grubx64.efi")" | awk '{print $2}') in
+      ">" | "==") ;;
+      *) exit 0 ;;
+    esac
     # Signed with a key that was not confirmed here, it would not start any more.
-    ! is_on || trusted "$ours/crumpet-os.cer" || { echo "The newer start menu is signed with a key that is not trusted here yet."; exit 0; }
+    if is_on && ! trusted "$ours/crumpet-os.cer"; then echo "This start menu is signed with a key that is not trusted here yet."; exit 0; fi
     put "$boot" ;;
   ask\ | ask\ own)
+    # Also with Secure Boot off, so that what is made here still starts when somebody switches it on and confirms this
+    # key, which they find beside ours.
+    if [ "${2:-}" = own ] && is_signed; then
+      make_mine
+      if boot=$(bootctl -x 2>/dev/null) && [ -s "$boot/crumpet-os.cer" ]; then place $mine/key.cer "$boot/this-device.cer"; fi
+    fi
     if ! is_on; then echo off; exit; fi
     if [ "${2:-}" = own ]; then make_mine; key=$mine/key.cer; else
       is_signed || fail "Secure Boot is on, and this version of Crumpet OS is not signed for it. Switch it off first."
       key=$ours/crumpet-os.cer
     fi
     if trusted "$key"; then echo trusted; else queue "$key"; fi ;;
-  *) sed -n '4,13s/^# \?//p' "$0" >&2; exit 2 ;;
+  *) sed -n '4,14s/^# \?//p' "$0" >&2; exit 2 ;;
 esac
