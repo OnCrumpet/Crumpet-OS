@@ -37,6 +37,8 @@ For backups there are Déjà Dup, Pika Backup and Kup. They want a mouse, so rul
 | Time, weather | KClock, KWeather |
 | Printing | CUPS, with Plasma's page for printers |
 | Scanning | Skanpage |
+| Formatting a stick, a memory card or a disk on a cable | Format, [written for Crumpet OS](../desk/format/README.md) |
+| Saver, balanced or performance; where the battery stops charging | Plasma's battery menu and energy settings, with power-profiles-daemon |
 
 Most printers and scanners of the last years need no driver, by cable or over the network. For
 older ones a person adds the maker's package.
