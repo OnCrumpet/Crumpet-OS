@@ -1,0 +1,5 @@
+#!/bin/bash
+# An image that is signed for Secure Boot starts with a shim that Microsoft signed (docs/SECURE-BOOT.md). mkosi has put the
+# start menu there.
+set -e
+[ ! -e /usr/lib/systemd/boot/efi/systemd-bootx64.efi.signed ] || /usr/lib/crumpet-os/secure-start put /efi

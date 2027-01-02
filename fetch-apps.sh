@@ -33,6 +33,25 @@ get raw.githubusercontent.com/OnCrumpet/Crumpet-Market/v$MARKET/packaging/linux/
 mkdir "$new/networks"
 get github.com/igv/FSRCNN-TensorFlow/releases/download/1.1/FSRCNNX_x2_8-0-4-1.glsl networks/fsrcnnx.glsl e800dbc5c1c95185cc82216c597724533ff5f2880179f256eef600f03e8dc2ae
 get raw.githubusercontent.com/bloc97/Anime4K/v4.0.1/glsl/Upscale/Anime4K_Upscale_CNN_x2_S.glsl networks/anime4k.glsl 4c53ec2e287908f7ee7bcb266b0170421626d663576468b7d7dafc62962649a4
+# The first link of the chain for Secure Boot, which Microsoft signed for Debian, and what asks a person to confirm a key
+# (docs/SECURE-BOOT.md). As Debian made them, from its archive of everything it ever published.
+if [ "$(uname -m)" = x86_64 ]; then
+  mkdir "$new/shim" "$new/shim/parts"
+  get snapshot.debian.org/file/622376cb844d11bbb2758011f48c6572564b6375 shim/shim.deb 3c802fa303c0e6bf126adee74028d1042e3120360d159c2c05181dc9b2f61005
+  get snapshot.debian.org/file/5f224eaa14e6a4f3f6658e98f20349225abebabf shim/helpers.deb 7e950d75d5a40ecc0a99f727452ce35780b47a04d9a2cc3b1ff7c2bb316c033e
+  for package in shim helpers; do
+    bsdtar -xOf "$new/shim/$package.deb" 'data.tar.*' | bsdtar -xf - -C "$new/shim/parts"
+    rm "$new/shim/$package.deb"
+  done
+  mv "$new/shim/parts/usr/lib/shim/shimx64.efi.signed" "$new/shim/shimx64.efi"
+  mv "$new/shim/parts/usr/lib/shim/mmx64.efi.signed" "$new/shim/mmx64.efi"
+  mv "$new/shim/parts/usr/share/doc/shim-signed/copyright" "$new/shim/LICENSE"
+  rm -r "$new/shim/parts"
+  # Another shim has another sum here and a number that is one higher: devices that go back a version keep the shim with
+  # the higher number.
+  echo "e103c5d02657879f141b086ed703584d28bb9e2721b423333be085ee1b4d397b  $new/shim/shimx64.efi" | sha256sum --check --quiet
+  echo 1 > "$new/shim/number"
+fi
 # What the phone edition makes itself.
 mkdir "$new/sources"
 while read -r name what sum; do

@@ -2,7 +2,7 @@
 # release.sh sign FOLDER [GNUPGHOME]       list and sign the update files in FOLDER
 # release.sh make-key FOLDER               make the key devices trust; once, on your own computer
 # release.sh new-signing-key KEEP-SAFE.asc FOLDER   replace the part that signs, see docs/UPDATES.md
-# release.sh make-test-key                 a throwaway key in ./test-key, for images built with "test"
+# release.sh make-test-key                 throwaway keys in ./test-key, for images built with "test"
 #
 # "sign" wants crumpet-os-EDITION_VERSION.root.raw(.zst) and crumpet-os-EDITION_VERSION.efi in
 # FOLDER, and lists install-* and disk-* too, which crumpet-os.json describes. A device takes nothing that is not in the signed list. Without GNUPGHOME the test key
@@ -75,6 +75,11 @@ case ${1:-} in
     make_key "Crumpet OS test, trust nothing signed by this"
     gpg --batch --export > "$new/public.pgp"
     gpgconf --homedir "$new" --kill all
+    openssl req -new -x509 -newkey rsa:2048 -noenc -days 3650 -subj "/CN=Crumpet OS test, trust nothing signed by this" \
+      -keyout "$new/secure-boot.key" -out "$new/secure-boot.crt" 2> /dev/null
+    openssl x509 -in "$new/secure-boot.crt" -outform DER -out "$new/secure-boot.cer"
+    # One from before there was a key for Secure Boot.
+    rm -rf "$top/test-key"
     mv "$new" "$top/test-key" ;;
   *) sed -n '2,5s/^# //p' "$0"; exit 2 ;;
 esac

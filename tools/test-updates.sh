@@ -384,6 +384,45 @@ t_own() { # Packages that the person adds. They come from Arch's archive.
   changed "$v1.7" tested; restart; settled "$v1.7"; has_not htop
   publish 3; installed 3; restart; settled 3
 }
+# Until nothing more is drawn for a moment, but not for ever.
+drawn() {
+  local size=
+  for _ in 1 2 3 4 5; do [ "$size" != "$(stat -c %s "$1")" ] || return 0; size=$(stat -c %s "$1"); sleep 1; done
+}
+# says TEXT [counting]: waits until the firmware's screen has it. One that counts down never stops drawing.
+# It writes the same to the serial port. Only what came after the last one counts.
+says() {
+  local log=$work/vm/serial.log at
+  for _ in $(seq 120); do
+    at=$(tail -c +"$((read_to + 1))" "$log" 2>/dev/null | LC_ALL=C grep -abom1 "$1" | head -1 | cut -d: -f1)
+    [ -z "$at" ] || { read_to=$((read_to + at + ${#1})); [ "${2:-}" = counting ] || drawn "$log"; return; }
+    sleep 1
+  done
+  bad "the firmware's screen never said: $1"; exit 1
+}
+t_secure() { # Secure Boot is on, and the firmware knows only Microsoft's keys. Ours are confirmed as a person does it.
+  local said code read_to=0
+  vm quit 2>/dev/null; sleep 1; CRUMPET_SECURE_BOOT=all vm start "$one" 1280 720
+  says "Security Violation"; ok "nothing of ours starts before the key is confirmed"
+  vm key ret; says "Press any key" counting; vm key ret; says "Enroll key from disk"; vm key down ret
+  says "Select Key"; vm key ret; says "crumpet-os.cer"; vm key down down ret
+  says "View key"; vm key down ret; says "Enroll the key"; vm key down ret; says "Reboot"; vm key ret
+  start; settled "$v1"
+  [ "$(sh "mokutil --sb-state")" = "SecureBoot enabled" ] && ok "Secure Boot is on" || bad "Secure Boot: $(sh "mokutil --sb-state 2>&1")"
+  [ "$(sh "/usr/lib/crumpet-os/secure-start ask")" = trusted ] && ok "our key is trusted" || bad "our key is not trusted"
+  publish "$v2"; installed "$v2"; restart; settled "$v2"
+  say "  a version that nobody signed"
+  publish 3; installed 3; restart; settled "$v2"; is failed 3; is waiting null
+  say "  a version that is made here"
+  said=$(change add sl); code=$(grep -oE 'type [0-9]{4} ' <<< "$said" | tr -dc 0-9)
+  [ -n "$code" ] && ok "refused: $said" || { bad "add sl: $said"; exit 1; }
+  is waiting null
+  read_to=$(stat -c %s "$work/vm/serial.log"); timeout 10 "$top/tools/vm.py" sh "systemctl reboot" 2>/dev/null
+  says "Press any key" counting; vm key ret; says "Enroll MOK"; vm key down ret; says "View key"; vm key down ret
+  says "Enroll the key"; vm key down ret; says "Password"; vm key $(grep -o . <<< "$code") ret; says "Reboot"; vm key ret
+  start; settled "$v2"
+  changed "$v2.1" add sl; restart; settled "$v2.1"; has sl
+}
 t_held() { # A new tested version that added packages do not fit.
   # On that day Arch did not have btdu yet, and pipewire-alsa goes only with the pipewire of then.
   local older=2026/11/20 gone=btdu pinned=pipewire-alsa said

@@ -18,7 +18,7 @@ again_if_download_lost() {
 }
 
 echo "::group::Tools, from the same day as the image"
-machine=(mkosi qemu-system-x86 qemu-hw-display-virtio-vga qemu-hw-usb-redirect edk2-ovmf exfatprogs ntfsprogs e2fsprogs)
+machine=(mkosi qemu-system-x86 qemu-hw-display-virtio-vga qemu-hw-usb-redirect edk2-ovmf virt-firmware exfatprogs ntfsprogs e2fsprogs)
 if [ "$(uname -m)" = aarch64 ]; then
   # Arch Linux ARM keeps no earlier days: its container already asks for the newest.
   pacman-key --init
