@@ -2,6 +2,7 @@
 #include <QFile>
 #include <QJsonArray>
 #include <QJsonDocument>
+#include <QDeadlineTimer>
 #include <QRandomGenerator>
 
 using namespace Qt::StringLiterals;
@@ -313,16 +314,56 @@ void Radio::playAlbum(const QString &id, int from, bool mixed)
     for (const auto &one : m_kept.lately())
         if (coming.isEmpty() && one.kind == "album"_L1 && one.album == id)
             coming = {{u"name"_s, one.name}, {u"by"_s, one.by}, {u"cover"_s, one.cover}};
+    playSongs(coming, [this, id](int &) { return m_library->pieces(id); }, from, mixed);
+}
+
+void Radio::setPlaylists(Playlists *playlists)
+{
+    m_playlists = playlists;
+    connect(playlists, &Playlists::renamed, &m_kept, &Kept::renamed);
+    connect(playlists, &Playlists::removed, &m_kept, [this](const QString &name) { m_kept.renamed(name, {}); });
+    connect(playlists, &Playlists::couldNotSave, &m_kept, &Kept::couldNot);
+    connect(playlists, &Playlists::notThere, this, [this] { Q_EMIT told(tr("That music is not there now")); });
+}
+
+void Radio::playPlaylist(const QString &name, int from, bool mixed)
+{
+    if (!m_playlists)
+        return;
+    ++m_choice;
+    forgetWaiting();
+    m_library->open();
+    const QVariantMap list = m_playlists->list(name);
+    if (list.isEmpty()) { // Taken away by another program.
+        m_kept.renamed(name, {});
+        Q_EMIT told(tr("That music is not there now"));
+        return;
+    }
+    // Some of it may be on a stick or in a folder that is only being looked at now. That is waited for, but not long: one of
+    // them may be gone for good.
+    constexpr int patience = 6000;
+    const QDeadlineTimer until(patience);
+    playSongs(list, [this, name, until, all = list[u"songs"_s].toList().size()](int &from) {
+        const auto there = m_playlists ? m_playlists->pieces(name, from) : QList<Library::Piece>();
+        return there.size() < all && m_library->looking() && !until.hasExpired() ? QList<Library::Piece>() : there;
+    }, from, mixed,
+        {.kind = u"playlist"_s, .album = name, .name = name, .cover = list[u"cover"_s].toString()});
+    QTimer::singleShot(patience + 50, this, [this, choice = m_choice] { if (const auto waiting = m_waiting; waiting && choice == m_choice) waiting(); });
+}
+
+void Radio::playSongs(const QVariantMap &coming, std::function<QList<Library::Piece>(int &from)> songs, int from, bool mixed, const Kept::Heard &as)
+{
     m_coming = {{u"state"_s, u"opening"_s}, {u"station"_s, false}, {u"id"_s, QString()}, {u"name"_s, coming[u"name"_s]}, {u"by"_s, coming[u"by"_s]}, {u"cover"_s, coming[u"cover"_s]}};
     Q_EMIT nowChanged();
-    const auto start = [this, id, from, mixed] {
-        auto pieces = m_library->pieces(id);
+    const auto start = [this, songs, from, mixed, as] {
+        int at = from;
+        auto pieces = songs(at);
         if (pieces.isEmpty())
             return false;
         if (mixed)
             std::shuffle(pieces.begin(), pieces.end(), *QRandomGenerator::global());
         // What is on the screen can be longer than what is there by now.
-        begin(pieces, mixed ? 0 : qBound(0, from, int(pieces.size()) - 1));
+        begin(pieces, mixed ? 0 : qBound(0, at, int(pieces.size()) - 1), as);
         return true;
     };
     if (start())
@@ -339,13 +380,13 @@ void Radio::playAlbum(const QString &id, int from, bool mixed)
     m_wait.start(20000);
 }
 
-void Radio::begin(QList<Library::Piece> pieces, int from)
+void Radio::begin(QList<Library::Piece> pieces, int from, const Kept::Heard &as)
 {
     QStringList places;
     for (const auto &one : std::as_const(pieces))
         if (!places.contains(one.place))
             places << one.place;
-    m_library->reach(places, [this, pieces, from, choice = m_choice](const QHash<QString, QString> &bases, const QStringList &folders, const QString &trouble) {
+    m_library->reach(places, [this, pieces, from, as, choice = m_choice](const QHash<QString, QString> &bases, const QStringList &folders, const QString &trouble) {
         if (choice != m_choice) // Something else was chosen meanwhile.
             return;
         m_coming.clear();
@@ -367,7 +408,15 @@ void Radio::begin(QList<Library::Piece> pieces, int from)
         const auto &first = pieces[from];
         m_deck.play(tracks, at, folders);
         // All of them mixed is no album that one could come back to.
-        if (std::all_of(pieces.begin(), pieces.end(), [&](const auto &one) { return one.album == first.album; }))
+        if (!as.kind.isEmpty()) {
+            Kept::Heard heard = as;
+            // Chosen before the music was read.
+            for (const auto &before : m_kept.lately())
+                if (heard.cover.isEmpty() && before.kind == heard.kind && before.album == heard.album)
+                    heard.cover = before.cover;
+            m_kept.heard(heard);
+        }
+        else if (std::all_of(pieces.begin(), pieces.end(), [&](const auto &one) { return one.album == first.album; }))
             m_kept.heard({.kind = u"album"_s, .album = first.album, .name = first.name, .by = first.by, .cover = first.cover});
     });
 }

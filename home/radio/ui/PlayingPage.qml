@@ -8,6 +8,7 @@ FocusScope {
     id: page
     signal leave
     signal openShow(string feed)
+    signal putInList(var ids)
     readonly property var now: radio.now
     readonly property bool station: !!now.station
     readonly property bool episode: !!now.episode
@@ -24,6 +25,7 @@ FocusScope {
         { id: "toggle", sign: plays ? "pause" : "begin", text: plays ? qsTr("Pause") : qsTr("Play"), run: () => radio.toggle() },
         ...(now.next ? [{ id: "next", sign: episode ? "ahead" : "next", text: episode ? qsTr("On 30 seconds") : qsTr("Next"), run: () => radio.next() }] : []),
         ...(station ? [{ id: "own", sign: "heart", on: now.own, text: now.own ? qsTr("Take it off your stations") : qsTr("Keep this station"), run: () => radio.keep(now.id, !now.own) }] : []),
+        ...(!station && !episode && now.id ? [{ id: "list", sign: "list", text: qsTr("Add to a playlist"), run: () => page.putInList([now.id]) }] : []),
         ...(episode ? [{ id: "speed", word: times(radio.speed), text: qsTr("Speed: %1").arg(times(radio.speed)), run: () => radio.speed = speeds[(speeds.indexOf(radio.speed) + 1) % speeds.length] },
             { id: "all", sign: "list", text: qsTr("All episodes"), run: () => page.openShow(now.feed) }] : [])
     ]

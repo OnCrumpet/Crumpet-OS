@@ -6,6 +6,7 @@ import org.kde.layershell as LayerShell
 Window {
     id: menu
     signal settings
+    signal wantsMessages
     signal wantsHelp
     signal other                       // somebody else wants to watch
     readonly property var child: family.child
@@ -37,6 +38,8 @@ Window {
     property bool plays: false
     property var played: ({})
     property bool apart: false        // the small picture has its place on the home screen, and is in no corner
+    property int messages: 0          // how many there are, for the line that leads to them
+    property int letters: 0           // and how many there were when the menu came
     property bool chose: false        // there was more than one place for the sound
     readonly property var front: atHome || !opened.length ? null : opened[0]
 
@@ -56,7 +59,7 @@ Window {
         if (!lines.used || (was !== undefined && was !== front?.id)) lines.toFirst()
     })
     // A slow disk may have come after the home screen. What is found now has its line the next time.
-    function show() { look(); device.lookForOthers(); plays = canPlay; played = playing.now; chose = sound.outputs.length > 1; magnifier.look(); batteries.look(); sheetless(); giving.stop(); open = true; visible = true; keys.take(menu); lines.toFirst(); lines.used = false; lines.forceActiveFocus() }
+    function show() { look(); letters = messages; device.lookForOthers(); plays = canPlay; played = playing.now; chose = sound.outputs.length > 1; magnifier.look(); batteries.look(); sheetless(); giving.stop(); open = true; visible = true; keys.take(menu); lines.toFirst(); lines.used = false; lines.forceActiveFocus() }
     // The game shows its own menu now. The remote would begin on what is under the pointer, such as "start again".
     function hide() { if (open) { if (aside) pointer.outOfTheWay(); open = false; giving.restart() } }
     // A little later, or the app would get the end of the press that closed the menu.
@@ -175,6 +178,7 @@ Window {
         list.push({ kind: "head", label: qsTr("This device") })
         if (family.children.length) list.push({ label: child ? qsTr("Somebody else") : qsTr("Who is watching"), sign: "people", run: go(() => menu.other()) })
         if (!child) list.push({ label: qsTr("Settings"), sign: "settings", run: go(() => menu.settings()) })
+        if (!child && letters) list.push({ label: qsTr("Messages"), sign: "bell", says: String(letters), run: go(() => menu.wantsMessages()) })
         // While it is open it has a line already.
         const isHelp = app => app.id === "io.github.oncrumpet.help"
         if ([...apps.home, ...apps.others, ...apps.allowed].some(isHelp) && !opened.some(isHelp)) list.push({ label: qsTr("Help"), sign: "question", run: go(() => menu.wantsHelp()) })

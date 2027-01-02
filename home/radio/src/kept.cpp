@@ -131,6 +131,19 @@ void Kept::heard(const Heard &what)
     save();
 }
 
+void Kept::renamed(const QString &playlist, const QString &to)
+{
+    const auto is = [&](const Heard &one) { return one.kind == "playlist"_L1 && one.album == playlist; };
+    if (std::none_of(m_lately.begin(), m_lately.end(), is))
+        return;
+    if (to.isEmpty())
+        m_lately.removeIf(is);
+    for (Heard &one : m_lately)
+        if (is(one))
+            one.album = one.name = to;
+    save();
+}
+
 void Kept::forgetLately()
 {
     m_lately.clear();

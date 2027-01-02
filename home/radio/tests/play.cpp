@@ -180,6 +180,7 @@ class PlayTest : public QObject
         std::unique_ptr<Covers> covers;
         std::unique_ptr<Library> library;
         std::unique_ptr<Finder> finder;
+        std::unique_ptr<Playlists> playlists;
         std::unique_ptr<Radio> radio;
     };
     App begin(const QString &server = u"http://127.0.0.1:9"_s) const
@@ -190,6 +191,8 @@ class PlayTest : public QObject
         app.finder = std::make_unique<Finder>(at(u"cache"_s), QStringList{server});
         app.radio = std::make_unique<Radio>(app.library.get(), app.finder.get(), noWall, at(u"data"_s), at(u"none"_s), u"CA"_s);
         app.radio->deck()->waits = {50, 50};
+        app.playlists = std::make_unique<Playlists>(app.library.get(), at(u"Music/Playlists"_s));
+        app.radio->setPlaylists(app.playlists.get());
         return app;
     }
     static QStringList names(const Library &library)
@@ -578,6 +581,152 @@ private Q_SLOTS:
         QCOMPARE(app.radio->now()[u"name"_s], "Evening Walk");
         QTRY_COMPARE_WITH_TIMEOUT(app.radio->now()[u"state"_s], "playing", 20000);
         QCOMPARE(app.radio->now()[u"name"_s], "Part 1");
+    }
+    void playlistsAreFilesThatOthersCanRead()
+    {
+        for (const char *name : {"1", "2"})
+            QVERIFY(put(u"walk%1.mp3"_s.arg(QLatin1StringView(name)), u"Music/x/%1.mp3"_s.arg(QLatin1StringView(name))));
+        QVERIFY(put(u"short.mp3"_s, u"stick/#1 100%.mp3"_s));
+        const auto text = [&](const QString &name) { QFile file(at(u"Music/Playlists/"_s + name + u".m3u8"_s)); return file.open(QIODevice::ReadOnly) ? file.readAll() : QByteArray("none"); };
+        const auto write = [&](const QString &name, const QByteArray &what) { QFile file(at(u"Music/Playlists/"_s + name + u".m3u8"_s)); return file.open(QIODevice::WriteOnly) && file.write(what) == what.size(); };
+        App app = begin();
+        Playlists &lists = *app.playlists;
+        app.library->open();
+        app.library->setDrives({Drive{.id = u"/stick"_s, .name = u"Blue stick"_s, .path = at(u"stick"_s)}});
+        QTRY_VERIFY_WITH_TIMEOUT(app.library->count() == 2 && !app.library->looking(), 20000);
+        QVERIFY(!QFileInfo::exists(at(u"Music/Playlists"_s))); // Not before there is one.
+        QStringList albums;
+        for (int i = 0; i < 2; ++i)
+            albums << app.library->at(i)[u"id"_s].toString();
+        const int walk = app.library->at(0)[u"name"_s] == "Evening Walk" ? 0 : 1;
+        const QStringList both = lists.songsOfAlbum(albums[walk]), one = lists.songsOfAlbum(albums[1 - walk]);
+        QCOMPARE(both.size(), 2);
+        QCOMPARE(one.size(), 1);
+        // A name that is none of a file.
+        QCOMPARE(lists.make(u" ../Sunday /  slow "_s, both), "-Sunday - slow");
+        QCOMPARE(lists.make(u"..."_s), "");
+        QCOMPARE(lists.make(u"Sunday"_s, both), "Sunday");
+        QCOMPARE(lists.make(u"Sunday"_s), "Sunday 2");
+        QCOMPARE(text(u"Sunday"_s), "#EXTM3U\n#EXTINF:30,Tin Lanterns - Part 1\n../x/1.mp3\n#EXTINF:30,Tin Lanterns - Part 2\n../x/2.mp3\n");
+        // What it has already does not come twice.
+        QCOMPARE(lists.add(u"Sunday"_s, both + one), 1);
+        QCOMPARE(lists.add(u"Sunday"_s, one), 0);
+        QCOMPARE(lists.add(u"Nowhere"_s, one), -1);
+        QCOMPARE(lists.add(u"../x/Sunday"_s, one), -1);
+        const QString third = at(u"stick/#1 100%.mp3"_s);
+        QVERIFY(text(u"Sunday"_s).endsWith(third.toUtf8() + '\n'));
+        QVERIFY(lists.move(u"Sunday"_s, 2, 0, third));
+        // The file changed meanwhile, and another song is there.
+        QVERIFY(!lists.move(u"Sunday"_s, 2, 0, third));
+        QVERIFY(!lists.take(u"Sunday"_s, 1, third));
+        QVERIFY(lists.take(u"Sunday"_s, 1, u"../x/1.mp3"_s));
+        const auto lines = [&](const QString &name) { QStringList all; for (const QVariant &song : lists.list(name)[u"songs"_s].toList()) all << song.toMap()[u"line"_s].toString(); return all; };
+        QCOMPARE(lines(u"Sunday"_s), (QStringList{third, u"../x/2.mp3"_s}));
+        // From another program, with what this one knows nothing of. That stays.
+        QVERIFY(write(u"Other"_s, "../gone.mp3\n"));
+        QTRY_COMPARE_WITH_TIMEOUT(lines(u"Other"_s).size(), 1, 5000);
+        // Written over in its place, which the folder says nothing about.
+        QVERIFY(write(u"Other"_s, "\xef\xbb\xbf#EXTM3U\r\n#PLAYLIST:Other\r\n#EXTINF:30,Gone away\r\n../gone.mp3\r\n\r\n../x/2.mp3\r\nhttps://example.org/radio\r\n" + QUrl::fromLocalFile(at(u"Music/x/1.mp3"_s)).toEncoded(QUrl::FullyDecoded) + "\r\n#the end\r\n"));
+        QTRY_COMPARE_WITH_TIMEOUT(lists.list(u"Other"_s)[u"songs"_s].toList().size(), 4, 5000);
+        const auto songs = lists.list(u"Other"_s)[u"songs"_s].toList();
+        QStringList seen;
+        for (const QVariant &song : songs)
+            seen << song.toMap()[u"title"_s].toString() + (song.toMap()[u"there"_s].toBool() ? u"+"_s : u"-"_s);
+        QCOMPARE(seen.size(), 4);
+        QCOMPARE(seen.mid(0, 2), (QStringList{"Gone away-", "Part 2+"}));
+        QCOMPARE(seen[3], "Part 1+");
+        QVERIFY(seen[2].endsWith(u'-')); // No way to the internet.
+        QVERIFY(lists.take(u"Other"_s, 1, u"../x/2.mp3"_s));
+        QCOMPARE(text(u"Other"_s), "#EXTM3U\n#PLAYLIST:Other\n#EXTINF:30,Gone away\n../gone.mp3\nhttps://example.org/radio\n" + QUrl::fromLocalFile(at(u"Music/x/1.mp3"_s)).toEncoded(QUrl::FullyDecoded) + "\n#the end\n");
+        QVERIFY(write(u"Other"_s, "../x/1.mp3\n"));
+        QTRY_COMPARE_WITH_TIMEOUT(lines(u"Other"_s), QStringList{u"../x/1.mp3"_s}, 5000);
+        // Names as older programs write them come through, and so does what is about the whole list when its first song goes.
+        QVERIFY(write(u"Old"_s, "#EXTM3U\n#PLAYLIST:Mine\n#EXTINF:1,One\n../x/1.mp3\n../Bj\xc3\xb6rn/1.mp3\n../Caf\xe9/1.mp3"));
+        const QString wide = u"#EXTM3U\r\n../x/1.mp3\r\n../Caf\u00e9/2.mp3\r\n"_s;
+        QVERIFY(write(u"Wide"_s, "\xff\xfe" + QByteArray(reinterpret_cast<const char *>(wide.utf16()), wide.size() * 2)));
+        QVERIFY(write(u"../Playlists/Loud.M3U8"_s, "../x/1.mp3\n") && QFile::rename(at(u"Music/Playlists/Loud.M3U8.m3u8"_s), at(u"Music/Playlists/Loud.M3U8"_s)));
+        lists.look();
+        QVERIFY(lists.take(u"Old"_s, 0, u"../x/1.mp3"_s));
+        QCOMPARE(text(u"Old"_s), "#EXTM3U\n#PLAYLIST:Mine\n../Bj\xc3\xb6rn/1.mp3\n../Caf\xc3\xa9/1.mp3\n");
+        // Also when it was empty for a while.
+        QCOMPARE(Playlists::read("#EXTM3U\n#PLAYLIST:Mine\n").top, QStringList{"#PLAYLIST:Mine"});
+        QVERIFY(lists.take(u"Wide"_s, 0, u"../x/1.mp3"_s));
+        QCOMPARE(text(u"Wide"_s), "#EXTM3U\n../Caf\xc3\xa9/2.mp3\n");
+        QVERIFY(lists.list(u"Loud"_s).isEmpty()); // It would be looked for under another name.
+        // Songs that went away while somebody chose.
+        QSignalSpy away(&lists, &Playlists::notThere);
+        QCOMPARE(lists.add(u"Old"_s, {u"device\n/nowhere.mp3"_s}), -1);
+        QCOMPARE(lists.make(u"Empty"_s, {u"device\n/nowhere.mp3"_s}), "");
+        QCOMPARE(text(u"Empty"_s), "none");
+        QCOMPARE(away.size(), 2);
+        // No list that somebody has already is written over.
+        QCOMPARE(lists.rename(u"Other"_s, u"Sunday"_s), "Sunday 3");
+        QCOMPARE(lines(u"Sunday"_s).size(), 2);
+        QVERIFY(lists.remove(u"Sunday 3"_s));
+        QCOMPARE(text(u"Sunday 3"_s), "none");
+        QVERIFY(QDir(at(u""_s)).entryList({u".Trash*"_s, u".local"_s}, QDir::AllEntries | QDir::Hidden).size() > 0);
+        // None that is too large to be saved whole is shown.
+        QVERIFY(write(u"Huge"_s, QByteArray(4'000'001, 'x')));
+        QVERIFY(write(u"Many"_s, QByteArray("a\n").repeated(10'001)));
+        lists.look();
+        QVERIFY(lists.list(u"Huge"_s).isEmpty());
+        QVERIFY(lists.list(u"Many"_s).isEmpty());
+        // One that cannot be written.
+        QSignalSpy told(app.radio.get(), &Radio::told);
+        QVERIFY(QDir(at(u"Music/Playlists"_s)).removeRecursively() && write(u"../Playlists"_s, "") == false);
+        QFile block(at(u"Music/Playlists"_s));
+        QVERIFY(block.open(QIODevice::WriteOnly));
+        QCOMPARE(lists.make(u"New"_s), "");
+        QCOMPARE(told.size(), 1);
+    }
+    void aPlaylistPlays()
+    {
+        for (const char *name : {"1", "2"})
+            QVERIFY(put(u"walk%1.mp3"_s.arg(QLatin1StringView(name)), u"Music/x/%1.mp3"_s.arg(QLatin1StringView(name))));
+        {
+            App app = begin();
+            app.library->open();
+            QTRY_VERIFY_WITH_TIMEOUT(!app.library->looking(), 20000);
+            QDir().mkpath(at(u"Music/Playlists"_s));
+            QFile file(at(u"Music/Playlists/Trip.m3u8"_s));
+            QVERIFY(file.open(QIODevice::WriteOnly) && file.write("../gone.mp3\n../x/2.mp3\n../gone2.mp3\n../x/1.mp3\n"));
+            file.close();
+            app.playlists->look();
+            // The fourth line is the second song that is there.
+            app.radio->playPlaylist(u"Trip"_s, 3);
+            QTRY_COMPARE_WITH_TIMEOUT(app.radio->now()[u"state"_s], "playing", 20000);
+            QCOMPARE(app.radio->now()[u"name"_s], "Part 1");
+            QCOMPARE(app.radio->now()[u"previous"_s], true);
+            QCOMPARE(app.radio->deck()->count(), 2);
+            QCOMPARE(app.playlists->rename(u"Trip"_s, u"Long trip"_s), "Long trip");
+        }
+        // Later, from what was played lately, before anybody opened the music.
+        App app = begin();
+        QCOMPARE(app.radio->lately().size(), 1);
+        const QVariantMap last = app.radio->lately()[0].toMap();
+        QCOMPARE(last[u"kind"_s], "playlist");
+        QCOMPARE(last[u"id"_s], "Long trip");
+        QVERIFY(!last[u"cover"_s].toString().isEmpty());
+        QFile::remove(QDir(at(u"cache"_s)).filePath(QDir(at(u"cache"_s)).entryList({u"*.songs"_s}).value(0)));
+        app.radio->playPlaylist(last[u"id"_s].toString());
+        QTRY_COMPARE_WITH_TIMEOUT(app.radio->now()[u"state"_s], "playing", 20000);
+        QVERIFY(!app.radio->lately()[0].toMap()[u"cover"_s].toString().isEmpty());
+        QVERIFY(app.radio->now()[u"id"_s].toString().endsWith("x/2.mp3"_L1));
+        // One of its songs is on a stick that is only being looked at.
+        QVERIFY(put(u"short.mp3"_s, u"stick/first.mp3"_s));
+        QTRY_VERIFY_WITH_TIMEOUT(!app.library->looking(), 20000);
+        QFile both(at(u"Music/Playlists/Both.m3u8"_s));
+        QVERIFY(both.open(QIODevice::WriteOnly) && both.write("../../stick/first.mp3\n../x/1.mp3\n"));
+        both.close();
+        app.playlists->look();
+        app.library->setDrives({Drive{.id = u"/stick"_s, .name = u"Blue stick"_s, .path = at(u"stick"_s)}});
+        QVERIFY(app.library->looking());
+        app.radio->playPlaylist(u"Both"_s);
+        QTRY_VERIFY_WITH_TIMEOUT(app.radio->now()[u"id"_s].toString().endsWith("stick/first.mp3"_L1), 5000);
+        QCOMPARE(app.radio->deck()->count(), 2);
+        QVERIFY(app.playlists->remove(u"Long trip"_s));
+        QCOMPARE(app.radio->lately().size(), 1);
+        QCOMPARE(app.radio->lately()[0].toMap()[u"id"_s], "Both");
     }
     void aStickIsTakenOut()
     {

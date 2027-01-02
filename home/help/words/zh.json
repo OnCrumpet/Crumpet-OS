@@ -290,5 +290,10 @@
  "Can it turn itself off when I fall asleep?": "我睡着后，它能自动关闭吗？",
  "Hold Home for the quick menu and choose {Sleep timer}.": "长按主页键打开快捷菜单，然后选择{Sleep timer}。",
  "Choose the minutes. In the last one you are asked whether it should stay on.": "选择分钟数。最后一分钟会询问是否保持开启。",
- "What plays is paused then. Whether the TV turns off along with it is set under {TV and its remote}. An alarm does not ring while this device is off or asleep.": "届时正在播放的内容会暂停。电视是否一起关闭，可在{TV and its remote}中设置。本设备关机或睡眠时，闹钟不会响。"
+ "What plays is paused then. Whether the TV turns off along with it is set under {TV and its remote}. An alarm does not ring while this device is off or asleep.": "届时正在播放的内容会暂停。电视是否一起关闭，可在{TV and its remote}中设置。本设备关机或睡眠时，闹钟不会响。",
+ "A message went away too fast": "消息消失得太快了",
+ "What apps have to say is shown for a moment and then kept until this device is turned off or restarted.": "应用发来的消息会显示片刻，然后一直保留到本设备关机或重启。",
+ "Press the bell at the top of the home screen. It is there while something is new.": "按主屏幕顶部的铃铛。有新消息时它才会出现。",
+ "Or open {Messages} in the settings. OK on a message leads to its app or takes it away.": "或者在设置中打开{Messages}。在消息上按 OK 可以打开对应的应用，或移除这条消息。",
+ "During a film messages wait until you are back on the home screen. {When something comes} changes that.": "看电影时，消息会等到你回到主屏幕再提示。可在{When something comes}中更改。"
 }

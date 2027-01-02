@@ -110,6 +110,11 @@ int main(int argc, char **argv)
     Notices notices;
     Agent agent;
     Playing playing;
+    QObject::connect(&windows, &Windows::changed, &playing, [&, before = QString()] () mutable {
+        const QString front = windows.atHome() ? QString() : windows.front();
+        if (std::exchange(before, front) != front)
+            playing.setFront(front.isEmpty() ? Whose() : windows.whose(front));
+    });
     Progress progress;
     Batteries batteries;
     Clicks clicks(share + u"/clicks"_s);

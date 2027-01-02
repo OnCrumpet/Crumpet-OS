@@ -290,5 +290,10 @@
  "Can it turn itself off when I fall asleep?": "Peut-il s’éteindre tout seul quand je m’endors ?",
  "Hold Home for the quick menu and choose {Sleep timer}.": "Maintenez Accueil pour ouvrir le menu rapide et choisissez {Sleep timer}.",
  "Choose the minutes. In the last one you are asked whether it should stay on.": "Choisissez les minutes. À la dernière, on vous demande s’il doit rester allumé.",
- "What plays is paused then. Whether the TV turns off along with it is set under {TV and its remote}. An alarm does not ring while this device is off or asleep.": "La lecture est alors mise en pause. Le réglage {TV and its remote} décide si le téléviseur s’éteint avec lui. Une alarme ne sonne pas tant que cet appareil est éteint ou en veille."
+ "What plays is paused then. Whether the TV turns off along with it is set under {TV and its remote}. An alarm does not ring while this device is off or asleep.": "La lecture est alors mise en pause. Le réglage {TV and its remote} décide si le téléviseur s’éteint avec lui. Une alarme ne sonne pas tant que cet appareil est éteint ou en veille.",
+ "A message went away too fast": "Un message a disparu trop vite",
+ "What apps have to say is shown for a moment and then kept until this device is turned off or restarted.": "Ce que disent les applications s’affiche un instant, puis est gardé jusqu’à ce que cet appareil soit éteint ou redémarré.",
+ "Press the bell at the top of the home screen. It is there while something is new.": "Appuie sur la cloche en haut de l’écran d’accueil. Elle est là tant qu’il y a du nouveau.",
+ "Or open {Messages} in the settings. OK on a message leads to its app or takes it away.": "Ou ouvre {Messages} dans les réglages. OK sur un message mène à son application ou le retire.",
+ "During a film messages wait until you are back on the home screen. {When something comes} changes that.": "Pendant un film, les messages attendent que tu reviennes à l’écran d’accueil. {When something comes} change cela."
 }
