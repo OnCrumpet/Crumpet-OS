@@ -77,6 +77,8 @@ jobs:
       - run: sudo apt-get update && sudo apt-get install --yes mtools ntfs-3g btrfs-progs cryptsetup-bin systemd-ukify systemd-boot-efi
       - run: sudo tools/test-installer.sh
       - run: sudo tools/test-old-system.sh
+      - run: command -v mkfs.erofs || sudo apt-get install --yes erofs-utils
+      - run: sudo tools/test-from-linux.sh
 
   image:
     needs: editions

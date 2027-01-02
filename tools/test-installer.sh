@@ -211,6 +211,27 @@ only "$new"; is "  or with the marks of an old one" "$(what "$new" | cut -d'|' -
 disk 800M; blockdev --setro "$new"; only "$new"; is "one that can only be read" "$(what "$new" | cut -d'|' -f1) $(put "$new" whole)" "locked changed"
 blockdev --setrw "$new" # Or whoever gets this loop device next cannot write to it.
 disk 800M; only "$new"; now=$(seen "$new"); is "two at once" "$(exec 8> "$WORK/run/lock"; flock 8; put "$new" whole "$now" 8>&-)" twice
+# For a program that was closed meanwhile.
+how_far() { ask '{"do": "look"}' | jq -c ".now | ${1:-.}"; }
+rm -f "$WORK/run/now"; is "nothing was asked yet" "$(how_far)" null
+echo "after systemd-repart" > "$WORK/cut"; put "$new" whole > /dev/null
+is "what was ended by force" "$(how_far '[.do, .disk == "'"$new"'", .going, .at != null, .done, .failed]')" '["put",true,false,true,null,null]'; plug_in "$new"
+is "  while it goes on that is said" "$(exec 8> "$WORK/run/lock"; flock 8; how_far .going 8>&-; put "$new" whole "$now" 8>&-; how_far .failed 8>&-)" "true
+twice
+null"
+put "$new" whole > /dev/null; is "  and how it ended" "$(how_far '[.going, .done, .notes, .at, .percent]')" '[false,true,[],null,null]'
+put "$new" whole wrong > /dev/null; is "  or why it did not work" "$(how_far '[.done, .failed]')" '[null,"changed"]'
+echo "after systemd-repart" > "$WORK/cut"; put "$new" whole "" '{"passphrase": "two words"}' > /dev/null
+is "  everyone may read it, and no passphrase is in it" "$(stat -c %a "$WORK/run/now"; grep -c "two words" "$WORK/run/now"; how_far .going; stat -c %a "$WORK/run/lock")" "644
+0
+false
+600"; plug_in "$new"
+is "  two who look do not take each other for it" "$(exec 8< "$WORK/run/lock"; flock -s 8; how_far .going 8>&-)" false
+cp "$WORK/lib/installer" "$WORK/whole"
+# Only the installer itself is ended, and not what it started.
+disk 800M; only "$new"; sed -i '/^watch() {/a\  kill -9 $$' "$WORK/lib/installer"; put "$new" whole > /dev/null; cp "$WORK/whole" "$WORK/lib/installer"
+for ((n = 0; n < 50; n++)); do [ "$(how_far .going)" = true ] || break; sleep .2; done
+is "nobody holds the lock on when only the installer is ended" "$(how_far '[.going, .done]')" '[false,null]'; : > "$WORK/cut"; plug_in "$new"
 disk 800M "label: gpt"; only "$new"; is "but a list with nothing in it is" "$(what "$new")" "||false||"
 disk 100M; only "$new"; is "too small a disk" "$(what "$new" | cut -d'|' -f1) $(put "$new" whole)" "small changed"
 both 900M; mount -o ro "${new}p4" "$WORK/m"; only "$new"; is "one in use" "$(what "$new" | cut -d'|' -f1) $(put "$new" whole)" "used changed"
@@ -414,7 +435,16 @@ linux_runs 1000M; put "$new" beside "" "$once" > /dev/null; mount "$($real_sfdis
 before=$(table "$new"); is "nothing is given back if Windows starts from there by now" "$(ask_for back | jq -r .failed) $([ "$(table "$new")" = "$before" ] && echo same) $(list)" "write same old ours, next ours"
 mount_start() { mount "$($real_sfdisk --json "$new" | jq -r '[.partitiontable.partitions[] | select(.type == "'$esp'").node][-1]')" "$WORK/other"; }
 mount_start; rmdir "$WORK/other/EFI/Microsoft"; mkdir -p "$WORK/other/loader/entries"; echo "title Another" > "$WORK/other/loader/entries/another.conf"
-is "nor if another Linux does, also while that is mounted" "$(ask_for back | jq -r .failed) $([ "$(table "$new")" = "$before" ] && echo same) $(umount "$WORK/other"; ask_for back | jq -r .failed)" "write same write"; stops
+is "nor if another Linux does, also while that is mounted" "$(ask_for back | jq -r .failed) $([ "$(table "$new")" = "$before" ] && echo same) $(umount "$WORK/other"; udevadm settle; ask_for back | jq -r .failed)" "write same write"; stops
+# Without the stick or its file, with the system that is on the disk.
+linux_runs 1000M; is "while something goes on nobody looks into the Linux" "$(exec 8> "$WORK/run/lock"; flock 8; runs . 8>&-)" "{}"
+put "$new" beside "" "$once" > /dev/null; before=$(table "$new"); echo "$stick" > "$WORK/root"
+is "without the stick it can come once more" "$(ask_for next) $(how_far '[.do, .done, .going]')" '{"done":true} ["next",true,false]'
+is "  but not be put there" "$(put "$new" beside "" "$once") $([ "$(table "$new")" = "$before" ] && echo same)" "stick same"
+from_it=$(losetup --find --show --read-only "$(node_of crumpet-os_9)"); echo "$from_it" > "$WORK/root"
+is "  nor be taken away by what is in that partition itself" "$(ask_for back | jq -r .failed) $([ "$(table "$new")" = "$before" ] && echo same)" "what same"
+losetup -d "$from_it"; echo "$stick" > "$WORK/root"
+is "  from a copy it can" "$(ask_for back) $(table "$new" | wc -l)" '{"done":true,"notes":[]} 2'; echo "${stick}p2" > "$WORK/root"; stops
 linux_runs 1000M; put "$new" beside "" "$once" > /dev/null; before=$(table "$new")
 mkfs.btrfs -qf "$(node_of crumpet-new)"; mount "$(node_of crumpet-new)" "$WORK/other"
 is "nor if somebody looks at the files in it right now" "$(ask_for back | jq -r .failed) $([ "$(table "$new")" = "$before" ] && echo same) $(list)" "write same old ours, next ours"; umount "$WORK/other"
