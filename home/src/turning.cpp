@@ -150,6 +150,11 @@ struct Turning::Parts {
     bool asked = false;
 };
 
+static QSettings kept()
+{
+    return QSettings(u"crumpet-turning"_s, u"settings"_s);
+}
+
 Turning::Turning(When when, QObject *parent)
     : QObject(parent)
     , m(std::make_unique<Parts>(this, when))
@@ -158,6 +163,9 @@ Turning::Turning(When when, QObject *parent)
     // refused must not be asked for ever.
     connect(this, &Turning::changed, this, [this] {
         const auto *screen = m->screens.turns();
+        // For when it is unlocked. Whoever locks it in System Settings comes back to this as well.
+        if (screen && m->when != When::Always && screen->now.policy != TurningScreen::auto_rotate_policy_never)
+            kept().setValue(u"before"_s, screen->now.policy);
         if (m->when != When::Always || m->asked || !screen || screen->now.policy != TurningScreen::auto_rotate_policy_in_tablet_mode)
             return;
         m->asked = true;
@@ -199,11 +207,8 @@ void Turning::ask(bool lock)
     // Only whether it turns, and nothing about the direction. KWin keeps how somebody wanted the screen to stand apart
     // from how it stands now, and goes back to that when the sensor does not count: in a laptop that is unfolded again. With the
     // direction said along with the lock, that laptop would stand on its side for good, and nobody can ask KWin what it was before.
-    QSettings kept(u"crumpet-turning"_s, u"settings"_s);
-    if (lock)
-        kept.setValue(u"before"_s, screen->now.policy);
     // A computer goes back to what was chosen before, maybe in System Settings.
-    const uint before = kept.value(u"before"_s).toUInt();
+    const uint before = kept().value(u"before"_s).toUInt();
     const bool known = m->when != When::Always && (before == TurningScreen::auto_rotate_policy_in_tablet_mode || before == TurningScreen::auto_rotate_policy_always);
     request->set_auto_rotate_policy(screen->object(), lock ? uint(TurningScreen::auto_rotate_policy_never) : known ? before : uint(m->when));
     request->apply();

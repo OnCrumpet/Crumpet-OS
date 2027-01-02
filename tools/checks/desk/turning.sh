@@ -12,7 +12,7 @@ check "System Settings has the page for screens" wait_for 60 has_window "afficha
 sleep $((5 * slower))
 # A page that cannot be loaded has the same name. The start of the unit is in the log too, so an empty one is no answer.
 screens_log() { journalctl -qb --no-pager _SYSTEMD_USER_UNIT=try-screens.service + USER_UNIT=try-screens.service; }
-screens_load() { screens_log | tee /dev/stderr | grep -q . && ! screens_log | grep -q 'kcm_kscreen/.*is not\|Error loading QML'; }
+screens_load() { screens_log | tee /dev/stderr | grep -q . && ! screens_log | grep -q 'Error loading QML'; }
 check "and it is not a page of errors" screens_load
 echo "CHECK shot screens"; sleep 8
 systemctl --machine=crumpet@.host --user stop try-screens

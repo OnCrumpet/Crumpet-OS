@@ -10,8 +10,8 @@ screen as it is.
 | Desk | Only while it is used as a tablet | The button beside the clock. Used as a laptop, it waits behind the arrow |
 | TV | Never | Not needed |
 
-To keep the screen **on its side**, turn the device first, then lock it. It goes back to upright, still locked, when the device
-restarts, a laptop is unfolded, or a monitor is plugged in: KWin keeps no direction for the lock.
+To keep the screen **on its side**, turn the device first, then lock it. It goes back to upright, still locked, for example when the
+device restarts, a laptop is unfolded, or a monitor is plugged in: KWin keeps no direction for the lock.
 
 On a desk, System Settings > Display & Monitor chooses more: also turning while it is a laptop, or one direction by hand.
 
