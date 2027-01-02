@@ -115,8 +115,14 @@ Window {
                     }
                 }
             }
-            Slide { visible: lights.hasScreen; width: parent.width; height: 48 * Look.u; sign: "sun"; value: lights.screen; onMoved: value => lights.screen = value }
-            Slide { visible: sound.works; width: parent.width; height: 48 * Look.u; sign: sound.muted ? "silent" : "sound"; off: sound.muted; value: sound.volume; onMoved: value => sound.set(value); onPressedSign: sound.mute() }
+            Column {
+                id: sliders
+                parent: panel.wide ? beside : inside
+                width: parent.width
+                spacing: 14 * Look.u
+                Slide { visible: lights.hasScreen; width: parent.width; height: 48 * Look.u; sign: "sun"; value: lights.screen; onMoved: value => lights.screen = value }
+                Slide { visible: sound.works; width: parent.width; height: 48 * Look.u; sign: sound.muted ? "silent" : "sound"; off: sound.muted; value: sound.volume; onMoved: value => sound.set(value); onPressedSign: sound.mute() }
+            }
         }
         Column {
             id: news
@@ -124,6 +130,7 @@ Window {
             y: panel.wide ? inside.y : inside.y + inside.height + 14 * Look.u
             width: panel.column
             spacing: 14 * Look.u
+            Column { id: beside; width: parent.width } // The sliders, on its side
             Item {
                 width: parent.width; height: 26 * Look.u
                 Words { anchors { left: parent.left; verticalCenter: parent.verticalCenter } text: shade.news.length ? qsTr("Notifications") : qsTr("Nothing new"); color: Look.dim; font { pixelSize: 13.5 * Look.u; weight: Font.DemiBold } }
@@ -159,6 +166,7 @@ Window {
         if (bluetooth.able) list.push({ label: qsTr("Bluetooth"), sign: "headphones", on: bluetooth.on, more: "bluetooth", run: () => bluetooth.turn(!bluetooth.on),
             says: !bluetooth.on ? qsTr("Off") : bluetooth.devices.filter(d => d.connected).map(d => d.name)[0] || qsTr("On") })
         list.push({ label: qsTr("Quiet"), sign: quiet ? "bell-off" : "bell", on: quiet, run: () => shade.quieter(!quiet), says: quiet ? qsTr("Nothing pops up") : qsTr("Off") })
+        if (turning.able) list.push({ label: qsTr("Turning"), sign: "turning", on: !turning.locked, more: "screen", run: () => turning.locked = !turning.locked, says: turning.locked ? qsTr("Locked") : qsTr("Automatic") })
         if (lights.hasTorch) list.push({ label: qsTr("Torch"), sign: "torch", on: lights.torch, run: () => lights.torch = !lights.torch, says: lights.torch ? qsTr("On") : qsTr("Off") })
         list.push({ label: qsTr("Lock"), sign: "lock", on: false, says: qsTr("Now"), run: () => { shade.hide(); power.lock() } })
         if (list.length % 2) list.push({ label: qsTr("Less movement"), sign: "phone", on: device.calm, says: device.calm ? qsTr("On") : qsTr("Off"), run: () => device.calm = !device.calm })

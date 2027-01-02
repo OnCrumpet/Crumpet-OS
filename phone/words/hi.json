@@ -81,5 +81,12 @@
  "The start code could not be kept. Nothing is lost. Try again.": "स्टार्ट कोड सहेजा नहीं जा सका। कुछ खोया नहीं है। फिर से कोशिश करें।",
  "That is neither the start code nor the recovery key.": "यह न स्टार्ट कोड है, न रिकवरी की।",
  "The code counts, but an old key could not be destroyed. Restart the phone and choose a code once more.": "कोड लागू है, पर एक पुरानी की नष्ट नहीं हो सकी। फ़ोन रीस्टार्ट करें और एक बार फिर कोड चुनें।",
- "The PIN of the lock screen": "लॉक स्क्रीन का PIN"
+ "The PIN of the lock screen": "लॉक स्क्रीन का PIN",
+ "Turn with the phone": "फ़ोन के साथ घूमे",
+ "Turning": "घुमाव",
+ "Automatic": "अपने आप",
+ "Locked": "लॉक है",
+ "The screen stays as it is. To keep it on its side, switch this on, turn the phone, and switch it off again.": "स्क्रीन जैसी है वैसी ही रहती है। इसे आड़ा रखने के लिए इसे चालू करें, फ़ोन घुमाएँ और फिर इसे बंद कर दें।",
+ "Hold the phone on its side, and the screen and the apps turn along.": "फ़ोन को आड़ा पकड़ें, तो स्क्रीन और ऐप साथ में घूम जाते हैं।",
+ "The screen could not be changed": "स्क्रीन बदली नहीं जा सकी"
 }

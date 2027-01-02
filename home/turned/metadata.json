@@ -1,0 +1,13 @@
+{
+    "KPackageStructure": "KWin/Script",
+    "KPlugin": {
+        "Authors": [{ "Name": "Crumpet OS" }],
+        "Description": "Windows fill the screen again after it was turned while locked",
+        "EnabledByDefault": true,
+        "Id": "crumpet-turned",
+        "License": "Apache-2.0",
+        "Name": "Crumpet Turned"
+    },
+    "X-Plasma-API": "javascript",
+    "X-Plasma-MainScript": "code/main.js"
+}

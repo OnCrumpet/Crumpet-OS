@@ -81,5 +81,12 @@
  "The start code could not be kept. Nothing is lost. Try again.": "Der Startcode konnte nicht gespeichert werden. Nichts ist verloren. Versuche es noch einmal.",
  "That is neither the start code nor the recovery key.": "Das ist weder der Startcode noch der Wiederherstellungsschlüssel.",
  "The code counts, but an old key could not be destroyed. Restart the phone and choose a code once more.": "Der Code gilt, aber ein alter Schlüssel konnte nicht zerstört werden. Starte das Telefon neu und wähle noch einmal einen Code.",
- "The PIN of the lock screen": "Die PIN des Sperrbildschirms"
+ "The PIN of the lock screen": "Die PIN des Sperrbildschirms",
+ "Turn with the phone": "Mit dem Telefon drehen",
+ "Turning": "Drehen",
+ "Automatic": "Automatisch",
+ "Locked": "Gesperrt",
+ "The screen stays as it is. To keep it on its side, switch this on, turn the phone, and switch it off again.": "Der Bildschirm bleibt, wie er ist. Damit er quer bleibt, schalte dies ein, dreh das Telefon und schalte es wieder aus.",
+ "Hold the phone on its side, and the screen and the apps turn along.": "Halte das Telefon quer, dann drehen sich Bildschirm und Apps mit.",
+ "The screen could not be changed": "Der Bildschirm konnte nicht geändert werden"
 }

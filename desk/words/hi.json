@@ -24,5 +24,8 @@
  "A password needs 4 to 64 characters that can be typed.": "पासवर्ड में 4 से 64 ऐसे अक्षर होने चाहिए जिन्हें टाइप किया जा सके।",
  "This could not be kept. The storage may be full.": "इसे सहेजा नहीं जा सका। शायद स्टोरेज भर गया है।",
  "This can only be done by someone at the device.": "यह केवल डिवाइस के पास मौजूद कोई व्यक्ति कर सकता है।",
- "This could not be kept. The disk may be full.": "इसे सहेजा नहीं जा सका। शायद स्टोरेज भर गया है।"
+ "This could not be kept. The disk may be full.": "इसे सहेजा नहीं जा सका। शायद स्टोरेज भर गया है।",
+ "Turn with the computer": "कंप्यूटर के साथ घूमे",
+ "Off: the picture stays as it is. Press to let it turn.": "बंद: तस्वीर जैसी है वैसी रहती है। घूमने देने के लिए दबाएँ।",
+ "On. Press to keep the picture as it is.": "चालू। तस्वीर को जैसी है वैसी रखने के लिए दबाएँ।"
 }

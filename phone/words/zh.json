@@ -81,5 +81,12 @@
  "The start code could not be kept. Nothing is lost. Try again.": "无法保存启动密码。没有丢失任何东西。请重试。",
  "That is neither the start code nor the recovery key.": "这既不是启动密码，也不是恢复密钥。",
  "The code counts, but an old key could not be destroyed. Restart the phone and choose a code once more.": "密码已生效，但有一个旧密钥无法销毁。请重启手机，然后再设置一次密码。",
- "The PIN of the lock screen": "锁定屏幕的 PIN"
+ "The PIN of the lock screen": "锁定屏幕的 PIN",
+ "Turn with the phone": "随手机旋转",
+ "Turning": "旋转",
+ "Automatic": "自动",
+ "Locked": "已锁定",
+ "The screen stays as it is. To keep it on its side, switch this on, turn the phone, and switch it off again.": "屏幕保持现在的方向。要固定为横向，请打开此项，把手机横过来，然后再关闭。",
+ "Hold the phone on its side, and the screen and the apps turn along.": "横着拿手机，屏幕和应用会一起旋转。",
+ "The screen could not be changed": "无法更改屏幕"
 }

@@ -31,13 +31,21 @@ add_executable(crumpet-phone
     src/main.cpp src/swipe.cpp src/touch.h src/battery.cpp src/lights.cpp src/power.cpp src/startcode.cpp
     ${shared}/src/agent.cpp ${shared}/src/apps.cpp ${shared}/src/bluetooth.cpp ${shared}/src/decide.cpp ${shared}/src/device.cpp ${shared}/src/fetch.cpp ${shared}/src/keys.cpp ${shared}/src/news.cpp ${shared}/src/question.cpp ${shared}/src/saves.cpp
     ${shared}/src/network.cpp ${shared}/src/notices.cpp ${shared}/src/pictures.cpp ${shared}/src/pin.cpp
-    ${shared}/src/sound.cpp ${shared}/src/windows.cpp ${shared}/weather/src/clock.cpp
+    ${shared}/src/sound.cpp ${shared}/src/turning.cpp ${shared}/src/windows.cpp ${shared}/weather/src/clock.cpp
     ${shared}/setup/src/setup.cpp ${shared}/setup/src/choose.cpp)
 set(UI "${CMAKE_INSTALL_DATADIR}/crumpet-home")
 target_compile_definitions(crumpet-phone PRIVATE UI_DIR="${CMAKE_INSTALL_FULL_DATADIR}/crumpet-home")
 target_link_libraries(crumpet-phone PRIVATE Qt6::Quick Qt6::DBus Qt6::Svg ICU::i18n ICU::uc KF6::ConfigCore KF6::Service KF6::KIOGui
     KF6::GlobalAccel KF6::IdleTime KF6::PulseAudioQt KF6::Screen KF6::ScreenDpms KF6::NetworkManagerQt KF6::BluezQt
     Plasma::KWaylandClient LayerShellQt::Interface PolkitQt6-1::Agent)
+
+# KWin's way for programs that change the screen.
+find_package(Qt6 6.8 REQUIRED COMPONENTS WaylandClient)
+find_package(PlasmaWaylandProtocols REQUIRED)
+qt6_generate_wayland_protocol_client_sources(crumpet-phone PRIVATE_CODE FILES
+    ${PLASMA_WAYLAND_PROTOCOLS_DIR}/kde-output-device-v2.xml ${PLASMA_WAYLAND_PROTOCOLS_DIR}/kde-output-management-v2.xml)
+pkg_check_modules(WAYLAND REQUIRED IMPORTED_TARGET wayland-client)
+target_link_libraries(crumpet-phone PRIVATE Qt6::WaylandClient PkgConfig::WAYLAND)
 
 add_executable(swipe-test tests/swipe.cpp src/swipe.cpp)
 target_link_libraries(swipe-test PRIVATE Qt6::Test)
@@ -63,6 +71,8 @@ install(FILES session/io.github.oncrumpet.phone.desktop session/io.github.oncrum
 install(FILES session/crumpet-phone.target DESTINATION lib/systemd/user)
 install(FILES ${shared}/session/home.svg DESTINATION ${CMAKE_INSTALL_DATADIR}/icons/hicolor/scalable/apps
     RENAME io.github.oncrumpet.phone.svg)
+# Apps keep their old shape when the screen turns while it is locked. In Plasma's interface too.
+install(DIRECTORY ${shared}/turned/ DESTINATION ${CMAKE_INSTALL_DATADIR}/kwin/scripts/crumpet-turned)
 
 add_subdirectory(ear)
 add_subdirectory(emergency)
