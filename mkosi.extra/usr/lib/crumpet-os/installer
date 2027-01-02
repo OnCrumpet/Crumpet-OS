@@ -188,7 +188,7 @@ put() { # DISK HOW SEEN LANGUAGE ALOUD FILES PASSPHRASE FIRST MENU OPTIONS SHRIN
   # The first setup begins with these, and asks for the language only if someone goes back to it.
   [[ ! $4 =~ ^[a-z]{2}$ ]] || printf 'language=%s\naloud=%s\n' "$4" "$5" > "$work/start/crumpet-setup.conf"
   # Which system it was installed from, to offer its files and its room later (docs/DUAL-BOOT.md).
-  [ "$2" != beside ] || jq -ce 'select(.name) | {format: 1, name, parts, start}' <<< "$old" > "$work/start/crumpet-came-from.json" || rm -f "$work/start/crumpet-came-from.json"
+  [ "$2" != beside ] || jq -ce 'select(.name) | {format: 1, name, parts, system, start}' <<< "$old" > "$work/start/crumpet-came-from.json" || rm -f "$work/start/crumpet-came-from.json"
   [ "$8" != once ] || echo "Until the first setup is finished, the system of before is first." > "$work/start/crumpet-once"
   if [ -n "$less" ]; then
     # Last of all that can go wrong without touching the disk.

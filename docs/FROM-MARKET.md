@@ -138,7 +138,7 @@ One line of JSON goes in, and lines of JSON come out.
 | `why` | Empty, or why it cannot be used: `outside` (plugged in from outside), `locked` (only to be read), `small`, `used`, `raid`, `elsewhere` (Crumpet OS is on another disk). With `used` it can still go next to what is there |
 | `beside` | Empty, or why it cannot go next to what is there: `room`, `ours`, `old`, `raid`, `unclear` |
 | `free` | The largest room that belongs to no partition |
-| `running` | Empty if the Linux that asks does not run from this disk. Otherwise `name`, `parts` (the UUIDs of its own partitions, and not of others that it has mounted somewhere), `start` (the folder of its start files, such as `fedora`), `shrink` and `back` |
+| `running` | Empty if the Linux that asks does not run from this disk. Otherwise `name`, `parts` (the UUIDs of the partitions it uses for itself. Another system can use them too, such as Windows the start partition, so this does not say what may be deleted), `system` (the UUID of the one with the system itself, or nothing if that is on another disk), `start` (the folder of its start files, such as `fedora`, or nothing if that is not certain), `shrink` and `back` |
 
 An installer from before this has no `running`, and takes none of what belongs to it.
 

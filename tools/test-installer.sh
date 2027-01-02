@@ -74,7 +74,7 @@ for script in installing installer data running-linux other-systems; do
     s/== \"disk\" && \$1 !~ .zram|loop|ram./== \"loop\"/; s/echo 3 > .proc.sys.vm.drop_caches/true/
     s/1 << 30/1 << 20/; s/20 << 30/200 << 20/; s/32 << 30/300 << 20/; s/steady 3/steady 1/; s/1000000000/1000000/
     s/32 \* GIB, 10 \* GIB/300 * MIB, 50 * MIB/; s,/sys/firmware/efi/efivars,$WORK/vars,
-    s,/etc/machine-id,$WORK/machine-id,; s,/run/crumpet-os,$WORK/crypt,; s,\"LC_ALL\": \"C\"},\"LC_ALL\": \"C\"\, \"WORK\": \"$WORK\"},; s,^PLACES = .*,PLACES = {\"$WORK/m\"}," "$top/mkosi.extra/usr/lib/crumpet-os/$script" > "$WORK/lib/$script"
+    s,/etc/machine-id,$WORK/machine-id,; s,/run/crumpet-os,$WORK/crypt,; s,\"LC_ALL\": \"C\"},\"LC_ALL\": \"C\"\, \"WORK\": \"$WORK\"},; s,^\(PLACES\|TOP\) = .*,\1 = {\"$WORK/m\"},; s,^START = .*,START = {\"$WORK/start\"}," "$top/mkosi.extra/usr/lib/crumpet-os/$script" > "$WORK/lib/$script"
 done
 # Only the disks of this test: whoever runs it may have others.
 echo 'all_disks() { cat "$WORK/disks"; }' >> "$WORK/lib/installing"
@@ -321,17 +321,21 @@ linux_runs() { # With $linux_size instead of 900 MB, if that is set. SIZE OF THE
   tr -d - < /proc/sys/kernel/random/uuid > "$WORK/machine-id"
   mount "${new}p1" "$WORK/other"; "$WORK/lib/bootctl" --variables=yes --esp-path="$WORK/other" --only-one; umount "$WORK/other"
   theirs=$(lsblk -dnro PARTUUID "${new}p1"); echo uninitialized > "$WORK/machine-id"; started_from 0
+  mount "${new}p1" "$WORK/start"
 }
 started_from() { printf "\\7\\0\\0\\0\\$1\\0" > "$vars/BootCurrent$of"; } # Which entry of the firmware
-mkdir -p "$WORK/other"; real_btrfs=$(PATH=${PATH#*:} command -v btrfs)
+mkdir -p "$WORK"/{other,start}; real_btrfs=$(PATH=${PATH#*:} command -v btrfs)
 # Where the last of its files lies on the disk, in MiB.
 last() { $real_btrfs inspect-internal dump-tree -t dev "$on" | awk '/DEV_EXTENT/ {at = $6 + 0} /chunk_tree_uuid|length/ {for (i = 1; i < NF; i++) if ($i == "length") len = $(i + 1); if (at + len > most) most = at + len} END {print int(most / 1048576)}'; }
 sums_of() { (cd "$1" && sha256sum * | sha256sum); }
-stops() { umount "$WORK/m"; [ ! -e /dev/mapper/crumpet-old ] || cryptsetup close crumpet-old; }
+stops() { umount "$WORK/start" "$WORK/m"; [ ! -e /dev/mapper/crumpet-old ] || cryptsetup close crumpet-old; }
+its_parts() { lsblk -dnro PARTUUID "${new}p1" "${new}p2" | sort | xargs; }
+# The entry that started it is for that folder instead of "systemd".
+entry_for() { python3 -c 'import sys; p, name = sys.argv[1:]; raw = open(p, "rb").read(); was, new = (w.encode("utf-16-le") for w in ("\\systemd\\", f"\\{name}".ljust(9, "\\"))); assert was in raw and len(was) == len(new); open(p, "wb").write(raw.replace(was, new))' "$vars/Boot0000$of" "$1"; }
 runs() { look "$new" | jq -r ".running | $1"; }
 # Afterwards it has to open again from nothing, and every file has to be right.
 still_right() {
-  stops; udevadm settle; partx --delete "$new"; partx --add "$new"; udevadm settle
+  stops; udevadm settle; partx --delete "$new"; partx --add "$new"; udevadm settle; mount "${new}p1" "$WORK/start"
   [ -z "${1:-}" ] || { printf %s "$1" | cryptsetup open --key-file - "${new}p2" crumpet-old; }
   local from=${new}p2; [ -z "${1:-}" ] || from=/dev/mapper/crumpet-old
   $real_btrfs check "$from" > "$WORK/check" 2>&1 && mount "$from" "$WORK/m" && [ "$(sums_of "$WORK/m")" = "$files" ] && $real_btrfs scrub start -B "$WORK/m" > /dev/null && echo yes || echo no
@@ -365,7 +369,7 @@ for locked in "" oldwords; do
   is "  nor without being asked" "$(put "$new" beside)" changed
   is "  but makes room" "$(put "$new" beside "" "$once") $(right "$new")" "done $(came ./crumpet-once)"
   is "  and comes once, and the old one stays first" "$(tail -n 1 "$WORK/said" | jq -c .notes) $(list)" "[] old ours, next ours"
-  is "  and it is written down what was there before" "$(mount "$($real_sfdisk --json "$new" | jq -r '[.partitiontable.partitions[] | select(.type == "'$esp'").node][-1]')" "$WORK/other"; jq -c '[.format, .name == "", (.parts | length), .start]' "$WORK/other/crumpet-came-from.json"; umount "$WORK/other")" '[1,false,2,"systemd"]'
+  is "  and it is written down what was there before" "$(mount "$($real_sfdisk --json "$new" | jq -r '[.partitiontable.partitions[] | select(.type == "'$esp'").node][-1]')" "$WORK/other"; jq -c '[.format, .name == "", (.parts | length), (.system as $s | .parts | index($s) != null), .start]' "$WORK/other/crumpet-came-from.json"; umount "$WORK/other")" '[1,false,2,true,"systemd"]'
   is "  and the number that was made for bootctl is gone" "$(cat "$WORK/machine-id")" uninitialized
   is "  with the files right behind it" "$(table "$new" | jq -r '"\(.[4]) \(.[2] | ascii_downcase)"' | sed -n 3p)" "crumpet-new 4d21b016-b534-45c2-a9fb-5c16e091fd2d"
   is "  and has all it had" "$(still_right $locked)" yes
@@ -388,7 +392,20 @@ linux_runs 1000M oldwords; umount "$WORK/m"; printf oldwords | cryptsetup resize
 is "and one that is encrypted in part" "$(runs .shrink.why)" kind; stops
 
 linux_runs 1100M "" "" "size=60M, type=$linux, name=windows"; mkfs.vfat "${new}p3" > /dev/null; mount "${new}p3" "$WORK/other"
-is "nor is that a part of the Linux that runs" "$(runs '.parts | length') $(runs '.parts[1]')" "2 $(lsblk -dnro PARTUUID "${new}p2")"; umount "$WORK/other"; stops
+is "nor is that a part of the Linux that runs" "$(runs '.parts | sort | join(" ")')" "$(its_parts)"; umount "$WORK/other"; stops
+# Another Linux has its own start partition, and its menu started this one.
+linux_runs 1100M "" "" "size=40M, type=$esp, name=another"; mkfs.vfat "${new}p3" > /dev/null; mount "${new}p3" "$WORK/other"
+echo 0123456789abcdef0123456789abcdef > "$WORK/machine-id"; "$WORK/lib/bootctl" --variables=yes --esp-path="$WORK/other" --only-one; echo uninitialized > "$WORK/machine-id"; umount "$WORK/other"; started_from 1
+is "nor what another one starts from, also if that started it" "$(runs '"\(.parts | sort | join(" ")) \(.start)"')" "$(its_parts) "; started_from 0
+is "  only its own" "$(runs .start)" systemd; cp "$vars/Boot0000$of" "$WORK/entry"
+for folder in Boot another; do
+  entry_for $folder; is "  and not if it is called $folder" "$(runs .start)" ""; cp "$WORK/entry" "$vars/Boot0000$of"
+done
+folder=$(. /etc/os-release; echo "$ID"); entry_for "$folder"; is "  but if it is called as the system is" "$(runs .start)" "$folder"; cp "$WORK/entry" "$vars/Boot0000$of"
+umount "$WORK/start"; is "  what is not mounted is not known to be its own" "$(runs '"\(.parts | join(" ")) \(.start)"')" "$(lsblk -dnro PARTUUID "${new}p2") "
+is "where the system itself is" "$(runs .system)" "$(lsblk -dnro PARTUUID "${new}p2")"
+cp "$WORK/lib/running-linux" "$WORK/keep"; sed -i 's,^TOP = .*,TOP = {"/"},' "$WORK/lib/running-linux"; is "  is not known if only other files of it are here" "$(runs .system)" ""; mv "$WORK/keep" "$WORK/lib/running-linux"
+mount "${new}p1" "$WORK/start"; stops
 # Others on the disk: behind ours, and room before it that is just right for one of ours.
 linux_runs 1230M "" start=190M "start=1100M, size=60M, type=$linux, name=other"; head -c 60M /dev/urandom > "${new}p3"; other=$(sha256sum < "${new}p3")
 is "with another one behind it" "$(put "$new" beside "" "$once")" done
@@ -407,6 +424,10 @@ is "  and after that it is" "$(ask_for back) $(table "$new" | wc -l)" '{"done":t
 # There is room before it for some of ours, and nobody can have that back.
 linux_runs 1230M "" "start=270M"; put "$new" beside "" "$once" > /dev/null
 is "what went to other room is taken away too" "$(table "$new" | jq -r "select(.[0] * 512 < 270000000)[4] // empty" | xargs) $(ask_for back) $(table "$new" | jq -r '.[4]' | xargs)" 'linux crumpet-os_9 _empty {"done":true,"notes":[]} null fedora'; stops
+# The first system behind it, and the spare one before it.
+linux_runs 1100M "" "start=110M"; $real_sfdisk -q --append --no-reread --no-tell-kernel "$new" <<< "start=1012M, size=64M, type=$root, name=crumpet-os_9
+start=42M, size=64M, type=$root, name=_empty"; partx --update "$new"; udevadm settle
+is "a spare one that lies apart is known by its size" "$(table "$new" | jq -rs 'sort_by(.[0])[] | .[4] // "-"' | xargs) $(ask_for back) $(table "$new" | jq -r '.[4] // "-"' | xargs)" '- _empty fedora crumpet-os_9 {"done":true,"notes":[]} - fedora'; stops
 # All the room is before it, and it ends anywhere. It must not lose a byte of that.
 linux_size=1843205 linux_runs 1100M "" "start=389120" "start=$((389120 + 1843205)), size=8M, type=$linux, name=other"; before=$(table "$new")
 is "the end of that Linux stays where it is" "$(ask_for back) $([ "$(table "$new")" = "$before" ] && echo same)" '{"done":true,"notes":[]} same'

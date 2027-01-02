@@ -26,6 +26,8 @@ ESP = "c12a7328-f81f-11d2-ba4b-00a0c93ec93b"
 OURS = re.compile(r"crumpet-(os_.*|data|new)")
 # Where a Linux has its own files. Whatever else is mounted, such as a drive with backups, is none of our business.
 PLACES = {"/", "/sysroot", "/usr", "/var", "/home", "/var/home"}
+# One that came as an image has only the second of these on a disk.
+TOP = {"/", "/sysroot"}
 # And where it has its start files. What is in neither, such as Windows at /mnt, never counts as a part of it.
 START = {"/boot", "/boot/efi", "/efi"}
 
@@ -107,13 +109,15 @@ class Running:
         self.disk = disk
         self.parts, self.sector, self.end = table(disk)
         nodes = {p["node"]: p for p in self.parts}
-        self.used, self.its, files, self.start = {}, {}, {}, ""
+        self.used, self.its, files, self.start, self.system = {}, {}, {}, "", ""
         for where, kind, device, only_read in mounts():
             part, between = below(device)
             if part in nodes:
                 self.used[part] = nodes[part]
                 if where in PLACES | START:
                     self.its[part] = nodes[part]
+                if where in TOP:
+                    self.system = nodes[part]["uuid"]
                 if where in PLACES:
                     files[part] = (kind, device, between, only_read)
         for line in note("/proc/swaps").splitlines()[1:]:
@@ -127,18 +131,20 @@ class Running:
             entry = systems.read_entry(systems.variable(f"Boot{int.from_bytes(came[:2], 'little'):04X}")) if len(came) == 2 else None
             for part in self.parts:
                 if entry and part["uuid"] == entry[1].lower():
-                    self.used[part["node"]] = self.its[part["node"]] = part
-                    folders = entry[2].replace("\\", "/").strip("/").lower().split("/")
-                    self.start = folders[1] if len(folders) > 2 and folders[0] == "efi" else ""
+                    self.used[part["node"]] = part
+                    # The start menu of another Linux can have started this one, also from a start partition that both use.
+                    folders = re.fullmatch(r"/?efi/([a-z0-9][\w. +-]*)/[^/]+", entry[2].replace("\\", "/").lower())
+                    if part["node"] in self.its and folders and folders[1] in {"systemd", self.about("ID").lower(), *self.about("ID_LIKE").lower().split()}:
+                        self.start = folders[1]
         # The largest one is where its files are.
         self.main = max((p for p in self.used.values() if p["node"] in files), key=lambda p: p["size"], default=None)
         self.kind, self.device, self.between, self.only_read = files[self.main["node"]] if self.main else ("", "", [], False)
 
-    def name(self):
+    def about(self, what):
         for line in (note(f"{PROC}/root/etc/os-release") or note(f"{PROC}/root/usr/lib/os-release")).splitlines():
-            if line.startswith("PRETTY_NAME="):
-                return " ".join("".join(c for c in line[12:].strip("\"'") if c.isprintable()).split())[:60]
-        return "Linux"
+            if line.startswith(f"{what}="):
+                return " ".join("".join(c for c in line[len(what) + 1:].strip("\"'") if c.isprintable()).split())
+        return ""
 
     def behind(self):
         """What follows the partition with its files, up to where something else begins: (ours, where that ends)."""
@@ -366,8 +372,8 @@ def look(running):
     if can["why"] in ("", "room"):
         with Files(running) as files:
             unused = end - running.main["start"] - before_files(running) - files.look().size
-    return {"name": running.name(), "parts": [p["uuid"] for p in sorted(running.its.values(), key=lambda p: p["start"])],
-            "start": running.start, "shrink": can, "back": unused if unused > 2 * MIB else 0}
+    return {"name": running.about("PRETTY_NAME")[:60] or "Linux", "parts": [p["uuid"] for p in sorted(running.its.values(), key=lambda p: p["start"])],
+            "system": running.system, "start": running.start, "shrink": can, "back": unused if unused > 2 * MIB else 0}
 
 
 def main():
