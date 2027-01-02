@@ -1,0 +1,240 @@
+#!/usr/bin/python3 -I
+"""Formats a stick, a memory card or a disk on a cable, and nothing else. See README.md.
+
+format-stick list                  the drives that may be formatted, as JSON
+format-stick format ID KIND NAME   erases that one, at once. KIND is exfat, fat or ext4
+
+Ends with 1 and one word when it did not work: gone, busy, locked, name or failed. Whoever calls this has to ask
+the person first. udisks does the work, and it is the one that says no to anybody who is not at the computer.
+"""
+import json, os, subprocess, sys
+
+DISKS = "org.freedesktop.UDisks2"
+# What a partition of this kind is called in the older and in the newer kind of table.
+BASIC = "ebd0a0a2-b9e5-4433-87c0-68b6b72699c7"
+KINDS = {"exfat": ("exfat", "0x07", BASIC), "fat": ("vfat", "0x0c", BASIC),
+         "ext4": ("ext4", "0x83", "0fc63daf-8483-4772-8e79-3d69d8477de4")}
+OLD_TABLE = 2 * 10**12  # Above this the older table, which every device can read, cannot say where a partition ends.
+QUIET = ("auth.no_user_interaction", "b", "true")  # There is no administrator whose password could be typed.
+
+
+class No(Exception):
+    pass
+
+
+def plain(value):
+    """busctl writes {"type": ..., "data": ...} around every value."""
+    if isinstance(value, dict):
+        return plain(value["data"]) if set(value) == {"type", "data"} else {k: plain(v) for k, v in value.items()}
+    return [plain(v) for v in value] if isinstance(value, list) else value
+
+
+def bus(*what):
+    # A large disk can take many minutes.
+    done = subprocess.run(["busctl", "--json=short", "--timeout=7200", "call", DISKS, *what], capture_output=True, text=True)
+    if done.returncode:
+        raise No(done.stderr.strip())
+    return plain(json.loads(done.stdout)) if done.stdout.strip() else None
+
+
+def objects():
+    return bus("/org/freedesktop/UDisks2", "org.freedesktop.DBus.ObjectManager", "GetManagedObjects")[0]
+
+
+def read(path):
+    with open(path, encoding="utf-8", errors="surrogateescape") as f:
+        return f.read()
+
+
+class Kernel:
+    """What the kernel itself says about a disk. udisks knows what is mounted, but not what for."""
+    def __init__(self, root=""):
+        self.root = root
+
+    def block(self, name, *more):
+        return os.path.join(f"{self.root}/sys/class/block", name, *more)
+
+    def number(self, name):
+        return read(self.block(name, "dev")).strip()
+
+    def upon(self, name):
+        """This disk, its partitions, and whatever was opened or put together from them."""
+        found, todo = set(), [name]
+        while todo:
+            one = todo.pop()
+            if one in found:
+                continue
+            found.add(one)
+            todo += [p for p in os.listdir(self.block(one)) if os.path.exists(self.block(one, p, "partition"))]
+            todo += os.listdir(self.block(one, "holders")) if os.path.isdir(self.block(one, "holders")) else []
+        return found
+
+    def name_of(self, source):
+        """/dev/mapper/x is a link to ../dm-0."""
+        return os.path.basename(os.path.realpath(self.root + source)) if source.startswith("/dev/") else None
+
+    def of_the_system(self, name):
+        """Whether anything of it is in use other than as a drive that the person opened."""
+        names = self.upon(name)
+        numbers = {self.number(one) for one in names}
+        for line in read(f"{self.root}/proc/self/mountinfo").splitlines():
+            left, right = line.split(" - ", 1)
+            number, place = left.split()[2], left.split()[4]
+            # Btrfs gives numbers of its own, so there the name has to do.
+            if (number in numbers or self.name_of(right.split()[1]) in names) and not place.startswith("/run/media/"):
+                return True
+        if any(self.name_of(line.split()[0]) in names for line in read(f"{self.root}/proc/swaps").splitlines()[1:]):
+            return True
+        # One Btrfs over several disks is mounted by the name of only one of them.
+        pools = f"{self.root}/sys/fs/btrfs"
+        for pool in os.listdir(pools) if os.path.isdir(pools) else []:
+            members = set(os.listdir(f"{pools}/{pool}/devices")) if os.path.isdir(f"{pools}/{pool}/devices") else set()
+            if members & names and members - names:
+                return True
+        return False
+
+    def where(self, name):
+        """"outside", "inside", or "unknown". udisks takes some things for a drive that can be pulled out which cannot:
+        the storage of small computers looks like a memory card, and some have a disk on a USB connection inside.
+        Their firmware can say so, but not all of it does."""
+        if name.startswith("mmcblk"):
+            return "outside" if read(self.block(name, "device/type")).strip() == "SD" else "inside"
+        removable = read(self.block(name, "removable")).strip() == "1"
+        at = os.path.realpath(self.block(name, "device"))
+        while len(at) > len(self.root) + 1:
+            if os.path.exists(f"{at}/idVendor"):  # The USB device it is, and not the hub that it is plugged into.
+                says = read(f"{at}/removable").strip() if os.path.exists(f"{at}/removable") else ""
+                if removable and says == "fixed":
+                    return "unknown"  # The card in a reader that is built in, or a chip that is built in.
+                return "outside" if removable else {"fixed": "inside", "removable": "outside"}.get(says, "unknown")
+            at = os.path.dirname(at)
+        return "outside" if removable else "unknown"
+
+    def started_from(self):
+        """The partition with the start menu, or None if nothing tells. It is mounted only while it is needed."""
+        try:
+            with open(f"{self.root}/sys/firmware/efi/efivars/LoaderDevicePartUUID-4a67b082-0a4c-41cf-b6c7-440b29bb8c4f", "rb") as f:
+                return f.read()[4:].decode("utf-16-le").strip("\0").lower() or None
+        except (OSError, UnicodeDecodeError):
+            return None
+
+    def id(self, name):
+        """Another stick in the same port gets the same name, but never the same number."""
+        return f"{name}:{read(self.block(name, 'diskseq')).strip()}"
+
+
+kernel = Kernel()
+
+
+def sticks(all_):
+    """The drives that can be formatted: what can be pulled out, and is not what the system runs from."""
+    found = []
+    for path, one in all_.items():
+        drive = one.get(f"{DISKS}.Drive")
+        if not drive or not (drive.get("Removable") or drive.get("ConnectionBus") in ("usb", "sdio", "ieee1394")):
+            continue
+        blocks = {p: o for p, o in all_.items() if o.get(f"{DISKS}.Block", {}).get("Drive") == path}
+        whole = [p for p, o in blocks.items() if f"{DISKS}.Partition" not in o]
+        # A disc, an empty card reader, or something that is not simply one disk.
+        if drive.get("Optical") or not drive.get("MediaAvailable") or len(whole) != 1:
+            continue
+        block = blocks[whole[0]][f"{DISKS}.Block"]
+        if not block.get("Size") or block.get("HintIgnore", True) or any(o[f"{DISKS}.Block"].get("HintSystem", True) for o in blocks.values()):
+            continue
+        name = os.path.basename(bytes(block["Device"]).split(b"\0")[0].decode())
+        try:
+            where = kernel.where(name)
+            if where == "inside" or kernel.of_the_system(name):
+                continue
+            # A start partition. An install stick has one, and so has another system on a disk that may be built in. This
+            # system's own can be on another drive than the rest of it.
+            if any(o[f"{DISKS}.Block"].get("HintIgnore", True) for o in blocks.values()):
+                start = kernel.started_from()
+                if where != "outside" or not start or \
+                        any(o.get(f"{DISKS}.Partition", {}).get("UUID", "").lower() == start for o in blocks.values()):
+                    continue
+            id_ = kernel.id(name)
+        except OSError:
+            continue  # Pulled out meanwhile, or the kernel does not tell. Then it is not offered.
+        # All that would be lost, also what has no name. Without partitions it is the drive itself, if there is something on it.
+        inside = [o for _, o in sorted(blocks.items()) if f"{DISKS}.Partition" in o and not o[f"{DISKS}.Partition"].get("IsContainer")]
+        inside = inside or [o for o in blocks.values() if o[f"{DISKS}.Block"].get("IdUsage")]
+        parts = [{"label": o[f"{DISKS}.Block"].get("IdLabel", ""), "size": o[f"{DISKS}.Block"].get("Size", 0)} for o in inside]
+        devices = [bytes(o[f"{DISKS}.Block"]["Device"]).split(b"\0")[0].decode() for o in blocks.values()]
+        found.append({"id": id_, "model": " ".join(filter(None, (drive.get("Vendor"), drive.get("Model")))).strip(),
+                      "parts": parts, "size": block["Size"],
+                      "locked": bool(block.get("ReadOnly")), "devices": sorted(devices), "at": whole[0], "all": sorted(blocks)})
+    return sorted(found, key=lambda stick: stick["at"])
+
+
+def good_name(kind, name):
+    if kind == "ext4":
+        return len(name.encode()) <= 16 and name.isprintable()
+    # What the other systems take. The oldest kind knows no accents.
+    return len(name) <= 11 and name.isprintable() and not set(name) & set('"*+,./:;<=>?[\\]|') and \
+        all(ord(letter) < 0x10000 for letter in name) and (kind != "fat" or name.isascii())
+
+
+def let_go(all_, stick):
+    """Closes what the person has open on it. A file that is still in use stops this, before anything is erased."""
+    def close(path):
+        one = all_.get(path, {})
+        for inner, other in all_.items():
+            if other.get(f"{DISKS}.Block", {}).get("CryptoBackingDevice") == path:
+                close(inner)
+                bus(path, f"{DISKS}.Encrypted", "Lock", "a{sv}", "1", *QUIET)
+        for _ in one.get(f"{DISKS}.Filesystem", {}).get("MountPoints", []):
+            bus(path, f"{DISKS}.Filesystem", "Unmount", "a{sv}", "1", *QUIET)
+    for path in stick["all"]:
+        close(path)
+
+
+def format_(id_, kind, name):
+    filesystem, old, new = KINDS[kind]
+    if not good_name(kind, name):
+        raise No("name")
+
+    def there():
+        all_ = objects()
+        stick = next((one for one in sticks(all_) if one["id"] == id_), None)
+        if not stick:
+            raise No("gone")
+        return all_, stick
+    all_, stick = there()
+    if stick["locked"]:
+        raise No("locked")
+    try:
+        let_go(all_, stick)
+    except No as why:
+        print(why, file=sys.stderr)
+        raise No("busy") from None
+    _, stick = there()  # Closing it can have taken a while.
+    small = stick["size"] < OLD_TABLE
+    try:
+        bus(stick["at"], f"{DISKS}.Block", "Format", "sa{sv}", "dos" if small else "gpt", "1", *QUIET)
+        more = [*QUIET, "label", "s", name]
+        if kind == "ext4":  # The others do not know whose a file is. On this one only root could write otherwise.
+            more += ["take-ownership", "b", "true"]
+        bus(stick["at"], f"{DISKS}.PartitionTable", "CreatePartitionAndFormat", "ttssa{sv}sa{sv}", "0", "0", old if small else new, "",
+            "1", *QUIET, filesystem, str(len(more) // 3), *more)
+    except No as why:
+        print(why, file=sys.stderr)
+        raise No("failed") from None
+
+
+def main(what):
+    if what == ["list"]:
+        shown = ("id", "model", "parts", "size", "locked", "devices")
+        print(json.dumps([{k: one[k] for k in shown} for one in sticks(objects())]))
+    elif len(what) == 4 and what[0] == "format" and what[2] in KINDS:
+        format_(*what[1:])
+    else:
+        sys.exit(__doc__)
+
+
+if __name__ == "__main__":
+    try:
+        main(sys.argv[1:])
+    except No as no:
+        print(no)
+        sys.exit(1)

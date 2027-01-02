@@ -1,4 +1,5 @@
-# What Crumpet OS adds to Plasma on the desk edition: a password for the lock screen, and a lock for turning. See README.md.
+# What Crumpet OS adds to Plasma on the desk edition: a password for the lock screen (README.md), a window that
+# formats sticks (format/README.md), and a lock for turning (docs/TURNING.md).
 cmake_minimum_required(VERSION 3.25)
 project(crumpet-desk LANGUAGES C CXX)
 set(CMAKE_CXX_STANDARD 20)
@@ -16,7 +17,7 @@ add_link_options(-Wl,--no-undefined)
 find_package(ECM 6 REQUIRED NO_MODULE)
 list(APPEND CMAKE_MODULE_PATH ${ECM_MODULE_PATH})
 include(KDEInstallDirs)
-find_package(Qt6 6.8 REQUIRED COMPONENTS Core Qml Quick)
+find_package(Qt6 6.8 REQUIRED COMPONENTS Core Qml Quick QuickControls2 Widgets)
 find_package(KF6KCMUtils REQUIRED)
 find_package(KF6CoreAddons REQUIRED)
 find_package(Python3 REQUIRED COMPONENTS Interpreter)
@@ -36,9 +37,23 @@ install(DIRECTORY words DESTINATION share/crumpet-desk)
 install(PROGRAMS ../phone/session/no-pin DESTINATION lib/crumpet-desk RENAME no-password)
 install(PROGRAMS check-password DESTINATION lib/crumpet-desk)
 
+# "Format a stick or memory card", in the menu of apps and when one is plugged in.
+add_executable(crumpet-format format/main.cpp)
+target_compile_definitions(crumpet-format PRIVATE SHARE_DIR="${CMAKE_INSTALL_PREFIX}/share/crumpet-desk/format"
+  LIB_DIR="${CMAKE_INSTALL_PREFIX}/lib/crumpet-desk")
+target_link_libraries(crumpet-format PRIVATE Qt6::Core Qt6::Qml Qt6::Quick Qt6::QuickControls2 Qt6::Widgets)
+install(TARGETS crumpet-format DESTINATION bin)
+install(PROGRAMS format/format-stick DESTINATION lib/crumpet-desk)
+install(FILES format/Main.qml format/Format.qml DESTINATION share/crumpet-desk/format)
+install(DIRECTORY format/words DESTINATION share/crumpet-desk/format)
+install(FILES format/io.github.oncrumpet.format.desktop DESTINATION share/applications)
+install(FILES format/crumpet-format-stick.desktop DESTINATION share/solid/actions)
+
 enable_testing()
 # The page itself, with a stand-in for the system. Nothing else notices when a new Plasma cannot load it.
 find_program(QMLTESTRUNNER qmltestrunner HINTS /usr/lib/qt6/bin REQUIRED)
 add_test(NAME page COMMAND ${QMLTESTRUNNER} -input ${CMAKE_CURRENT_SOURCE_DIR}/tests/tst_page.qml)
-set_tests_properties(page PROPERTIES ENVIRONMENT "QT_QPA_PLATFORM=offscreen;QT_QUICK_BACKEND=software;QT_FORCE_STDERR_LOGGING=1")
+add_test(NAME format-window COMMAND ${QMLTESTRUNNER} -input ${CMAKE_CURRENT_SOURCE_DIR}/tests/tst_format.qml)
+set_tests_properties(page format-window PROPERTIES ENVIRONMENT "QT_QPA_PLATFORM=offscreen;QT_QUICK_BACKEND=software;QT_FORCE_STDERR_LOGGING=1")
+add_test(NAME format-stick COMMAND Python3::Interpreter ${CMAKE_CURRENT_SOURCE_DIR}/tests/format.py)
 add_test(NAME lock COMMAND Python3::Interpreter ${CMAKE_CURRENT_SOURCE_DIR}/tests/lock.py)

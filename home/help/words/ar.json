@@ -290,5 +290,10 @@
  "Can it turn itself off when I fall asleep?": "هل يمكن أن ينطفئ تلقائيًا عندما أنام؟",
  "Hold Home for the quick menu and choose {Sleep timer}.": "اضغط مطوّلًا على زر الرئيسية لفتح القائمة السريعة واختر {Sleep timer}.",
  "Choose the minutes. In the last one you are asked whether it should stay on.": "اختر عدد الدقائق. وفي الدقيقة الأخيرة تُسأل إن كان ينبغي أن يبقى يعمل.",
- "What plays is paused then. Whether the TV turns off along with it is set under {TV and its remote}. An alarm does not ring while this device is off or asleep.": "عندها يتوقف مؤقتًا ما يُشغَّل. أما انطفاء التلفزيون معه فيُضبط ضمن {TV and its remote}. ولا يرنّ المنبّه ما دام هذا الجهاز مطفأً أو في وضع السكون."
+ "What plays is paused then. Whether the TV turns off along with it is set under {TV and its remote}. An alarm does not ring while this device is off or asleep.": "عندها يتوقف مؤقتًا ما يُشغَّل. أما انطفاء التلفزيون معه فيُضبط ضمن {TV and its remote}. ولا يرنّ المنبّه ما دام هذا الجهاز مطفأً أو في وضع السكون.",
+ "A message went away too fast": "اختفت رسالة بسرعة كبيرة",
+ "What apps have to say is shown for a moment and then kept until this device is turned off or restarted.": "يظهر ما تقوله التطبيقات للحظة ثم يُحفظ حتى يُطفأ هذا الجهاز أو يُعاد تشغيله.",
+ "Press the bell at the top of the home screen. It is there while something is new.": "اضغط على الجرس في أعلى الشاشة الرئيسية. يبقى هناك ما دام يوجد شيء جديد.",
+ "Or open {Messages} in the settings. OK on a message leads to its app or takes it away.": "أو افتح {Messages} في الإعدادات. الضغط على OK فوق رسالة يقود إلى تطبيقها أو يزيلها.",
+ "During a film messages wait until you are back on the home screen. {When something comes} changes that.": "أثناء الفيلم تنتظر الرسائل حتى تعود إلى الشاشة الرئيسية. يمكن تغيير ذلك في {When something comes}."
 }

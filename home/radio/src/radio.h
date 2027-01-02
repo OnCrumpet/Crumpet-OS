@@ -6,6 +6,7 @@
 #include "kept.h"
 #include "library.h"
 #include "marks.h"
+#include "playlists.h"
 #include "podcasts.h"
 #include <QPointer>
 #include <QSettings>
@@ -50,6 +51,7 @@ public:
     Marks *marks() { return &m_marks; }
     /// Where episodes come from, and whether a child is there.
     void setPodcasts(Podcasts *podcasts);
+    void setPlaylists(Playlists *playlists);
 
     QString country() const { return m_country; }
     void setCountry(const QString &country);
@@ -79,6 +81,8 @@ public:
     Q_INVOKABLE void playStation(const QString &id, const QString &from);
     /// From this song on, or in any order. Without an id everything that the library shows.
     Q_INVOKABLE void playAlbum(const QString &id, int from = 0, bool mixed = false);
+    /// The same for a playlist.
+    Q_INVOKABLE void playPlaylist(const QString &name, int from = 0, bool mixed = false);
     /// Of the show that is open in Podcasts, from where it was left or from its BEGINNING.
     Q_INVOKABLE void playEpisode(int index, bool beginning = false);
     /// One that was played lately.
@@ -108,12 +112,15 @@ private:
     void failed(const Track &track);
     void rest();
     void hear(Kept::Heard what, bool beginning);
-    void begin(QList<Library::Piece> pieces, int from);
+    /// Plays PIECES, which says the songs and where to begin, as soon as it has any. COMING is shown until then.
+    void playSongs(const QVariantMap &coming, std::function<QList<Library::Piece>(int &from)> pieces, int from, bool mixed, const Kept::Heard &as = {});
+    void begin(QList<Library::Piece> pieces, int from, const Kept::Heard &as);
     void forgetWaiting();
     stations::Station known(const QString &id) const;
     Library *m_library;
     Finder *m_finder;
     QPointer<Podcasts> m_podcasts;
+    QPointer<Playlists> m_playlists;
     Kept m_kept;
     Marks m_marks;
     int m_marked = 0; // Where the place in an episode was written down last

@@ -4,6 +4,7 @@ import QtQuick
 FocusScope {
     id: bar
     signal wanted(string what)
+    property int messages: 0           // that nobody has read yet
     height: 72 * Look.u
 
     Row {
@@ -44,6 +45,7 @@ FocusScope {
         { what: "ask", sign: "search", label: roomy ? qsTr("Find something") : "", say: qsTr("Find something"), plain: true },
         ...(device.update === "restart" ? [{ what: "update", sign: "update", label: qsTr("Update ready") }]
           : device.update === "installing" ? [{ what: "update", sign: "update", label: device.updateDone + "%" }] : []),
+        ...(messages ? [{ what: "messages", sign: "bell", label: messages > 9 ? "9+" : String(messages), say: qsTr("New messages") }] : []),
         ...(family.children.length ? [{ what: "who", sign: "people", label: "", say: qsTr("Who is watching") }] : []),
         { what: "network", label: "", say: qsTr("Network"),
           sign: network.kind === "cable" ? "cable" : network.kind === "none" ? "offline" : network.strength > 66 ? "wifi-3" : network.strength > 33 ? "wifi-2" : "wifi-1" },

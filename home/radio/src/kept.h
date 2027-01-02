@@ -11,9 +11,9 @@ class Kept : public QObject
 public:
     explicit Kept(const QString &file, QObject *parent = nullptr);
     struct Heard {
-        QString kind = {};  // "station", "album" or "episode"
+        QString kind = {};  // "station", "album", "playlist" or "episode"
         stations::Station station = {};
-        QString album = {}, name = {}, by = {}, cover = {}; // Of an album, as the library calls it. Of an episode, see Podcasts::idOf()
+        QString album = {}, name = {}, by = {}, cover = {}; // Of an album, as the library calls it. A playlist has its name in both. Of an episode, see Podcasts::idOf()
         QString feed = {}, address = {}; // Of an episode
         int length = 0;
         bool grown = false;
@@ -30,6 +30,8 @@ public:
     void setGrown(const QString &feed);
     void heard(const Heard &what);
     void forgetLately();
+    /// A playlist has another name now, or is gone when TO is empty.
+    void renamed(const QString &playlist, const QString &to);
     /// A station has moved to another address.
     void moved(const stations::Station &station);
     static constexpr int most = 12;

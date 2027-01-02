@@ -728,5 +728,18 @@
  "The sleep timer is off": "El temporizador de apagado está desactivado",
  "This device could not turn itself off": "Este dispositivo no pudo apagarse solo",
  "Turn the TV off in": "Apagar el televisor en",
- "What plays is paused, and you are asked a minute before.": "Lo que se reproduce se pone en pausa, y un minuto antes se te pregunta."
+ "What plays is paused, and you are asked a minute before.": "Lo que se reproduce se pone en pausa, y un minuto antes se te pregunta.",
+ "New messages": "Mensajes nuevos",
+ "Messages": "Mensajes",
+ "New messages: %1": "Mensajes nuevos: %1",
+ "The bell at the top leads to them.": "La campana de arriba lleva a ellos.",
+ "Show them, but not during a film": "Mostrarlos, pero no durante una película",
+ "Always show them": "Mostrarlos siempre",
+ "Only keep them": "Solo guardarlos",
+ "No messages": "No hay mensajes",
+ "Take all away": "Quitar todos",
+ "What apps have to say": "Lo que dicen las aplicaciones",
+ "When something comes": "Cuando llega algo",
+ "All of it is kept here. What is urgent is always shown.": "Todo se guarda aquí. Lo urgente se muestra siempre.",
+ "It is kept until this device is turned off or restarted, and not written down anywhere.": "Se guarda hasta que este dispositivo se apaga o se reinicia, y no se escribe en ningún sitio."
 }
