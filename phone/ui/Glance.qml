@@ -7,6 +7,7 @@ Window {
     id: glance
     LayoutMirroring.enabled: place.rightToLeft
     LayoutMirroring.childrenInherit: true
+    property real above                // the bar
     property bool shadeOpen: false
     /// A call. It stays until someone takes it or it stops, also when all is quiet.
     property var ringing: null
@@ -20,7 +21,7 @@ Window {
     LayerShell.Window.anchors: LayerShell.Window.AnchorTop
     LayerShell.Window.keyboardInteractivity: LayerShell.Window.KeyboardInteractivityNone
     LayerShell.Window.exclusionZone: -1
-    LayerShell.Window.margins.top: Math.round(34 * Look.u)
+    LayerShell.Window.margins.top: Math.round(above + 4 * Look.u)
     title: "Crumpet glance"
     color: "transparent"
     width: Math.min(screen.width - 16 * Look.u, 460 * Look.u)

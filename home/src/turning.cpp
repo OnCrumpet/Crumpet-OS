@@ -188,8 +188,16 @@ bool Turning::locked() const
 
 int Turning::turned() const
 {
-    const auto *screen = m->screens.turns();
-    return screen ? screen->now.turned : 0;
+    if (const auto *screen = m->screens.turns())
+        return screen->now.turned;
+    // Turned in the settings, where no sensor does it. With several screens nobody knows which one is meant.
+    int turned = 0, screens = 0;
+    for (const auto &one : m->screens.all)
+        if (one->now.enabled) {
+            turned = one->now.turned;
+            ++screens;
+        }
+    return screens == 1 ? turned : 0;
 }
 
 void Turning::setLocked(bool lock)

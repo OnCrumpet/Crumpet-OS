@@ -17,6 +17,7 @@
 #include "../../home/setup/src/setup.h"
 #include "../../home/weather/src/clock.h"
 #include "battery.h"
+#include "cutout.h"
 #include "lights.h"
 #include "power.h"
 #include "touch.h"
@@ -45,7 +46,8 @@ int main(int argc, char **argv)
     QCommandLineParser line;
     const QCommandLineOption asShipped(u"as-shipped"_s, u"Leave out the person's own changes to the interface."_s);
     const QCommandLineOption from(u"from"_s, u"Take the interface from this folder, which has phone/ and ui/ in it."_s, u"folder"_s, QStringLiteral(UI_DIR));
-    line.addOptions({asShipped, from});
+    const QCommandLineOption shape(u"screen"_s, u"What is cut out of the screen, instead of what is known of this phone."_s, u"file"_s);
+    line.addOptions({asShipped, from, shape});
     line.addHelpOption();
     line.process(app);
     const QString ours = line.value(from);
@@ -70,16 +72,19 @@ int main(int argc, char **argv)
     });
     if (qgetenv("TZ").isEmpty())
         qputenv("TZ", device.zone().toUtf8());
+    Cutout cutout(line.isSet(shape) ? line.value(shape) : Cutout::file());
     // A card in the switcher is the whole app, sharp enough to start out as large as the screen.
-    const auto cards = [&device](const QRect &screen) {
-        // The bar and the strip, 30 and 22 of the units in Size.qml, are not the app's.
+    const auto cards = [&device, &cutout](const QRect &screen) {
+        // The bar and the strip, which is 22 of the units in Size.qml, are not the app's.
         QSize whole = screen.size();
-        whole.rheight() -= qRound(52 * device.size() * qMin(whole.width(), whole.height()) / 390.0);
+        const double unit = device.size() * qMin(whole.width(), whole.height()) / 390.0;
+        whole.rheight() -= cutout.bar(unit) + qRound(22 * unit);
         const bool wide = whole.width() > whole.height();
         const QSize size = whole.scaled(wide ? 1600 : 720, wide ? 720 : 1600, Qt::KeepAspectRatio);
         Pictures::cardSize(size, qMin(size.width(), size.height()) / 18);
     };
     if (const QScreen *screen = app.primaryScreen()) {
+        cutout.follow(screen); // First, as the cards ask it.
         cards(screen->geometry());
         QObject::connect(screen, &QScreen::geometryChanged, &app, cards);
     }
@@ -99,6 +104,7 @@ int main(int argc, char **argv)
     Power power;
     Touch touch;
     Turning turning(Turning::When::Always);
+    QObject::connect(&turning, &Turning::changed, &cutout, [&] { cutout.setTurned(turning.turned()); });
     // Of what it knows only the weather is shown here: KDE's clock has the timers and alarms.
     Clock bells(false);
     QObject::connect(&keys, &Keys::volume, &sound, &Sound::step);
@@ -110,7 +116,7 @@ int main(int argc, char **argv)
         Pictures::provideTo(engine, files + u"/phone"_s);
         const std::initializer_list<std::pair<const char *, QObject *>> known = {
             {"apps", &apps}, {"windows", &windows}, {"keys", &keys}, {"sound", &sound}, {"network", &network}, {"bluetooth", &bluetooth}, {"device", &device},
-            {"notices", &notices}, {"battery", &battery}, {"lights", &lights}, {"power", &power}, {"pin", &pin}, {"systemPin", &systemPin}, {"startCode", &startCode}, {"agent", &agent}, {"touch", &touch}, {"turning", &turning}, {"place", &place}, {"bells", &bells}};
+            {"notices", &notices}, {"battery", &battery}, {"lights", &lights}, {"power", &power}, {"pin", &pin}, {"systemPin", &systemPin}, {"startCode", &startCode}, {"agent", &agent}, {"touch", &touch}, {"turning", &turning}, {"cutout", &cutout}, {"place", &place}, {"bells", &bells}};
         for (const auto &[name, object] : known)
             engine->rootContext()->setContextProperty(QLatin1String(name), object);
         QObject::connect(&place, &Setup::spoken, engine, &QQmlEngine::retranslate);

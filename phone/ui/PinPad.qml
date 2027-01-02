@@ -5,6 +5,7 @@ import "../ui"
 
 Window {
     id: pad
+    property real above                // the bar
     property string heading
     property string text
     property string trouble
@@ -22,7 +23,9 @@ Window {
     LayerShell.Window.keyboardInteractivity: LayerShell.Window.KeyboardInteractivityNone
     LayerShell.Window.exclusionZone: -1
     // The bar stays in sight, so that nobody takes this for the lock screen.
-    LayerShell.Window.margins.top: Math.round(30 * Look.u)
+    LayerShell.Window.margins.top: above
+    LayerShell.Window.margins.left: Math.ceil(cutout.left)
+    LayerShell.Window.margins.right: Math.ceil(cutout.right)
     title: "Crumpet PIN"
     color: Look.ground
     visible: false
