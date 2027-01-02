@@ -6,7 +6,7 @@
 # With "-" it reads a request, one line of JSON for /usr/lib/crumpet-os/installer, which says there what it takes and
 # what it answers:
 #   {"do": "look"}      which disks there are, and what can be done with each. The same without "-"
-#   {"do": "put", ...}  puts it there
+#   {"do": "put", ...}  puts it there. With "shrink" it makes this Linux smaller first, if that has Btrfs
 # It is read and not an argument, as everyone on this system can see those, and a passphrase can be in it.
 #
 # The disk that this Linux runs from can only be used next to it ("beside"), another disk also as a whole.

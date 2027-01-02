@@ -1,0 +1,2 @@
+enable crumpet-os-stay.service
+enable crumpet-os-once.service

@@ -6,6 +6,8 @@
 #   {"do": "look"}      the disks, what is on them, and what can be done with each
 #   {"do": "put", "disk": PATH, "how": "whole" or "beside", "seen": SEEN, "language": "de", "aloud": true}
 #                       says how far it is, and at last {"done": true} or {"failed": WHY}
+#   {"do": "next", "disk": PATH, "seen": SEEN}   has the Crumpet OS on that disk come at the next start, and only then
+#   {"do": "back", "disk": PATH, "seen": SEEN}   takes it away, and gives its room to the Linux that is running before it
 #   {"do": "shell"}     a terminal with administrator's rights on the screen, until it is left
 #   {"do": "try"}       starts again from the stick, without touching the device
 #   {"do": "restart"}   {"do": "off"}
@@ -18,6 +20,8 @@
 #   in "put"  "files": GB           the most that the partition for files takes, and the rest stays free
 #             "passphrase": TEXT    asked for at every start, and the files cannot be read without it
 #             "first": false        does not put it first in the firmware's list. As without it if "outside" is true
+#             "first": "once"       it comes at the next start, and is first only once its first setup was finished
+#             "shrink": BYTES       makes the Linux that is running so much smaller first (running-linux)
 #             "menu": SECONDS       how long the start menu shows
 #             "options": TEXT       more options for the kernel, also after updates
 set -uo pipefail
@@ -29,8 +33,8 @@ fail() { tell --arg why "$1" --arg detail "${2:-}" '{failed: $why, detail: $deta
 # Two systems, room for an update, and some for files.
 least_beside=$((32 << 30))
 
-seen() { # DISK: one number for the disk and all that its list of partitions says
-  { lsblk -dbno SERIAL,WWN,SIZE,MODEL "$1"; lsblk -nrbo START,SIZE,PARTUUID,PARTTYPE,PARTLABEL,FSTYPE,UUID "$1"; } | sha256sum | cut -d' ' -f1
+seen() { # DISK RUNNING: one number for the disk, all that its list of partitions says, and which of them can get smaller
+  { jq -r '.shrink.uuid // ""' <<< "$2"; lsblk -dbno SERIAL,WWN,SIZE,MODEL "$1"; lsblk -nrbo START,SIZE,PARTUUID,PARTTYPE,PARTLABEL,FSTYPE,UUID "$1"; } | sha256sum | cut -d' ' -f1
 }
 beside_why_not() { # DISK
   local free; free=$(largest_free "$1")
@@ -76,15 +80,18 @@ has_second_list() { # DISK
 }
 
 look() {
-  local disk why beside other
+  local disk why beside other runs
   steady 3 all_disks || fail changing
   for disk in $(all_disks); do
     why=$(why_not "$disk")
     other=$(ours_elsewhere "$disk"); [ -n "$why" ] || [ -z "$other" ] || why=elsewhere
     beside=$(beside_why_not "$disk")
+    # What did not work is for whoever started this to read.
+    runs=$(/usr/lib/crumpet-os/running-linux look "$disk") || runs='{}'
     lsblk -Jbo NAME,TYPE,FSTYPE,PARTTYPE,PARTLABEL,PARTUUID,LABEL,START,SIZE "$disk" |
       jq -c --arg id "$disk" --arg name "$(model_of "$disk")" --arg why "$why" --arg beside "$beside" --arg free "$(largest_free "$disk")" \
-        --arg seen "$(seen "$disk")" --arg has "$(removing=; found_on "$disk")" --arg serial "$(name SERIAL "$disk")" --arg fast "$(name ROTA "$disk")" --arg something "$(has_something "$disk")" --arg half $half_any '
+        --argjson running "$runs" \
+        --arg seen "$(seen "$disk" "$runs")" --arg has "$(removing=; found_on "$disk")" --arg serial "$(name SERIAL "$disk")" --arg fast "$(name ROTA "$disk")" --arg something "$(has_something "$disk")" --arg half $half_any '
         def windows: ["e3c9e316-0b5c-4db8-817d-f92df00215ae", "de94bba4-06d1-4d40-a16a-bfd50179d6ac"];
         ($has | split("\n") | map(select(. != ""))) as $has | .blockdevices[0] as $disk |
         [$disk.children // [] | sort_by(.start)[] | select(.type == "part") | select(.parttype // "" | startswith($half) | not) |
@@ -96,8 +103,13 @@ look() {
         {id: $id, name: $name, $serial, size: $disk.size, turns: ($fast == "1"), $has, $parts, seen: $seen, why: $why,
           other: ($has == [] and ($parts != [] or $disk.fstype != null or $something == "yes")),
           locked: ([$disk.children[]? | .fstype == "BitLocker"] | any),
-          free: ($free | tonumber? // 0), beside: $beside}'
-  done | jq -sc --arg version "$IMAGE_VERSION" --argjson plan "$(plan)" '{disks: ., version: $version, plan: $plan}'
+          free: ($free | tonumber? // 0), beside: $beside, $running}'
+  done | jq -sc --arg version "$IMAGE_VERSION" --argjson plan "$(plan)" --argjson secure "$(secure_boot)" '{disks: ., version: $version, plan: $plan, secure_boot: $secure}'
+}
+
+# Whether the firmware only starts what is signed. Four bytes of flags, then a one.
+secure_boot() {
+  [ "$(od -An -tu1 -j4 -N1 /sys/firmware/efi/efivars/SecureBoot-8be4df61-93ca-11d2-aa0d-00e098032b8c 2>/dev/null | tr -d ' ')" = 1 ] && echo true || echo false
 }
 
 # What somebody chose before, in Crumpet Market for example, when the stick was made. It only says what the pages
@@ -138,28 +150,59 @@ can_remove() { # DISK
   done
 }
 
-put() { # DISK HOW SEEN LANGUAGE ALOUD FILES PASSPHRASE FIRST MENU OPTIONS
-  local disk= one bytes watching notes=() why files=$6 more=${10}
+# The disk that is meant, as $disk, and the Linux that runs from it, as $old. Nothing is done if it is not as it was shown.
+the_disk() { # DISK SEEN
+  local one
+  only_one -n || fail twice
+  for one in $(all_disks); do [ "$one" != "$1" ] || disk=$one; done
+  [ -n "$disk" ] || fail changed
+  old=$(running look "$disk") || fail shrink "$(tail -n 3 "$work/log")"
+  [ "$(seen "$disk" "$old")" = "$2" ] || fail changed
+}
+running() { /usr/lib/crumpet-os/running-linux "$@" 2> "$work/log"; }
+
+put() { # DISK HOW SEEN LANGUAGE ALOUD FILES PASSPHRASE FIRST MENU OPTIONS SHRINK
+  local disk= bytes watching notes=() why files=$6 more=${10} less=${11} least= old
   [[ $6 =~ ^([1-9][0-9]{0,5})?$ && $9 =~ ^([0-9]{1,3})?$ ]] || fail what
   # Only what every keyboard has: it is typed before anything knows which one is there.
   [[ $7$more != *[^\ -~]* && ${#7} -le 256 && ${#more} -le 500 ]] || fail what
   [ -z "$files" ] || [ "$files" -ge 8 ] || fail what
-  [ -z "$7" ] || files=${files:-all}
-  only_one -n || fail twice
-  for one in $(all_disks); do [ "$one" != "$1" ] || disk=$one; done
-  [ -n "$disk" ] && [ "$(seen "$disk")" = "$3" ] || fail changed
+  [[ $less =~ ^([1-9][0-9]{0,15})?$ ]] && { [ -z "$less" ] || [ "$2" = beside ]; } || fail what
+  [ -z "$7$less" ] || files=${files:-all}
+  the_disk "$1" "$3"
   why=$(why_not "$disk"); [ "$why" != used ] || [ "$2" != beside ] || why= # From the system that is there.
   [ -z "$why$(ours_elsewhere "$disk")" ] && can_remove "$disk" || fail changed
-  case $2 in whole) ;; beside) [ -z "$(beside_why_not "$disk")" ] || fail changed ;; *) fail changed ;; esac
+  why=$(beside_why_not "$disk")
+  case $2 in
+    whole) ;;
+    beside)
+      if [ -n "$less" ]; then
+        [[ $why =~ ^(room)?$ ]] && jq -e --argjson less "$less" '.shrink | .why == "" and .least <= $less and $less <= .most' <<< "$old" > /dev/null || fail changed
+      else [ -z "$why" ] || fail changed; fi ;;
+    *) fail changed ;;
+  esac
 
   trap 'let_go' EXIT
   at writing 0
   start_files && advanced_files "$more" "$9" || fail stick "$(tail -n 3 "$work/log" 2> /dev/null)"
   # The first setup begins with these, and asks for the language only if someone goes back to it.
   [[ ! $4 =~ ^[a-z]{2}$ ]] || printf 'language=%s\naloud=%s\n' "$4" "$5" > "$work/start/crumpet-setup.conf"
+  # Which system it was installed from, to offer its files and its room later (docs/DUAL-BOOT.md).
+  [ "$2" != beside ] || jq -ce 'select(.name) | {format: 1, name, parts, start}' <<< "$old" > "$work/start/crumpet-came-from.json" || rm -f "$work/start/crumpet-came-from.json"
+  [ "$8" != once ] || echo "Until the first setup is finished, the system of before is first." > "$work/start/crumpet-once"
+  if [ -n "$less" ]; then
+    # Last of all that can go wrong without touching the disk.
+    at shrinking 0
+    running shrink "$disk" "$less" || fail shrink "$(tail -n 3 "$work/log")"
+    udevadm settle
+    [ -z "$(beside_why_not "$disk")" ] || fail shrink
+    # So that it goes into that room and into no smaller one: all of it but for the start files and two systems.
+    least=$(largest_free "$disk"); least=$((least - $(sizes) - (1 << 30)))
+    at writing 0
+  fi
   bytes=$(($(blockdev --getsize64 "$root") + $(du -sb "$work/start" | cut -f1)))
   watch 1 60 "$bytes" "$disk" 7 & watching=$!
-  write_to "$disk" "$2" "$files" || { kill $watching; fail write "$(tail -n 3 "$work/log")"; }
+  write_to "$disk" "$2" "$files" "$least" || { kill $watching; fail write "$(tail -n 3 "$work/log")"; }
   kill $watching; wait $watching 2> /dev/null
   new_parts "$disk" || fail write
   if [ -n "$7" ]; then
@@ -174,10 +217,38 @@ put() { # DISK HOW SEEN LANGUAGE ALOUD FILES PASSPHRASE FIRST MENU OPTIONS
 
   at starting 95
   real_types "$disk" && can_start || fail write "$(tail -n 3 "$work/log")"
-  start_first "$8" || notes+=(order)
-  [ "$8" = yes ] || notes+=(chosen)
+  start_first "$8" || { cat "$work/log" >&2; notes+=(order); }
+  [ "$8" != no ] || notes+=(chosen)
   let_go || fail write
   tell '{done: true, notes: $ARGS.positional}' --args "${notes[@]}"
+}
+
+# What the partitions take that are not for files, in bytes.
+sizes() { cat "$plans"/*.conf "$plans"/../partitions/system/*.conf | sed -n 's/^SizeMinBytes=//p' | numfmt --from=iec | awk '{all += $1} END {print all}'; }
+
+next() { # DISK SEEN
+  local disk= old= part
+  the_disk "$1" "$2"
+  for part in $(lsblk -nro PARTUUID,PARTTYPE "$disk" | awk -v t=$esp_type '$2 == t {print $1}'); do
+    has_ours "$part" || continue
+    /usr/lib/crumpet-os/other-systems start "$part" once 2> "$work/log" && tell '{done: true}' && return
+    fail order "$(cat "$work/log")"
+  done
+  fail changed
+}
+has_ours() { # PARTUUID, of start files
+  local ok=1
+  mount -o ro "/dev/disk/by-partuuid/$1" "$work/target" || return
+  ! compgen -G "$work/target/EFI/Linux/crumpet-os_*.efi" > /dev/null || ok=0
+  let_go; return $ok
+}
+back() { # DISK SEEN
+  local disk= old= ok
+  the_disk "$1" "$2"
+  at writing 0
+  running back "$disk"; ok=$?
+  # Its files get the rest when this is asked again, after a restart.
+  case $ok in 0) tell '{done: true, notes: []}' ;; 4) tell '{done: true, notes: ["again"]}' ;; *) fail write "$(tail -n 3 "$work/log")" ;; esac
 }
 
 # On a screen of its own. Whoever has no keyboard must not be stuck there.
@@ -207,10 +278,11 @@ ask() { jq -r ".$1 // \"\"" <<< "$request"; }
 removing=$(jq -r '.remove // [] | .[] | strings | ascii_downcase | select(test("^[0-9a-f-]{36}$"))' <<< "$request")
 [ "$(ask outside)" != true ] || outside=yes
 case $(ask do) in
-  look | put) mount_stick || fail stick ;;&
+  look | put | next | back) mount_stick || fail stick ;;&
   look) look ;;
   put) put "$(ask disk)" "$(ask how)" "$(ask seen)" "$(ask language)" "$([ "$(ask aloud)" = true ] && echo yes || echo no)" \
-    "$(ask files)" "$(ask passphrase)" "$(jq -r 'if .first == false or (.outside == true and .first == null) then "no" else "yes" end' <<< "$request")" "$(jq -r '.menu // ""' <<< "$request")" "$(ask options)" ;;
+    "$(ask files)" "$(ask passphrase)" "$(jq -r 'if .first == "once" then "once" elif .first == false or (.outside == true and .first == null) then "no" else "yes" end' <<< "$request")" "$(jq -r '.menu // ""' <<< "$request")" "$(ask options)" "$(ask shrink)" ;;
+  next | back) "$(ask do)" "$(ask disk)" "$(ask seen)" ;;
   shell) shell; tell '{done: true}' ;;
   try)
     bootctl set-oneshot crumpet-try.conf > /dev/null 2>&1 || fail try

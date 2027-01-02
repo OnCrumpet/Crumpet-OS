@@ -130,9 +130,11 @@ forget_parts() { # DISK NUMBER...
   return 1
 }
 # write_to DISK whole|beside [GB|all]: makes our two partitions and fills them. The first start makes the rest. With
-# a third word all four are made now, the one for files with at most that much.
+# a third word all four are made now, the one for files with at most that much. With a fourth, that one has at least so
+# many bytes, and comes first: right behind the system whose room it gets later, when that is taken away
+# (docs/DUAL-BOOT.md).
 write_to() {
-  local old how=(--empty=force)
+  local old how=(--empty=force) files=30-files least=${4:-} most=
   if [ "$2" = beside ]; then
     old=$(half_made "$1") || return
     # All in one write. Others on this disk may be in use, when it is done from the system that is there.
@@ -147,8 +149,13 @@ write_to() {
   sed "s/^Type=.*/Type=$half_system/; s,^CopyBlocks=.*,CopyBlocks=$root," "$plans/10-root.conf" > "$work/plans/10-root.conf"
   if [ -n "${3:-}" ]; then
     sed "s/^Type=.*/Type=$half_second/" "$plans"/../partitions/system/*.conf > "$work/plans/20-second.conf"
-    sed "s/^Type=.*/Type=$half_files/" "$plans"/../partitions/data/*.conf > "$work/plans/30-files.conf"
-    [ "$3" = all ] || echo "SizeMaxBytes=$(($3 * 1000000000 / 1048576))M" >> "$work/plans/30-files.conf"
+    [ -z "$least" ] || files=00-a-files
+    if [ "$3" != all ]; then
+      most=$(($3 * 1000000000 / 1048576))
+      [ -z "$least" ] || [ "$least" -le $((most << 20)) ] || least=$((most << 20))
+    fi
+    sed "s/^Type=.*/Type=$half_files/${least:+; s/^SizeMinBytes=.*/SizeMinBytes=$least/}" "$plans"/../partitions/data/*.conf > "$work/plans/$files.conf"
+    [ -z "$most" ] || echo "SizeMaxBytes=${most}M" >> "$work/plans/$files.conf"
   fi
   systemd-repart --dry-run=no "${how[@]}" --seed=random --definitions="$work/plans" "$1" > "$work/log" 2>&1 || return
   udevadm settle
@@ -195,10 +202,22 @@ can_start() {
 }
 # Puts it first in the firmware's list, before whatever the disk held. Firmware that will not take it still has the
 # ordinary start file. bootctl asks the disk itself for the type and number of the partition.
-# start_first yes|no: with "no" it is only there to be chosen. In the folder of a running system (tools/install-from-linux.sh)
-# bootctl would leave the firmware alone without being told.
+# start_first yes|no|once: with "no" it is only there to be chosen. With "once" it comes at the next start, and the one of
+# before stays first until this one has proven itself (crumpet-os-stay.service). In the folder of a running system
+# (tools/install-from-linux.sh) bootctl would leave the firmware alone without being told.
 start_first() {
-  bootctl --variables="${1:-yes}" --esp-path="$work/target" --make-entry-directory=no --random-seed=no --entry-token=machine-id install > "$work/log" 2>&1
+  local when=${1:-yes} done=0; [ "$when" != once ] || when=yes
+  # bootctl wants a number of this machine, though it writes it nowhere. In the folder of a running system there is none.
+  local id=/etc/machine-id; grep -qxE '[0-9a-f]{32}' $id && id="" || { tr -d - < /proc/sys/kernel/random/uuid > "$work/id" && mount --bind "$work/id" $id || return; }
+  bootctl --variables="$when" --esp-path="$work/target" --make-entry-directory=no --random-seed=no --entry-token=machine-id install > "$work/log" 2>&1 || done=1
+  [ -z "$id" ] || umount $id
+  [ "${1:-}" = once ] || return $done
+  local part; part=$(lsblk -dnro PARTUUID "$new_start")
+  # bootctl has put it first. Should the power go in between, it puts itself last when it starts (crumpet-os-once.service).
+  [ $done = 0 ] && /usr/lib/crumpet-os/other-systems start "$part" once >> "$work/log" 2>&1 && return
+  # If that cannot be changed, it must not stay in the list at all. Then there is nothing to prove either.
+  /usr/lib/crumpet-os/other-systems forget "$part" >> "$work/log" 2>&1 && rm -f "$work/target/crumpet-once"
+  return 1
 }
 # However it ends, or the disk would count as in use the next time.
 let_go() { ! mountpoint -q "$work/target" || umount "$work/target"; }

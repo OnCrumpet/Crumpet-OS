@@ -89,16 +89,45 @@ this one thing. Show the person the disk as it is now and as it will be, as the 
   `unpacked_sha256` there. A file in the person's folder could be changed by any program of theirs after it was checked.
 - The request comes in on the standard input and never as an argument, which everyone on that system could read: it
   can hold a passphrase. Don't keep it in a file either.
-- The disk that this Linux runs from can only be used next to it, where room belongs to no partition yet.
+- The disk that this Linux runs from can only be used next to it, and the installer can [make that room](#next-to-the-linux-that-is-running).
 - Another disk can be used as a whole, if the kernel has no part of it in use: nothing mounted, no swap, LVM, RAID or ZFS.
 - It is the same for every Linux with erofs, loop devices and util-linux. A program inside a Flatpak cannot do it itself.
+- **The unpacked file needs room too**, `unpacked` bytes, until it is done. If it lies on the system that gets smaller, what
+  "look" says counts it already.
 - There is no such way on Windows or macOS. Neither can write next to itself safely, so it is the stick there.
+
+## Next to the Linux that is running
+
+The person needs no stick and no free partition. The other system keeps its files and starts as before until Crumpet OS
+has shown that it works:
+
+```
+look  →  put (shrink, first: "once")  →  restart  →  Crumpet OS, one time
+                                                       ├─ first setup finished: it is first from then on
+                                                       └─ anything else: the next start is the old system again
+```
+
+1. "look" says under `running` what this Linux is, and whether it can be made smaller. Only Btrfs can do that while it is in use,
+   and it is what Fedora's desktops have by default. ext4, XFS, LVM and files on several disks cannot, and the stick remains for those.
+2. Let the person choose between `least` and `most`. More is better: this is all the room there is for their files at first.
+   Say that they need a backup all the same.
+3. If `encrypted` is true, their files were safe if the device was stolen. Offer a `passphrase`, and say that it is asked for at every
+   start, on a keyboard.
+4. Ask once more, and then "put" with `"how": "beside"`, `"shrink"` and `"first": "once"`. **Once it has begun it goes on to the end**, also if the
+   program that asked is closed, and it cannot be cancelled. Everything before it only looks.
+5. Say what comes: "At the next start Crumpet OS comes up. If something does not work there, turn the device off and on, and your
+   old system is back." Then restart it the way the desktop does.
+
+Who comes back to the old system can try again with "next", or have all of the room back with "back".
+
+**Secure Boot has to be off** (`secure_boot` in the answer to "look"). With it on, the firmware refuses Crumpet OS and goes on
+to the old system.
 
 ## What can be asked
 
 One line of JSON goes in, and lines of JSON come out.
 
-**`{"do": "look"}`** answers `{"version", "plan", "disks": [...]}`. Of each disk:
+**`{"do": "look"}`** answers `{"version", "plan", "secure_boot", "disks": [...]}`. Of each disk:
 
 | Key | What |
 |---|---|
@@ -109,6 +138,18 @@ One line of JSON goes in, and lines of JSON come out.
 | `why` | Empty, or why it cannot be used: `outside` (plugged in from outside), `locked` (only to be read), `small`, `used`, `raid`, `elsewhere` (Crumpet OS is on another disk). With `used` it can still go next to what is there |
 | `beside` | Empty, or why it cannot go next to what is there: `room`, `ours`, `old`, `raid`, `unclear` |
 | `free` | The largest room that belongs to no partition |
+| `running` | Empty if the Linux that asks does not run from this disk. Otherwise `name`, `parts` (the UUIDs of its own partitions, and not of others that it has mounted somewhere), `start` (the folder of its start files, such as `fedora`), `shrink` and `back` |
+
+An installer from before this has no `running`, and takes none of what belongs to it.
+
+| Key of `shrink` | What |
+|---|---|
+| `why` | Empty, or why it cannot be made smaller: `kind` (not Btrfs, only to be read, or something other than LUKS lies between), `several` (on several disks), `room` (too full) |
+| `least`, `most` | By how many bytes it has to get smaller, and can at the most. 10 GB or more stay free there |
+| `uuid`, `size`, `files` | Its largest partition, which is the one that gets smaller |
+| `encrypted` | Its files are on an encrypted partition |
+
+`back` is how many bytes that partition would get back with "back", or 0.
 
 **`{"do": "put", "disk": ID, "seen": SEEN, "how": "beside"}`** writes. It answers `{"at", "percent"}` again and again, and at
 last `{"done": true, "notes": [...]}` or `{"failed": WHY, "detail"}`. Until it is done, the device starts as before.
@@ -119,16 +160,25 @@ last `{"done": true, "notes": [...]}` or `{"failed": WHY, "detail"}`. Until it i
 | `language`, `aloud` | The first setup takes them over |
 | `outside` | `true`: disks that are plugged in from outside, too. Also for "look" |
 | `remove` | UUIDs of partitions to delete. Also for "look", which then says what room there would be |
-| `files` | The most that people's files get, in GB. The rest of the room stays free |
+| `files` | The most that people's files get, in GB. The rest of the room stays free, also of what `shrink` made |
 | `passphrase` | Asked for at every start: [ENCRYPTION.md](ENCRYPTION.md). Letters, digits and signs of an English keyboard |
-| `first` | `false`: the device goes on starting what it starts now. The same without it if `outside` is `true` |
+| `first` | `false`: the device goes on starting what it starts now. The same without it if `outside` is `true`. `"once"`: it comes at the next start, and is first only after its first setup was finished |
+| `shrink` | Only with `beside`: so many bytes smaller is the Linux that is running made first |
 | `menu` | For how many seconds the start menu shows |
 | `options` | More options for the kernel, also after updates |
 
+**`{"do": "next", "disk": ID, "seen": SEEN}`** has the Crumpet OS on that disk come at the next start, once more and only then.
+
+**`{"do": "back", "disk": ID, "seen": SEEN}`** takes away the Crumpet OS that lies behind the Linux that is running, **with all files in it**,
+and gives that Linux the room. Ask the person first. It takes nothing away if something uses it, or another system starts from the same start partition by now: that is failed `write`.
+
 | Answer | Means |
 |---|---|
-| note `order` | The firmware did not take the new start entry. Say how to choose it in the device's start menu |
+| note `order` | The firmware did not take the new start entry, or not in the right place, and then it has none. The device starts as before. Say how to choose it in the device's start menu |
 | note `chosen` | The person wanted to choose it there |
+| note `again` | After "back" from an encrypted system: ask "back" once more after a restart, and the files get the rest of the room |
+| failed `shrink` | The old system could not be looked at, or not be made smaller. Nothing of it is lost, and it may be smaller already |
+| failed `order` | The firmware does not know that Crumpet OS. Say how to choose it in the device's start menu |
 | failed `changed` | The disk is not as it was shown. Look again, and let the person choose again |
 | failed `twice` | It is running already |
 | failed `stick` | The file or stick cannot be read |
