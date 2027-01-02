@@ -1,7 +1,10 @@
 #include "../src/cutout.h"
 #include <QDir>
+#include <QScreen>
+#include <QSignalSpy>
 #include <QTemporaryDir>
 #include <QTest>
+#include <sys/stat.h>
 
 // A made-up phone: 1080 x 2340 pixels, seen as 360 x 780, with a round hole in the middle of the upper edge.
 static const QByteArray hole = R"({"name": "Made up", "x-res": 1080, "y-res": 2340,
@@ -69,6 +72,60 @@ private Q_SLOTS:
         cutout.set({360, 780}, 0);
         QCOMPARE(cutout.top(), 40);
         QCOMPARE(cutout.left(), 0);
+        // On its side the corner is the lower one once, next to the strip.
+        cutout.set({780, 360}, 3);
+        QCOMPARE(cutout.left(), 40);
+        QCOMPARE(cutout.top() + cutout.right(), 0);
+        cutout.set({780, 360}, 1);
+        QCOMPARE(cutout.right(), 40);
+        QCOMPARE(cutout.top() + cutout.left(), 0);
+        cutout.set({360, 780}, 2);
+        QCOMPARE(cutout.top() + cutout.left() + cutout.right(), 0);
+    }
+    void itTellsWhenThePhoneIsTurned()
+    {
+        // The new size comes first. Until it is known which way round, the hole is nowhere.
+        QTemporaryDir folder;
+        Cutout cutout(write(folder.path(), "screen.json", hole));
+        cutout.set({360, 780}, 0);
+        QSignalSpy told(&cutout, &Cutout::changed);
+        cutout.set({780, 360}, 0);
+        QCOMPARE(cutout.top() + cutout.right(), 0);
+        cutout.setTurned(1);
+        QCOMPARE(qRound(cutout.right()), 38);
+        QCOMPARE(told.size(), 2);
+        cutout.setTurned(1);
+        QCOMPARE(told.size(), 2);
+    }
+    void itFollowsTheScreen()
+    {
+        QScreen *screen = QGuiApplication::primaryScreen();
+        const QSize size = screen->size();
+        QTemporaryDir folder;
+        const auto across = [&](QSize s) { return QStringLiteral(R"({"x-res": %1, "y-res": %2, "cutouts": [{"path": "M %3 0 h 20 v 30 h -20 Z"}]})").arg(s.width()).arg(s.height()).arg(s.width() / 2).toUtf8(); };
+        Cutout now(write(folder.path(), "now.json", across(size)));
+        now.follow(screen);
+        QCOMPARE(now.top(), 30);
+        Cutout later(write(folder.path(), "later.json", across({400, 900})));
+        later.follow(screen);
+        QCOMPARE(later.top(), 0);
+        Q_EMIT screen->geometryChanged(QRect(0, 0, 400, 900));
+        QCOMPARE(later.top(), 30);
+    }
+    void whatIsNoFileIsNotWaitedFor()
+    {
+        // The page for emergency calls reads it too.
+        QTemporaryDir folder;
+        const QString pipe = folder.filePath("pipe");
+        QCOMPARE(mkfifo(QFile::encodeName(pipe).constData(), 0600), 0);
+        QTest::ignoreMessage(QtWarningMsg, qPrintable(pipe + " does not describe a screen"));
+        Cutout none(pipe);
+        QCOMPARE(none.bar(1), 30);
+        const QString large = write(folder.path(), "large.json", hole + QByteArray(70000, ' '));
+        QTest::ignoreMessage(QtWarningMsg, qPrintable(large + " does not describe a screen"));
+        Cutout none2(large);
+        none2.set({360, 780}, 0);
+        QCOMPARE(none2.bar(1), 30);
     }
     void aWrongFileTakesNothingAway()
     {

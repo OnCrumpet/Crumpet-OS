@@ -62,7 +62,8 @@ both. Measures are pixels of the upright screen, and the outline is written as i
 | Keep one for your own phone | `~/.config/crumpet-phone/screen.json`, and sign in again |
 | Give one to everybody | `/usr/share/crumpet-phone/screens/NAME.json`. NAME is one of those in `/sys/firmware/devicetree/base/compatible` |
 
-A file is left out if its hole reaches further in than an eighth of the height, and on a screen of another shape, such
+`--as-shipped`, which leaves out a person's own pages, leaves out their file too. A file is left out if it is larger than
+64 KB, if its hole reaches further in than an eighth of the height, and on a screen of another shape, such
 as a monitor. A phone that is upside down keeps no room.
 
 Tried on 2 January 2027 with a made-up hole: in pictures of a pretend phone, and through a display driver in a virtual

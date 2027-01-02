@@ -31,7 +31,9 @@ Window {
 
     Behavior on openness { enabled: !shade.held; NumberAnimation { duration: Look.smooth; easing.type: Easing.OutCubic } }
     function pull(way) { held = true; openness = Math.max(0, Math.min(1, way / (height * 0.55))) }
-    function settle(speed) { held = false; openness = speed > 250 || (openness > 0.3 && speed > -250) ? 1 : 0 }
+    /// Whether it stays open when a finger that brought it this far lets go. The lesson asks for the same.
+    function stays(openness, speed) { return speed > 250 || (openness > 0.3 && speed > -250) }
+    function settle(speed) { held = false; openness = stays(openness, speed) ? 1 : 0 }
     function show() { held = false; openness = 1 }
     function hide() { held = false; openness = 0 }
     onVisibleChanged: if (visible) network.look()

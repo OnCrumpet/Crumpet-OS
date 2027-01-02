@@ -25,6 +25,8 @@ sleep $((5 * slower))
 echo "CHECK shot own-lesson"; sleep 8
 echo "CHECK tap 50 91.5"
 learned() { grep -qx learned=true /home/crumpet/.config/crumpet-phone/lesson; }
+# A machine that is too slow may take it for a held one. With KVM the first touch has to do.
+[ "$slower" = 1 ] || wait_for 30 learned >/dev/null 2>&1 || { echo "Not skipped yet. Once more."; echo "CHECK tap 50 91.5"; }
 check "the lesson about the swipes can be skipped" wait_for 30 learned
 sleep $((3 * slower))
 echo "CHECK shot own-home"; sleep 8

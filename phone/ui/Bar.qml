@@ -79,7 +79,12 @@ Window {
             if (Math.abs(mouse.y - from) > 8 * Look.u) moved = true
             if (moved && !bar.lesson?.visible) bar.shade.pull(mouse.y - from)
         }
-        onReleased: { if (bar.lesson?.visible) bar.lesson.did(last - from > 60 * Look.u ? "shade" : "stay"); else if (moved) bar.shade.settle(Date.now() - when > 90 ? 0 : speed); else bar.shade.show() }
+        onReleased: {
+            const now = Date.now() - when > 90 ? 0 : speed
+            if (bar.lesson?.visible) bar.lesson.did(moved && bar.shade.stays((last - from) / (bar.screen.height * 0.55), now) ? "shade" : "stay")
+            else if (moved) bar.shade.settle(now)
+            else bar.shade.show()
+        }
         onCanceled: bar.shade.settle(0)
     }
 }

@@ -72,7 +72,7 @@ int main(int argc, char **argv)
     });
     if (qgetenv("TZ").isEmpty())
         qputenv("TZ", device.zone().toUtf8());
-    Cutout cutout(line.isSet(shape) ? line.value(shape) : Cutout::file());
+    Cutout cutout(line.isSet(shape) ? line.value(shape) : Cutout::file(line.isSet(asShipped) ? QString() : Cutout::ownFile()));
     // A card in the switcher is the whole app, sharp enough to start out as large as the screen.
     const auto cards = [&device, &cutout](const QRect &screen) {
         // The bar and the strip, which is 22 of the units in Size.qml, are not the app's.
@@ -87,6 +87,8 @@ int main(int argc, char **argv)
         cutout.follow(screen); // First, as the cards ask it.
         cards(screen->geometry());
         QObject::connect(screen, &QScreen::geometryChanged, &app, cards);
+        // That the phone was turned is heard apart from its new size, maybe later.
+        QObject::connect(&cutout, &Cutout::changed, screen, [screen, cards] { cards(screen->geometry()); });
     }
     Apps apps;
     QObject::connect(&place, &Setup::localeSaved, &apps, &Apps::readAgain, Qt::QueuedConnection);

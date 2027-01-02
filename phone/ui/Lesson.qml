@@ -40,12 +40,15 @@ Window {
         property bool learned: false
     }
     function begin() { at = 0; again = false; shown = true }
-    function leave() { kept.learned = true; kept.sync(); shown = false; at = 0; again = false }
+    function learned() { kept.learned = true; kept.sync() }
+    function leave() { learned(); shown = false; at = 0; again = false }
     /// What Touch calls the movement, or "shade". "stay" is a finger that only touched, or went back.
     function did(means) {
         if (done) { if (means === "home") leave(); return }
         again = !step.means.includes(means)
         if (!again) at += 1
+        // Kept at once, in case nobody presses "Done". The last page still stays until then.
+        if (done) { shown = true; learned() }
     }
 
     Backdrop { from: lesson.above; whole: lesson.screen.height }

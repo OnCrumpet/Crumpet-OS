@@ -1,5 +1,6 @@
 #include "cutout.h"
 #include <QFile>
+#include <QFileInfo>
 #include <QJsonArray>
 #include <QJsonDocument>
 #include <QJsonObject>
@@ -65,7 +66,7 @@ QString Cutout::ownFile()
 
 QString Cutout::file(const QString &own, const QString &ours, const QString &names)
 {
-    if (QFile::exists(own))
+    if (QFileInfo::exists(own))
         return own;
     QFile said(names);
     if (!said.open(QIODevice::ReadOnly))
@@ -84,8 +85,10 @@ Cutout::Cutout(const QString &file, QObject *parent)
 {
     if (file.isEmpty())
         return;
+    // Whatever else lies there, such as a pipe, would keep the page for emergency calls waiting for ever.
+    const QFileInfo what(file);
     QFile said(file);
-    if (said.open(QIODevice::ReadOnly))
+    if (what.isFile() && what.size() <= 65536 && said.open(QIODevice::ReadOnly))
         m_panel = read(said.readAll());
     if (m_panel.size.isEmpty())
         qWarning("%s does not describe a screen", qPrintable(file));
@@ -109,16 +112,20 @@ void Cutout::set(QSizeF screen, int turned)
     double top = 0, left = 0, right = 0;
     QVariantList holes;
     for (const QRectF &hole : on(m_panel, screen, turned)) {
-        // It belongs to the edge that it is nearest to.
         const double above = hole.bottom(), below = screen.height() - hole.top(), before = hole.right(), after = screen.width() - hole.left();
-        const double least = std::min({above, below, before, after});
-        // One in a corner is near two, and the bar is there anyway.
-        if (above == least || (screen.height() > screen.width() && above < screen.height() / 8)) {
+        // One in a corner is near two edges. It belongs to a short one, as that is where there is room to give away.
+        const bool tall = screen.height() > screen.width();
+        const double end = std::max(screen.height(), screen.width()) / 8;
+        const double first = tall ? above : before, last = tall ? below : after;
+        const double least = first <= end && first <= last ? first : last <= end ? last : std::min({above, below, before, after});
+        if (least == above) {
             top = std::max(top, above);
             holes << hole;
-        } else if (before == least) {
+        } else if (least == below) {
+            continue;
+        } else if (least == before) {
             left = std::max(left, before);
-        } else if (after == least) {
+        } else {
             right = std::max(right, after);
         }
     }
