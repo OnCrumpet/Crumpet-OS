@@ -1,0 +1,11 @@
+[Unit]
+Description=Remove the System From Before and Use Its Room
+RequiresMountsFor=/var
+StartLimitIntervalSec=0
+
+[Service]
+Type=oneshot
+RuntimeDirectory=crumpet-os
+RuntimeDirectoryPreserve=yes
+ExecStart=/usr/lib/crumpet-os/old-system remove
+TimeoutStartSec=infinity

@@ -64,6 +64,9 @@ case ${1:-} in
       --trust-model=always --auto-key-import --import-options=merge-only,import-clean \
       --homedir="$device" --keyring="$device/devices.pgp" --verify SHA256SUMS.gpg SHA256SUMS ||
       fail "Devices would refuse this signature: the secret does not belong to the key in keys/."
-    sha256sum --check SHA256SUMS ;;
+    sha256sum --check SHA256SUMS
+    # Market offers to go next to a running Linux only where this says that it works.
+    jq -e '.beside_running == true and (.files | length) == 6' crumpet-os.json > /dev/null ||
+      fail "crumpet-os.json does not say what Crumpet Market needs." ;;
   *) sed -n '3,9s/^# //p' "$0"; exit 2 ;;
 esac

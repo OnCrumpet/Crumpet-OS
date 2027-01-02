@@ -44,7 +44,7 @@ beside_why_not() { # DISK
   elif found_on "$1" | grep -qx "Crumpet OS"; then echo ours
   # Updates could not tell its second system from ours (docs/DUAL-BOOT.md), nor the start its files: with two, those
   # of before would be used, also without a passphrase that was chosen now.
-  elif sfdisk --json "$1" | jq -e --arg half $half_any --arg removing "$removing" "$goes"'[.partitiontable.partitions[]? | select((.name // "" | IN("_empty", "crumpet-data", "crumpet-new")) and (goes | not))] != []' > /dev/null; then echo ours
+  elif sfdisk --json "$1" | jq -e --arg half $half_any --arg removing "$removing" "$goes"'[.partitiontable.partitions[]? | select((.name // "" | IN("_empty", "crumpet-data", "crumpet-new", "crumpet-moving", "crumpet-moved")) and (goes | not))] != []' > /dev/null; then echo ours
   elif [ "$free" -lt $least_beside ]; then echo room
   fi
 }

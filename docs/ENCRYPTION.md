@@ -84,7 +84,7 @@ guess (argon2id, 512 MB).
 - It protects the files, not the system: that is the same on every device, and someone who had the device in their hands
   could have put another one there. Whether the system is ours would take Secure Boot, which is not there yet.
 - Erasing the device takes the passphrase away with the files. What is made anew starts without asking.
-- It cannot be changed in Settings yet. In a terminal: `sudo cryptsetup luksChangeKey PARTITION`, twice, as the key is
+- It cannot be changed in Settings yet. In a terminal, and not while files move to the room of an old system: `sudo cryptsetup luksChangeKey PARTITION`, twice, as the key is
   there twice.
 
 ## How it works
