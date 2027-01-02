@@ -34,10 +34,11 @@ if(NOT PLASMA_PROTOCOLS)
 endif()
 set(shared ${CMAKE_CURRENT_SOURCE_DIR}/../../home)
 set(UI "${CMAKE_INSTALL_DATADIR}/crumpet-home")
-add_executable(crumpet-emergency src/main.cpp src/help.cpp ${shared}/weather/src/looks.h
+add_executable(crumpet-emergency src/main.cpp src/help.cpp ../src/cutout.cpp ${shared}/weather/src/looks.h
     ${shared}/src/pictures.cpp ${shared}/setup/src/setup.cpp ${shared}/setup/src/choose.cpp)
 qt_generate_wayland_protocol_client_sources(crumpet-emergency FILES ${PLASMA_PROTOCOLS}/kde-lockscreen-overlay-v1.xml)
-target_compile_definitions(crumpet-emergency PRIVATE SHARE_DIR="${CMAKE_INSTALL_FULL_DATADIR}/crumpet-home" LIB_DIR="${CMAKE_INSTALL_PREFIX}/lib/crumpet-os")
+target_compile_definitions(crumpet-emergency PRIVATE SHARE_DIR="${CMAKE_INSTALL_FULL_DATADIR}/crumpet-home" LIB_DIR="${CMAKE_INSTALL_PREFIX}/lib/crumpet-os"
+    SCREENS_DIR="${CMAKE_INSTALL_FULL_DATADIR}/crumpet-phone/screens")
 target_link_libraries(crumpet-emergency PRIVATE Qt6::Quick Qt6::DBus Qt6::Svg Qt6::WaylandClient PkgConfig::WAYLAND_CLIENT ICU::i18n ICU::uc KF6::ConfigCore)
 
 add_executable(emergency-help-test tests/help.cpp src/help.cpp src/help.h)

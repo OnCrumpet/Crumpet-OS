@@ -3,6 +3,7 @@
 #include "../../../home/setup/src/setup.h"
 #include "../../../home/src/pictures.h"
 #include "../../../home/weather/src/looks.h"
+#include "../../src/cutout.h"
 #include "help.h"
 #include "qwayland-kde-lockscreen-overlay-v1.h"
 #include <QCommandLineParser>
@@ -10,6 +11,7 @@
 #include <QGuiApplication>
 #include <QQmlApplicationEngine>
 #include <QQmlContext>
+#include <QScreen>
 #include <QWaylandClientExtension>
 #include <QWindow>
 
@@ -47,6 +49,10 @@ int main(int argc, char **argv)
     place.setLanguage(chosen.language() == QLocale::C ? u"en"_s : QLocale::languageToCode(chosen.language()));
     Looks looks;
     Help help(line.value(with));
+    Cutout cutout;
+    // Which way round the phone is, this page does not know. It makes room while the phone is upright.
+    if (const QScreen *screen = app.primaryScreen())
+        cutout.follow(screen);
 
     QQmlApplicationEngine engine;
     Pictures::provideTo(&engine, share + u"/ui"_s);
@@ -54,6 +60,7 @@ int main(int argc, char **argv)
     context->setContextProperty(u"place"_s, &place);
     context->setContextProperty(u"device"_s, &looks);
     context->setContextProperty(u"help"_s, &help);
+    context->setContextProperty(u"cutout"_s, &cutout);
     engine.load(QUrl::fromLocalFile(share + u"/emergency/Main.qml"_s));
     if (engine.rootObjects().isEmpty())
         return 1;

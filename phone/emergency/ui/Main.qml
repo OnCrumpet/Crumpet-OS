@@ -57,6 +57,7 @@ Window {
 
     Item {
         id: head
+        y: window.wide ? 0 : cutout.top // The camera looks through the screen there.
         width: parent.width
         height: 64 * Look.u
         Round {
