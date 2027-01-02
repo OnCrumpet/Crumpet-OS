@@ -1,0 +1,48 @@
+#!/usr/bin/python3 -I
+"""crumpet-os-old-system look     what Crumpet OS was installed from and what can be done with it, as JSON. {} if nothing
+crumpet-os-old-system copy     its people's files into a folder of yours. If it is encrypted, its passphrase comes first, as
+                               a line on standard input. Lines of JSON say how far it is
+crumpet-os-old-system remove   deletes that system and everything in it, and gives its room to your files
+
+Whatever offers the last one has to ask the person first. For whoever is signed in at the device.
+"""
+import contextlib, json, os, socket, subprocess, sys, time
+
+what = sys.argv[1:]
+if what not in (["look"], ["copy"], ["remove"]):
+    print(__doc__, file=sys.stderr)
+    sys.exit(2)
+if what == ["remove"]:
+    # Time to type a PIN with a remote.
+    why = "/run/crumpet-os/old-system-why"
+    before = os.stat(why).st_mtime_ns if os.path.exists(why) else 0
+    done = subprocess.Popen(["systemctl", "start", "crumpet-os-old-system-remove.service"], env={**os.environ, "SYSTEMD_BUS_TIMEOUT": "180"},
+                            stderr=subprocess.DEVNULL)
+    # A hard disk takes its time until everything there is erased.
+    while done.poll() is None:
+        with contextlib.suppress(OSError, ValueError):
+            print(json.dumps({"percent": int(open("/run/crumpet-os/old-system-percent").read())}), flush=True)
+        time.sleep(1)
+    if not done.returncode:
+        print('{"done": true}')
+        sys.exit()
+    try:
+        said = open(why).read() if os.stat(why).st_mtime_ns != before else "asked"
+    except OSError:
+        said = "asked"
+    print(json.dumps({"failed": said}))
+    sys.exit(1)
+request = {"do": what[0]}
+if what == ["copy"] and not sys.stdin.isatty():
+    request["passphrase"] = sys.stdin.readline().rstrip("\n")
+last = {"failed": "asked"}
+try:
+    with socket.socket(socket.AF_UNIX) as s:
+        s.connect("/run/crumpet-os-old-system")
+        s.sendall(json.dumps(request).encode() + b"\n")
+        for line in s.makefile():
+            last = json.loads(line)
+            print(line, end="", flush=True)
+except (OSError, ValueError):
+    print(json.dumps(last))
+sys.exit("failed" in last)

@@ -23,7 +23,7 @@ MIB, GIB = 1 << 20, 1 << 30
 LEAST, SPARE = 32 * GIB, 10 * GIB
 HALF = "5b3f0e0c-7a0e-4f0b-9a55-1f6c3f1f2a0"  # See half_any in installing.
 ESP = "c12a7328-f81f-11d2-ba4b-00a0c93ec93b"
-OURS = re.compile(r"crumpet-(os_.*|data|new)")
+OURS = re.compile(r"crumpet-(os_.*|data|new|moving|moved)")
 # Where a Linux has its own files. Whatever else is mounted, such as a drive with backups, is none of our business.
 PLACES = {"/", "/sysroot", "/usr", "/var", "/home", "/var/home"}
 # One that came as an image has only the second of these on a disk.

@@ -42,7 +42,9 @@ if [ -z "$data" ]; then
 elif [ "$(/usr/lib/systemd/systemd-factory-reset status)" = on ]; then
   # It keeps its place and size, so that room that was left free while installing stays free. "data open" makes
   # everything in it anew when it is called that. If the power goes before, the next start comes here again.
-  /usr/lib/crumpet-os/data forget
+  /usr/lib/crumpet-os/data forget || exit
+  # It may have got more room with that, and another number.
+  data=$(parts '.name == "crumpet-data" or .name == "crumpet-new"') || exit
   for number in $data; do mark "$disk" "$number" "name=crumpet-new" || exit; done
   sync
 fi

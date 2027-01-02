@@ -1,0 +1,3 @@
+# The system that Crumpet OS was installed from: its files, and its room
+enable crumpet-os-old-system.socket
+enable crumpet-os-old-system-go-on.service

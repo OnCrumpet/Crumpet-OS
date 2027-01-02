@@ -312,7 +312,7 @@ class Rules(unittest.TestCase):
         wanted = {"status": "yes", "check": "yes", "install": "yes", "again": "yes", "again@changes": "pin", "again@x": "no",
                   "rollback": "pin", "reset": "pin", "change@tested": "yes", r"change@install\x20tested": "yes",
                   "change@newest": "pin", r"change@add\x20htop": "pin", r"change@install\x20without\x20htop": "pin",
-                  "automatic@install": "yes", "automatic@look": "yes", "automatic@off": "pin", "repair": "no",
+                  "automatic@install": "yes", "automatic@look": "yes", "automatic@off": "pin", "repair": "no", "old-system-remove": "pin", "old-system-go-on": "no",
                   "other@0003": "yes", "other@none": "yes", "other@3": "no", "other@0003/x": "no", "other@000a": "no"}
         path = f"{top}/mkosi.extra/usr/share/polkit-1/rules.d/50-crumpet-os.rules"
         said = subprocess.run(["node", "-e", RULES, path, *wanted], capture_output=True, text=True, check=True).stdout.split()

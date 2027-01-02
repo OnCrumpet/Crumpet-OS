@@ -1,10 +1,11 @@
 #!/bin/bash
-# data open|try|forget|make PARTITION
+# data open|try|forget|moving|make PARTITION
 # The partition with everyone's files, apps and settings. It is encrypted, so that erasing only has to
 # destroy its key, which takes a moment and also works on a hard disk (docs/ENCRYPTION.md).
 #   open     opens it as /dev/mapper/crumpet-data, for /var. Makes it first if it is new
 #   try      opens it with the start code that comes in, or the recovery key. Ends with 2 if that was neither
 #   forget   destroys its key, and with it everything there. For a factory reset
+#   moving   opens the partition that the files are to move to, when it has the same key (old-system)
 #   make     for the installer: on another disk, and locked with the passphrase that comes in. Then whoever
 #            switches the device on is asked for it
 # What the key is locked with. It is no secret and keeps nobody out: whoever has the disk can read it,
@@ -22,6 +23,81 @@ disk=/dev/$(lsblk -no PKNAME "$here")
 # systemd-repart calls it, until everything in it is there. So one that was cut off is made again, and
 # one that is only damaged never is.
 find_it() { sfdisk --json "$disk" | jq -r --arg name "$1" 'first(.partitiontable.partitions[] | select(.name == $name) | .node)'; }
+
+# --- Moving to another place on the disk, when the system before us was taken away (old-system)
+#
+#   crumpet-moving   right before "crumpet-data", and the files are on their way there. Btrfs has some here and some there until
+#                    the last one has arrived, so it needs both to start
+#   crumpet-moved    all of them have. What is left of "crumpet-data" goes, and its room comes to this one
+new_place=crumpet-place
+number_of() { cat "/sys/class/block/${1##*/}/partition"; }
+# It gets a copy of what describes the keys, so that whatever opened the old place opens the new one. Doing that again
+# never harms: the key itself is the same, and "start-code" refuses to change anything in between.
+open_moving() { # OLD NEW
+  [ ! -e /dev/mapper/$new_place ] || return 0
+  # What is there can be the description of the system before us, or cut off.
+  [ "$(cryptsetup luksUUID "$2" 2> /dev/null)" = "$(cryptsetup luksUUID "$1")" ] && open_new "$2" && return
+  copy_keys "$1" "$2" && open_new "$2"
+}
+open_new() { printf %s "$lock" | cryptsetup open --allow-discards --key-file - "$1" $new_place; }
+copy_keys() { # OLD NEW
+  local file=/run/crumpet-os/keys ok
+  mkdir -p "${file%/*}"; rm -f $file
+  # Whatever is left there of another one would be refused.
+  cryptsetup luksHeaderBackup "$1" --header-backup-file $file && destroy "$2" && cryptsetup luksHeaderRestore --batch-mode "$2" --header-backup-file $file; ok=$?
+  rm -f $file; sync
+  return $ok
+}
+# While they are on their way, Btrfs says there that it has two places.
+has_arrived() {
+  [ "$(btrfs inspect-internal dump-super /dev/mapper/$new_place 2> /dev/null | awk '$1 == "num_devices" {print $2}')" = 1 ]
+}
+# join NAME: the new place, called that, has all up to the end of the old one. In one write.
+join() {
+  local old new
+  mkdir -p /run/crumpet-os
+  new=$(find_it crumpet-moved); [ -b "$new" ] || new=$(find_it crumpet-moving); [ -b "$new" ] || return 0
+  old=$(find_it $name); [ -b "$old" ] || old=$(find_it crumpet-new)
+  # Or its key would still be on the disk after everything was erased.
+  [ ! -b "$old" ] || destroy "$old" || log "An old key could not be destroyed."
+  sfdisk --dump "$disk" | awk -v old="$old" -v new="$new" -v name="$1" '
+    function field(what) {match($0, what "= *[0-9]+"); return substr($0, RSTART + length(what) + 1, RLENGTH - length(what) - 1) + 0}
+    {line[NR] = $0}
+    $1 == old {end = field("start") + field("size")}
+    $1 == new {at = NR; start = field("start"); size = field("size")}
+    END {
+      if (!at) exit 1
+      if (end) size = end - start
+      sub(/size= *[0-9]+/, sprintf("size=%d", size), line[at]); sub(/name="[^"]*"/, "name=\"" name "\"", line[at])
+      for (i = 1; i <= NR; i++) if (old == "" || index(line[i], old " ") != 1) print line[i]
+    }' > /run/crumpet-os/table &&
+    sfdisk --quiet --no-reread --no-tell-kernel --wipe never --wipe-partitions never "$disk" < /run/crumpet-os/table || return
+  sync; udevadm settle # It may be looking at them.
+  [ ! -b "$old" ] || partx --delete --nr "$(number_of "$old")" "$disk"
+  partx --update --nr "$(number_of "$new")" "$disk"
+  udevadm settle
+}
+# Sets "old" to where the files are. If both cannot be joined they only have less room, and the next start tries again.
+find_files() {
+  local moved; moved=$(find_it crumpet-moved)
+  # Without keys it is left from erasing everything, and the files are new ones in the other.
+  [ ! -b "$moved" ] || cryptsetup isLuks "$moved" || moved=
+  if [ -b "$moved" ] && ! join $name; then log "The old place for files is still there."; old=$moved; else old=$(find_it $name); fi
+}
+# After the old place was opened. Without the new one, its files cannot be used while they are on their way.
+with_new_place() { # OLD
+  local new; new=$(find_it crumpet-moving)
+  [ -b "$new" ] || return 0
+  open_moving "$1" "$new" || { log "The new place for files cannot be opened."; return 0; }
+  if has_arrived; then
+    log "All files are in their new place."
+    cryptsetup close $new_place && cryptsetup close $name || return
+    if sfdisk --no-reread --no-tell-kernel --quiet --part-label "$disk" "$(number_of "$new")" crumpet-moved; then find_files; else old=$new; fi
+    unlock "$old"
+  else
+    btrfs device scan /dev/mapper/$new_place > /dev/null 2>&1; return 0
+  fi
+}
 
 make() { # PARTITION
   local cipher=aes-xts-plain64 bits=512 new=/run/crumpet-os/new
@@ -117,7 +193,7 @@ try() { # PARTITION
     [ $ok != 0 ] || break
     [ $ok = 2 ] || { each_copy "$1" $slots; ok=$?; break; }
   done
-  [ $ok != 0 ] || tidy "$1"
+  [ $ok != 0 ] || { tidy "$1"; with_new_place "$1"; }
   return $ok
 }
 
@@ -184,15 +260,19 @@ case ${1:-} in
       close; exit 1
     fi
     [ ! -e /dev/mapper/$name ] || exit 0
-    old=$(find_it $name)
+    find_files
     [ -b "$old" ] || { log "There is no partition for files."; exit 1; }
     if about "$old" | keys_of code | grep -q .; then nobody_to_ask && exit 1; ask_code "$old"
-    elif is_asked_for "$old"; then nobody_to_ask && exit 1; ask "$old"
-    else unlock "$old"; fi ;;
+    else
+      if is_asked_for "$old"; then nobody_to_ask && exit 1; ask "$old"; else unlock "$old"; fi && with_new_place "$old"
+    fi ;;
   try)
     IFS= read -r lock; lock=${lock//[^0-9]/}
-    old=$(find_it $name); [ -b "$old" ] || exit 1
+    old=$(find_it crumpet-moved); [ -b "$old" ] || old=$(find_it $name); [ -b "$old" ] || exit 1
     try "$old" ;;
+  moving)
+    old=$(find_it $name) new=$(find_it crumpet-moving)
+    [ -b "$old" ] && [ -b "$new" ] && open_moving "$old" "$new" ;;
   make)
     [ -b "${2:-}" ] || { log "Where?"; exit 2; }
     IFS= read -r lock; [ -n "$lock" ] || { log "Without a passphrase?"; exit 2; }
@@ -200,11 +280,12 @@ case ${1:-} in
     trap close EXIT
     make "$2" ;;
   forget)
-    for part in "$(find_it $name)" "$(find_it crumpet-new)"; do
+    for part in "$(find_it $name)" "$(find_it crumpet-new)" "$(find_it crumpet-moving)" "$(find_it crumpet-moved)"; do
       [ -b "$part" ] || continue
       destroy "$part"
       # An SSD forgets the rest too, and is quick again. Others cannot, and need not.
       blkdiscard --force "$part" 2> /dev/null
-    done ;;
-  *) sed -n '2,9s/^# //p' "$0" >&2; exit 2 ;;
+    done
+    join crumpet-new ;;
+  *) sed -n '2,10s/^# //p' "$0" >&2; exit 2 ;;
 esac

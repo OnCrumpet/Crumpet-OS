@@ -1,0 +1,13 @@
+[Unit]
+Description=Move the Files to the Room of the System From Before
+RequiresMountsFor=/var
+After=multi-user.target
+
+[Service]
+# Not oneshot: it can take an hour, and nothing should wait for it.
+Type=exec
+ExecStart=/usr/lib/crumpet-os/old-system go-on
+IOWeight=20
+
+[Install]
+WantedBy=graphical.target

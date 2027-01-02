@@ -246,6 +246,14 @@ for folders, pins, wrong, right in ((("lock-screen",), ["lock-screen"], ("", "13
 check("  the code itself is enough for another", "recovery" in request(mode="ask", code=OTHER, old=CODE))
 shutil.rmtree(f"{work}/pins")
 
+# The files are on the way to another place, which has the keys of now.
+fresh()
+was, place = keys(), f"{mapper}/crumpet-place"
+open(place, "w").close()
+check("while the files move there is no new code", request(mode="ask", code=CODE).get("error", "")[:21], "Your files are moving")
+check("  and the keys stay as they are", keys(), was)
+os.unlink(place)
+
 # Two at once: the second finds the code of the first.
 fresh()
 both = [subprocess.Popen([f"{work}/lib/start-code", "serve"], stdin=subprocess.PIPE, stdout=subprocess.PIPE, stderr=subprocess.DEVNULL, text=True, env=environment) for _ in range(2)]

@@ -5,6 +5,7 @@
 #include "ask.h"
 #include "apps.h"
 #include "batteries.h"
+#include "before.h"
 #include "bedtime.h"
 #include "bluetooth.h"
 #include "clicks.h"
@@ -135,6 +136,7 @@ int main(int argc, char **argv)
     Clock bells(false);
     Corner corner(&windows, &apps, &playing, [&family] { return family.who() == "grown"_L1; });
     Pin systemPin(Pin::System);
+    Before before;
     // Held here and not in the interface, which people may have changed.
     QString last = u"not known yet"_s;
     const auto hold = [&] {
@@ -211,6 +213,7 @@ int main(int argc, char **argv)
         auto *context = engine->rootContext();
         context->setContextProperty(u"agent"_s, &agent);
         context->setContextProperty(u"systemPin"_s, &systemPin);
+        context->setContextProperty(u"oldSystem"_s, &before);
         context->setContextProperty(u"place"_s, &place);
         QObject::connect(&place, &Setup::spoken, engine, &QQmlEngine::retranslate);
         context->setContextProperty(u"apps"_s, &apps);

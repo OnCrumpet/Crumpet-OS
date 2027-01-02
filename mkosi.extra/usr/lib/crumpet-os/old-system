@@ -1,0 +1,495 @@
+#!/usr/bin/python3 -I
+"""The system that Crumpet OS was installed from (docs/FROM-MARKET.md): takes its files over, and then its place.
+
+old-system serve    one request from crumpet-os-old-system, as a line of JSON on the socket that is standard input:
+  {"do": "look"}                     what it is, and what can be done. {} if there is none
+  {"do": "copy", "passphrase": TEXT} its people's files into a new folder of ours. Nothing is taken away
+  The answers are lines of JSON: {"percent"} again and again, and at last {"done": true, ...} or {"failed": WHY, "detail"}
+old-system remove   deletes it, and has our files move to its place, where they can be used meanwhile. polkit asks for the
+                    PIN before that, if there is one
+old-system go-on    at every start: goes on with what a restart cut off, and has our files use all of their place
+
+What the installer wrote down with the start files says which partitions belong to it. Ours for files comes right behind
+them, so once they are gone it can begin earlier. Btrfs moves the files while they are in use ("data" says how, and what
+happens when the power goes).
+"""
+import contextlib, fcntl, glob, importlib.machinery, importlib.util, json, os, pwd, re, shutil, subprocess, sys, time
+
+HERE = os.path.dirname(os.path.realpath(__file__))
+RUN = "/run/crumpet-os"
+OLD = f"{RUN}/old-system"
+OPENED = "crumpet-before"
+NEW = "crumpet-place"  # As "data" calls it
+NOTE = "crumpet-came-from.json"
+PERCENT = f"{RUN}/old-system-percent"  # How much of it is erased, for whoever asked
+WAIT = f"{RUN}/old-system-wait"  # Until the next start
+COPIED = "/var/lib/crumpet-os/old-system-copied"
+VAR_TYPE = "4D21B016-B534-45C2-A9FB-5C16E091FD2D"
+MIB, GIB = 1 << 20, 1 << 30
+# Where a Linux keeps its people's folders, seen from the top of its disk. On Btrfs each part of it has a name there.
+HOMES = ("*", "home/*", "@home/*", "var/home/*", "@/home/*", "root/home/*", "ostree/deploy/*/var/home/*", "root/ostree/deploy/*/var/home/*")
+
+
+def load(name):
+    loader = importlib.machinery.SourceFileLoader(name.replace("-", "_"), f"{HERE}/{name}")
+    module = importlib.util.module_from_spec(importlib.util.spec_from_loader(loader.name, loader))
+    sys.dont_write_bytecode = True
+    loader.exec_module(module)
+    return module
+
+
+shared = load("running-linux")
+run, note = shared.run, shared.note
+
+
+# How to look at each without changing anything in it, not even what a power cut left unfinished.
+READABLE = {"btrfs": "subvolid=5,rescue=nologreplay", "ext4": "noload", "ext3": "noload", "ext2": "ro", "xfs": "norecovery", "crypto_LUKS": ""}
+
+
+LINUX = {*READABLE, "f2fs", "bcachefs", "LVM2_member", "linux_raid_member", "zfs_member"}
+
+
+class No(Exception):
+    """Why not, in a word."""
+
+
+def say(**what):
+    with contextlib.suppress(BrokenPipeError):
+        print(json.dumps(what), flush=True)
+
+
+# --- What there is
+
+def start_files():
+    return run("bootctl", "--print-esp-path").strip()
+
+
+def came_from():
+    """What the installer wrote down. It can only be written by who can write anywhere."""
+    try:
+        with open(f"{start_files()}/{NOTE}") as f:
+            came = json.load(f)
+        if came["format"] == 1 and came["parts"]:
+            return {"name": str(came["name"])[:60], "parts": [str(p).lower() for p in came["parts"]], "start": str(came["start"]).lower(), "system": str(came["system"]).lower()}
+    except (OSError, ValueError, KeyError, TypeError, subprocess.CalledProcessError):
+        pass
+    return None
+
+
+def our_disk():
+    here = os.path.basename(run("findmnt", "-no", "SOURCE", "/").strip())
+    return "/dev/" + os.path.basename(os.path.dirname(os.path.realpath(f"/sys/class/block/{here}")))
+
+
+def named(parts, name):
+    return next((p for p in parts if p["name"] == name), None)
+
+
+def has_others(part, its):
+    """Whether something else may start from there too, such as Windows. ITS is the folder of the one that goes. What cannot be
+    looked at stays, and costs no more than its room."""
+    # Each has a place of its own, as two can look at the same time.
+    where = f"{OLD}-start-{os.getpid()}"
+    os.makedirs(where, exist_ok=True)
+    try:
+        if not its or subprocess.run(["mount", "-t", "vfat", "-o", "ro,nosuid,nodev,noexec", f"/dev/{part['node']}", where], stderr=subprocess.DEVNULL).returncode:
+            return True
+        try:
+            return not {name.lower() for name in os.listdir(f"{where}/EFI")} <= {"boot", "systemd", "linux", its}
+        except OSError:
+            return True
+        finally:
+            run("umount", where)
+    finally:
+        os.rmdir(where)
+
+
+def is_linux(part):
+    """Whether there can be files of a Linux in it: not one of Windows' types, and no start files."""
+    return part["type"] not in (shared.ESP, "e3c9e316-0b5c-4db8-817d-f92df00215ae", "ebd0a0a2-b9e5-4433-87c0-68b6b72699c7", "de94bba4-06d1-4d40-a16a-bfd50179d6ac")
+
+
+def elsewhere(disk):
+    """Whether another disk in the device has what can be a Linux. It can use partitions of this one too, and nothing here shows that."""
+    found = json.loads(run("lsblk", "--json", "--paths", "--list", "-o", "NAME,PKNAME,TYPE,RM,FSTYPE,PARTLABEL"))["blockdevices"]
+    return any((one["fstype"] or "") in LINUX and disk not in (one["name"], one["pkname"]) and one["type"] in ("disk", "part") and not one["rm"]
+               and not shared.OURS.fullmatch(one["partlabel"] or "") for one in found)
+
+
+def kind_of(device):
+    return subprocess.run(["blkid", "-p", "-o", "value", "-s", "TYPE", device], text=True, stdout=subprocess.PIPE).stdout.strip()
+
+
+class Before:
+    def __init__(self):
+        self.disk = our_disk()
+        self.parts, self.sector, _ = shared.table(self.disk)
+        self.came = came_from()
+        self.data = named(self.parts, "crumpet-data")
+        self.moving = named(self.parts, "crumpet-moving") or named(self.parts, "crumpet-moved")
+        self.its = []
+        # If the system itself was on another disk, this one can hold files that it still needs.
+        if self.came and any(p["uuid"] == self.came["system"] for p in self.parts):
+            for part in self.parts:
+                # Whatever was written down: none of ours.
+                if part["uuid"] in self.came["parts"] and not shared.OURS.fullmatch(part["name"]) and part["name"] != "_empty" and part["uuid"] != self.our_start():
+                    if part["type"] != shared.ESP or not has_others(part, self.came["start"]):
+                        self.its.append(part)
+            # Two Linuxes can share all but the one with the system itself: people's files, the start files, a swap.
+            if elsewhere(self.disk) or any(is_linux(p) and p["uuid"] not in self.came["parts"] and not shared.OURS.fullmatch(p["name"]) and p["name"] != "_empty" for p in self.parts):
+                self.its = [p for p in self.its if p["uuid"] == self.came["system"]]
+        self.main = max(self.its, key=lambda p: p["size"], default=None)
+
+    def our_start(self):
+        return run("findmnt", "-nro", "PARTUUID", start_files()).split()[-1].lower()
+
+    def place(self):
+        """Where our files could begin: the start of what is free or to go right before them."""
+        at, its = self.data["start"], [p["node"] for p in self.its]
+        for part in sorted((p for p in self.parts if p["start"] < at), key=lambda p: -p["start"]):
+            if part["node"] not in its:
+                return part["start"] + part["size"]
+            at = part["start"]
+        return at
+
+    def kinds(self):
+        """What is in each of its partitions that can hold files."""
+        return {p["node"]: kind for p in self.its if p["type"] != shared.ESP and (kind := kind_of(f"/dev/{p['node']}")) != "swap"}
+
+
+def devices():
+    """What Btrfs has our files on: {name: (number, size, used)}. Two while they are on their way."""
+    said = run("btrfs", "filesystem", "show", "--raw", "/var")
+    return {os.path.basename(name): (number, int(size), int(used))
+            for number, size, used, name in re.findall(r"devid\s+(\d+) size (\d+) used (\d+) path (\S+)", said)}
+
+
+def used_by_ours():
+    return int(re.search(r"^\s+Used:\s+(\d+)", run("btrfs", "filesystem", "usage", "-b", "/var"), re.M)[1])
+
+
+def room(before):
+    """(the new place in bytes, or 0 if it does not work out, why not)"""
+    if not before.data:
+        return 0, "unclear"
+    start = -(-before.place() // MIB) * MIB
+    place = before.data["start"] - start
+    if not before.main or start > before.main["start"]:
+        return 0, "apart"
+    used = used_by_ours()
+    # What LUKS keeps in front of the files, and some air.
+    if place < used + used // 10 + 2 * GIB:
+        return 0, "room"
+    return place, ""
+
+
+def look():
+    before = Before()
+    if before.moving:
+        percent = progress()
+        # Without the new place open, they wait for the passphrase of the next start. Or a spot on the disk stopped them.
+        stopped = subprocess.run(["systemctl", "--quiet", "is-failed", "crumpet-os-old-system-go-on.service"]).returncode == 0
+        return {"state": "moving" if percent < 100 and os.path.exists(f"/dev/mapper/{NEW}") and not stopped else "restart", "percent": percent}
+    if not before.main:
+        return {}
+    place, why = room(before)
+    kinds = before.kinds().values()
+    return {"state": "", "name": before.came["name"], "size": sum(p["size"] for p in before.its), "gets": place, "why": why,
+            "encrypted": "crypto_LUKS" in kinds, "readable": all(k in READABLE for k in kinds),
+            "copied": note(COPIED) == before.main["uuid"]}
+
+
+# --- Its files
+
+@contextlib.contextmanager
+def opened(before, passphrase):
+    """Its partitions, only to be read: the folders where they are."""
+    close, tops = [], []
+    # Left if the last one was cut off. Whoever copies does so alone.
+    for left in glob.glob(f"/dev/mapper/{OPENED}-*"):
+        run("cryptsetup", "close", os.path.basename(left))
+    try:
+        for number, (node, kind) in enumerate(before.kinds().items()):
+            device = f"/dev/{node}"
+            if kind == "crypto_LUKS":
+                # 2 is a wrong one.
+                done = subprocess.run(["cryptsetup", "open", "--readonly", "--key-file", "-", device, f"{OPENED}-{number}"],
+                                      input=passphrase.encode(), stderr=subprocess.DEVNULL)
+                if done.returncode:
+                    raise No("passphrase" if done.returncode == 2 else "read")
+                close.insert(0, ["cryptsetup", "close", f"{OPENED}-{number}"])
+                device = f"/dev/mapper/{OPENED}-{number}"
+                kind = kind_of(device)
+            if not READABLE.get(kind):
+                raise No("read", kind)
+            os.makedirs(f"{OLD}/{number}", exist_ok=True)
+            if subprocess.run(["mount", "-t", kind, "-o", f"ro,nosuid,nodev,noexec,{READABLE[kind]}", device, f"{OLD}/{number}"]).returncode:
+                raise No("read", kind)
+            close.insert(0, ["umount", f"{OLD}/{number}"])
+            tops.append(f"{OLD}/{number}")
+        yield tops
+    finally:
+        for command in close:
+            subprocess.run(command, stderr=subprocess.DEVNULL)
+
+
+def homes(top):
+    """The folders of its people, without following a link anywhere."""
+    found = {}
+    for pattern in HOMES:
+        places = [top]
+        for step in pattern.split("/"):
+            places = [e.path for p in places for e in listed(p) if e.is_dir(follow_symlinks=False) and (step == "*" or e.name == step)]
+        for place in places:
+            what = [e.name for e in listed(place) if not e.name.startswith(".") and not e.is_symlink()]
+            if what and os.lstat(place).st_uid >= 1000:
+                found[os.lstat(place).st_ino, os.lstat(place).st_dev] = (os.path.basename(place), place, what)
+    return list(found.values())
+
+
+def listed(folder):
+    try:
+        with os.scandir(folder) as all_of_it:
+            return sorted(all_of_it, key=lambda e: e.name)
+    except OSError:
+        return []
+
+
+def bytes_in(place, what):
+    return int(run("du", "--summarize", "--total", "--block-size=1", "--", *what, cwd=place).split("\n")[-2].split()[0])
+
+
+def fill(found, half, total, as_them):
+    done, used = 0, set()
+    for who, place, what in found:
+        # Two of its disks can have a home of the same name.
+        name = next(n for n in (who, *(f"{who} ({k})" for k in range(2, 99))) if n not in used)
+        used.add(name)
+        into = half if len(found) == 1 else f"{half}/{name}"
+        run(*as_them, "mkdir", "-p", "--", into)
+        read = subprocess.Popen(["tar", "--create", "--sparse", "--warning=no-file-ignored", "--", *what],
+                                cwd=place, stdin=subprocess.DEVNULL, stdout=subprocess.PIPE)
+        write = subprocess.Popen([*as_them, "tar", "--extract", "--no-same-owner", "--directory", into], stdin=subprocess.PIPE)
+        last = -1
+        try:
+            while piece := read.stdout.read(MIB):
+                write.stdin.write(piece)
+                done += len(piece)
+                percent = min(99, done * 100 // max(1, total))
+                if percent > last:
+                    last = percent
+                    say(percent=percent)
+            write.stdin.close()
+        except BrokenPipeError:
+            read.kill()
+        if read.wait() or write.wait():
+            raise No("copy")
+
+
+def copy(passphrase):
+    before = Before()
+    if not before.main or before.moving:
+        raise No("gone")
+    person = pwd.getpwuid(1000)
+    as_them = ["setpriv", f"--reuid={person.pw_uid}", f"--regid={person.pw_gid}", "--init-groups", "--"]
+    # No slash, and not hidden.
+    name = "From " + re.sub(r"[/\x00-\x1f]", " ", before.came["name"]).strip(". ")
+    with opened(before, passphrase) as tops:
+        found = [home for top in tops for home in homes(top)]
+        if not found:
+            raise No("empty")
+        total = sum(bytes_in(place, what) for _, place, what in found)
+        free = shutil.disk_usage("/var")
+        # keep-room has 1 GB set aside already.
+        if total + GIB > free.free:
+            raise No("full", {"needs": total, "free": max(0, free.free - GIB)})
+        # Only what is whole gets its real name, so a second try begins anew. All of it is written as the person: a
+        # link in their folder must not lead us anywhere.
+        half = f"{person.pw_dir}/{name} (not finished)"
+        run(*as_them, "rm", "-rf", "--", half)
+        try:
+            fill(found, half, total, as_them)
+        except BaseException:
+            # It would only keep the disk full.
+            subprocess.run([*as_them, "rm", "-rf", "--", half])
+            raise
+    os.sync()
+    ends = run(*as_them, "bash", "-c", '''new=$1 n=2; while [ -e "$new" ] || [ -L "$new" ]; do new="$1 ($((n++)))"; done
+        mv -T -- "$1 (not finished)" "$new" && printf %s "$new"''', "-", f"{person.pw_dir}/{name}")
+    with open(f"{COPIED}.new", "w") as f:
+        f.write(before.main["uuid"] + "\n")
+        os.fsync(f.fileno())
+    os.rename(f"{COPIED}.new", COPIED)
+    os.sync()
+    say(done=True, folder=os.path.basename(ends), bytes=total)
+
+
+# --- Its place
+
+def nobody_uses(part):
+    try:
+        os.close(os.open(f"/dev/{part['node']}", os.O_RDONLY | os.O_EXCL))
+    except OSError:
+        raise No("used") from None
+
+
+def erase(parts):
+    """So that nobody can read it later, also after all of ours was erased. That only destroys our key."""
+    total, done = sum(p["size"] for p in parts), 0
+    for part in parts:
+        device = f"/dev/{part['node']}"
+        # Nobody can read that without what comes first.
+        most = min(16 * MIB, part["size"]) if kind_of(device) == "crypto_LUKS" else part["size"]
+        # An SSD forgets it in a moment, and is quicker when it knows that all of this is free.
+        forgot = not subprocess.run(["blkdiscard", "--force", device], stderr=subprocess.DEVNULL).returncode
+        if not forgot or most < part["size"]:
+            with open(device, "r+b", buffering=0) as f:
+                at = 0
+                while at < most:
+                    at += f.write(bytes(min(4 * MIB, most - at)))
+                    if at % (256 * MIB) == 0:
+                        os.fdatasync(f.fileno())
+                        os.posix_fadvise(f.fileno(), 0, 0, os.POSIX_FADV_DONTNEED)
+                        with open(PERCENT, "w") as p:
+                            p.write(str(min(99, (done + at) * 100 // total)))
+                os.fsync(f.fileno())
+        done += part["size"]
+
+
+def remove():
+    # Updates write to this disk's list of partitions too.
+    lock = open(f"{RUN}/lock", "w")
+    try:
+        fcntl.flock(lock, fcntl.LOCK_EX | fcntl.LOCK_NB)
+    except BlockingIOError:
+        raise No("busy") from None
+    before = Before()
+    if before.moving or not before.main:
+        raise No("gone")
+    place, why = room(before)
+    if why:
+        raise No(why)
+    for part in before.its:
+        nobody_uses(part)
+    # First, as nothing starts there once this has begun. If the power goes, it can be asked for again.
+    subprocess.run([f"{HERE}/other-systems", "forget", *(p["uuid"] for p in before.its)])
+    # Its start files say nothing about anyone, and are what tells next time that nobody else starts from there.
+    erase([p for p in before.its if p["type"] != shared.ESP])
+    start = before.data["start"] - place
+    gone = [p["node"] for p in before.its]
+    lines = [line for line in run("sfdisk", "--dump", before.disk).splitlines()
+             if os.path.basename(line.split(" :")[0].strip()) not in gone]
+    lines.append(f'start={start // before.sector}, size={place // before.sector}, type={VAR_TYPE}, name="crumpet-moving"')
+    with open(f"{RUN}/table", "w") as f:
+        f.write("\n".join(lines) + "\n")
+    with open(f"{RUN}/table") as f:
+        # From here on it is gone, in one write.
+        run("sfdisk", "--quiet", "--no-reread", "--no-tell-kernel", "--wipe", "never", "--wipe-partitions", "never", before.disk, stdin=f)
+    os.sync()
+    # If the kernel does not take it now, the next start goes on. Until then it would write to where the old ones were.
+    with open(WAIT, "w"):
+        pass
+    if shared.forget_parts(before.disk, before.its):
+        moving = named(shared.table(before.disk)[0], "crumpet-moving")
+        subprocess.run(["partx", "--add", "--nr", str(moving["number"]), before.disk])
+        run("udevadm", "settle")
+        if [note(f"/sys/class/block/{moving['node']}/{what}") for what in ("start", "size")] == [str(moving[what] // 512) for what in ("start", "size")]:
+            os.unlink(WAIT)
+    for left in (f"{start_files()}/{NOTE}", COPIED):
+        with contextlib.suppress(FileNotFoundError):
+            os.unlink(left)
+    os.sync()
+    # Whoever asked need not wait for that.
+    run("systemctl", "restart", "--no-block", "crumpet-os-old-system-go-on.service")
+
+
+def progress():
+    """How much of our files is in the new place, in percent."""
+    used = {name: used for name, (_, _, used) in devices().items()}
+    return min(99, used[NEW] * 100 // max(1, sum(used.values()))) if NEW in used and len(used) > 1 else 100 if NEW in used else 0
+
+
+def go_on():
+    parts, _, _ = shared.table(our_disk())
+    if moving := named(parts, "crumpet-moving"):
+        if os.path.exists(WAIT):
+            print("The files move after the next start, as the disk was in use.")
+            return
+        # Somebody's passphrase opens it. That is only known at the start, where "data" does this.
+        if not os.path.exists(f"/dev/mapper/{NEW}") and subprocess.run([f"{HERE}/data", "moving"]).returncode:
+            print("The files move after the next start.")
+            return
+        # Added and then the old one taken away, as "btrfs replace" needs room in the old one, and it can be full. What
+        # is written meanwhile goes to either. Each step can be cut off anywhere, and is asked for again here.
+        # Not while the device starts: a slow disk has enough to do then, and the repair screen comes if that takes too long.
+        subprocess.run(["timeout", "600", f"{HERE}/home-is-up"])
+        if NEW not in devices():
+            run("btrfs", "device", "add", "--force", "--enqueue", f"/dev/mapper/{NEW}", "/var")
+        if (old := next((name for name in devices() if name != NEW), None)):
+            run("btrfs", "device", "remove", "--enqueue", f"/dev/mapper/{old}", "/var")
+        run("btrfs", "filesystem", "sync", "/var")
+        # Updates write to that list too.
+        with open(f"{RUN}/lock", "w") as lock:
+            fcntl.flock(lock, fcntl.LOCK_EX)
+            run("sfdisk", "--no-reread", "--no-tell-kernel", "--quiet", "--part-label", our_disk(), str(moving["number"]), "crumpet-moved")
+        os.sync()
+        print("All files are in their new place. The next start gives them the rest of the room.")
+        return
+    if named(parts, "crumpet-moved"):
+        return
+    device = os.path.basename(os.path.realpath("/dev/mapper/crumpet-data"))
+    [(number, size, _)] = devices().values()
+    if int(note(f"/sys/class/block/{device}/size")) * 512 - size > 64 * MIB:
+        run("btrfs", "filesystem", "resize", f"{number}:max", "/var")
+
+
+def serve():
+    try:
+        request = json.loads(sys.stdin.readline(65536))
+        if request["do"] == "look":
+            say(**look())
+        elif request["do"] == "copy":
+            with alone():
+                copy(str(request.get("passphrase", "")))
+        else:
+            raise No("what")
+    except No as no:
+        say(failed=no.args[0], detail=no.args[1] if len(no.args) > 1 else "")
+    except (ValueError, KeyError, TypeError, AttributeError):
+        say(failed="what", detail="")
+    except (OSError, subprocess.CalledProcessError) as error:
+        print(error, file=sys.stderr)
+        say(failed="other", detail=f"{error.cmd[0]} did not work." if isinstance(error, subprocess.CalledProcessError) else str(error))
+
+
+@contextlib.contextmanager
+def alone():
+    with open(f"{RUN}/old-system.lock", "w") as lock:
+        try:
+            fcntl.flock(lock, fcntl.LOCK_EX | fcntl.LOCK_NB)
+        except BlockingIOError:
+            raise No("busy") from None
+        yield
+
+
+def remove_or_say():
+    # Who asked hears from systemd only that it failed.
+    why = ""
+    try:
+        with alone():
+            with contextlib.suppress(FileNotFoundError):
+                os.unlink(PERCENT)
+            remove()
+    except No as no:
+        why = no.args[0]
+    except (OSError, subprocess.CalledProcessError) as error:
+        print(error, file=sys.stderr)
+        why = "other"
+    with open(f"{RUN}/old-system-why", "w") as f:
+        f.write(why)
+    sys.exit(1 if why else 0)
+
+
+if __name__ == "__main__":
+    os.makedirs(RUN, exist_ok=True)
+    {"serve": serve, "remove": remove_or_say, "go-on": go_on}.get(" ".join(sys.argv[1:]), lambda: sys.exit(__doc__))()
