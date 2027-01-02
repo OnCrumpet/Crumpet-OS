@@ -117,7 +117,7 @@ Choices, and why:
   both under the LGPL, so it does not fall under the GPL.
 - **Playlists are M3U8 files** and no list of the app's own. A song within Music is written by the way to it from the list, so the
   whole folder can move. Lines that the app does not know stay as they are. An address on the internet in a list is not opened.
-  A list that no longer fits 4 MB is not shown, so that it is never cut short.
+  A list with more than 10,000 songs or 4 MB is not shown, so that it is never cut short.
 - **No logos of stations.** They belong to the stations, and fetching them would tell each one's web server
   what is looked at. A coloured plate with the name takes their place.
 - **The kinds of radio are on the first page**, and three of them where there is no music yet. In the try with the simulated

@@ -11,6 +11,7 @@ using namespace Qt::StringLiterals;
 
 // What a person puts together is far below this. A file above it is not shown, and so never cut short either.
 static constexpr qint64 largest = 4'000'000;
+static constexpr int most = 10'000;
 static constexpr auto ending = ".m3u8"_L1;
 
 Playlists::Playlists(Library *library, const QString &folder, QObject *parent) : QObject(parent), m_folder(QDir::cleanPath(folder)), m_library(library)
@@ -35,8 +36,12 @@ Playlists::Sheet Playlists::read(const QByteArray &text)
 {
     Sheet sheet;
     QStringList above;
-    for (const QByteArray &one : text.split('\n')) {
-        QString line = QString::fromUtf8(one);
+    // Older programs write Latin-1 or UTF-16. What is not understood would be lost when the list is written again.
+    QStringDecoder decode(QStringConverter::encodingForData(text).value_or(QStringConverter::Utf8));
+    QString all = decode(text);
+    if (decode.hasError())
+        all = QString::fromLatin1(text);
+    for (QString line : all.split(u'\n')) {
         if (line.endsWith(u'\r'))
             line.chop(1);
         if (line.startsWith(QChar(0xfeff)))
@@ -46,6 +51,12 @@ Playlists::Sheet Playlists::read(const QByteArray &text)
         above << line;
         if (!line.startsWith(u'#')) {
             above.removeLast();
+            if (sheet.items.isEmpty()) {
+                // What a song is told about begins with this. Before it, it is about the list.
+                const auto about = std::find_if(above.begin(), above.end(), [](const QString &one) { return one.startsWith("#EXTINF:"_L1); });
+                sheet.top = QStringList(above.begin(), about);
+                above.erase(above.begin(), about);
+            }
             sheet.items << Item{std::exchange(above, {}), line};
         }
     }
@@ -56,6 +67,7 @@ Playlists::Sheet Playlists::read(const QByteArray &text)
 QByteArray Playlists::write(const Sheet &sheet)
 {
     QStringList lines{u"#EXTM3U"_s};
+    lines << sheet.top;
     for (const Item &one : sheet.items)
         lines << one.above << one.line;
     return (lines + sheet.below).join(u'\n').toUtf8() + '\n';
@@ -65,11 +77,18 @@ void Playlists::look()
 {
     m_all.clear();
     QDir folder(m_folder);
-    for (const QFileInfo &file : folder.entryInfoList({u'*' + ending}, QDir::Files | QDir::Readable)) {
+    for (const QFileInfo &file : folder.entryInfoList({u'*' + ending}, QDir::Files | QDir::Readable | QDir::CaseSensitive)) {
         QFile from(file.filePath());
         if (file.size() > largest || !from.open(QIODevice::ReadOnly))
             continue;
-        m_all[file.fileName().chopped(ending.size())] = read(from.readAll());
+        const QByteArray text = from.readAll();
+        // As each line becomes a song on the screen.
+        if (text.count('\n') > 4 * most)
+            continue;
+        const Sheet sheet = read(text);
+        if (sheet.items.size() > most)
+            continue;
+        m_all[file.fileName().chopped(ending.size())] = sheet;
         // The folder says nothing about one that is written over in its place.
         m_watcher.addPath(file.filePath());
     }
@@ -115,7 +134,7 @@ bool Playlists::save(const QString &name, const Sheet &sheet)
     QDir().mkpath(m_folder);
     QSaveFile file(fileOf(name));
     const QByteArray text = write(sheet);
-    if (text.size() > largest || !file.open(QIODevice::WriteOnly) || file.write(text) != text.size() || !file.commit()) {
+    if (text.size() > largest || sheet.items.size() > most || !file.open(QIODevice::WriteOnly) || file.write(text) != text.size() || !file.commit()) {
         Q_EMIT couldNotSave();
         return false;
     }
@@ -153,8 +172,10 @@ QStringList Playlists::songsOfAlbum(const QString &album) const
 
 int Playlists::add(const QString &name, const QStringList &ids)
 {
-    if (!has(name))
+    if (!has(name)) {
+        Q_EMIT notThere();
         return -1;
+    }
     Sheet sheet = m_all[name];
     QSet<QString> there, wanted;
     for (const Item &one : std::as_const(sheet.items))
@@ -162,6 +183,10 @@ int Playlists::add(const QString &name, const QStringList &ids)
     for (const QString &id : ids)
         wanted << Library::keyOf(id);
     const auto songs = m_library->find(wanted);
+    if (songs.isEmpty() && !ids.isEmpty()) {
+        Q_EMIT notThere();
+        return -1;
+    }
     int added = 0;
     for (const QString &id : ids) {
         const QString key = Library::keyOf(id);
@@ -178,8 +203,14 @@ int Playlists::add(const QString &name, const QStringList &ids)
 QString Playlists::make(const QString &name, const QStringList &ids)
 {
     const QString is = freeName(name);
-    if (is.isEmpty() || !save(is, {}) || (!ids.isEmpty() && add(is, ids) < 0))
+    if (is.isEmpty() || !save(is, {}))
         return {};
+    if (!ids.isEmpty() && add(is, ids) < 0) {
+        // Not an empty one that nobody asked for.
+        QFile::remove(fileOf(is));
+        look();
+        return {};
+    }
     return is;
 }
 

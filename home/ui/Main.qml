@@ -177,6 +177,7 @@ Window {
         opacity: starting.shown ? 0 : 1
         typing: keyboard.visible
         inbox: mail
+        seen: windows.atHome && !window.tvOff && !keys.resting
         onWantsApp: id => window.goToApp(id)
         onTell: (title, text) => notes.say({ icon: "dialog-warning", title: title, text: text })
         // To the app from which one came here, if it is still open.

@@ -40,12 +40,25 @@ Window {
         target: notices
         function onShown(id, icon, title, text, urgent, answers, entry, rings, app, brief) {
             const what = { id: id, icon: icon, title: title, text: text, urgent: urgent, entry: entry, rings: rings, app: app, brief: brief }
-            if (notes.inbox && !notes.inbox.take(what) && !(notes.note && notes.note.id === id)) { notices.gone(id, false); return }
+            if (notes.inbox && !notes.inbox.take(what) && !(notes.note && notes.note.id === id)) {
+                // Not before the app was told which number it has.
+                Qt.callLater(() => notices.gone(id, false))
+                return
+            }
             // An app that says how far it is replaces what it said before.
             if (notes.note && notes.note.id === id) notes.take({ note: what, waiting: notes.queue.waiting, since: Date.now(), kept: notes.queue.kept })
             else notes.say(what)
         }
         function onWithdrawn(id) { if (notes.inbox) notes.inbox.withdraw(id); notes.take(Queue.drop(notes.queue, one => one.id === id, Date.now())) }
+    }
+    Connections {
+        target: notes.inbox
+        function onFilmChanged() {
+            const held = notes.inbox.hold([notes.note, ...notes.queue.waiting, ...notes.queue.kept].filter(one => one))
+            if (!held.length) return
+            notes.take(Queue.drop(notes.queue, one => held.includes(one), Date.now()))
+            for (const one of held) notices.gone(one.id, false)
+        }
     }
     Connections { target: sound; function onTurned() { if (notes.menuOpen) return; if (!volume.shown) volume.unseen = true; volume.shown = true; fades.restart() } }
     // From when it can be seen: over a film a slow device takes its time to draw it.

@@ -75,6 +75,14 @@ Item {
             // Also what comes while they are on the screen.
             mail.take(Object.assign({ id: 3 }, said, { title: "Another" }))
             tryCompare(mail, "unseen", 0)
+            // The page is still there while an app is in front of it.
+            page.seen = false
+            mail.take(Object.assign({ id: 4 }, said, { title: "During a film" }))
+            wait(50)
+            compare(mail.unseen, 1)
+            page.seen = true
+            compare(mail.unseen, 0)
+            mail.withdraw(4)
             apps.ids = ["backup"]
             asks.clear()
             page.lines.find(line => line.label === "Not backed up").run()

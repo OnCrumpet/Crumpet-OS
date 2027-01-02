@@ -65,6 +65,29 @@ Item {
             compare(inbox.list.map(it => it.id), [1, 2])
             compare(inbox.unseen, 1)
         }
+        function test_theNextThingInAChat() {
+            inbox.take(one(1, { title: "Lena", text: "Hello" }))
+            inbox.see()
+            inbox.film = true
+            verify(!inbox.take(one(1, { title: "Lena", text: "Dinner is ready" })))
+            compare(inbox.unseen, 1)
+            compare(inbox.missed.length, 1)
+            inbox.see()
+            inbox.when = "never"
+            inbox.take(one(1, { title: "Lena", text: "Are you there?" }))
+            compare(inbox.unseen, 1)
+            compare(inbox.missed.length, 0)
+        }
+        function test_aFilmBeginsMeanwhile() {
+            const all = [one(1), one(2, { urgent: true }), { topic: "own", title: "Of the home screen itself" }]
+            inbox.take(all[0]); inbox.take(all[1])
+            compare(inbox.hold(all).length, 0) // No film.
+            inbox.film = true
+            compare(inbox.hold(all).map(it => it.id), [1])
+            compare(inbox.missed.map(it => it.id), [1])
+            inbox.when = "always"
+            compare(inbox.hold(all).length, 0)
+        }
         function test_thereIsAnEnd() {
             for (let i = 1; i < 80; ++i) inbox.take(one(i))
             compare(inbox.list.length, 50)

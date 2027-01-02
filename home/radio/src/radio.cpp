@@ -323,6 +323,7 @@ void Radio::setPlaylists(Playlists *playlists)
     connect(playlists, &Playlists::renamed, &m_kept, &Kept::renamed);
     connect(playlists, &Playlists::removed, &m_kept, [this](const QString &name) { m_kept.renamed(name, {}); });
     connect(playlists, &Playlists::couldNotSave, &m_kept, &Kept::couldNot);
+    connect(playlists, &Playlists::notThere, this, [this] { Q_EMIT told(tr("That music is not there now")); });
 }
 
 void Radio::playPlaylist(const QString &name, int from, bool mixed)

@@ -22,7 +22,7 @@ public:
     /// `line` is what stands in the file, to know the song again.
     Q_INVOKABLE QVariantMap list(const QString &name) const;
     /// Puts songs at its end, by their ids in the library, or a whole ALBUM. What it has already is left out. How many
-    /// were put there, or -1 when it could not be saved.
+    /// were put there, or -1 if that did not work, which is told.
     Q_INVOKABLE int add(const QString &name, const QStringList &ids);
     Q_INVOKABLE QStringList songsOfAlbum(const QString &album) const;
     /// A new one. What it is called, as not every name can be one of a file, or nothing when it could not be saved.
@@ -41,12 +41,14 @@ public:
     QList<Library::Piece> pieces(const QString &name, int &at) const;
 
     struct Item { QStringList above = {}; QString line = {}; }; // What stands before it in the file is kept as it is.
-    struct Sheet { QList<Item> items; QStringList below; };
+    struct Sheet { QStringList top = {}; QList<Item> items = {}; QStringList below = {}; }; // `top` is about the whole list.
     static Sheet read(const QByteArray &text);
     static QByteArray write(const Sheet &sheet);
 Q_SIGNALS:
     void changed();
     void couldNotSave();
+    /// The list or the songs went away while somebody chose.
+    void notThere();
     void renamed(const QString &from, const QString &to);
     void removed(const QString &name);
 private:

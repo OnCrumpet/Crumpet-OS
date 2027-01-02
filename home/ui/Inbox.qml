@@ -13,12 +13,18 @@ QtObject {
     /// Keeps it. True if it is to be shown now.
     function take(what) {
         const shown = Letters.shows(what, when, film)
-        list = Letters.add(list, what, Date.now(), !shown && when !== "never")
+        list = Letters.add(list, what, Date.now(), !shown && when !== "never", !shown)
         return shown
     }
     function withdraw(id) { if (list.some(one => one.id === id)) list = Letters.without(list, id) }
     function clear() { list = [] }
     /// The list is on the screen.
     function see() { if (unseen || missed.length) list = Letters.seen(list) }
+    /// A film begins. Which of those that are on the screen, or were to come next, wait until it is over.
+    function hold(notes) {
+        const waiting = when === "film" && film ? notes.filter(one => one.id && Letters.waits(one)) : []
+        if (waiting.length) list = Letters.missed(list, waiting.map(one => one.id))
+        return waiting
+    }
     function tell() { list = Letters.told(list) }
 }

@@ -640,6 +640,23 @@ private Q_SLOTS:
         QCOMPARE(text(u"Other"_s), "#EXTM3U\n#PLAYLIST:Other\n#EXTINF:30,Gone away\n../gone.mp3\nhttps://example.org/radio\n" + QUrl::fromLocalFile(at(u"Music/x/1.mp3"_s)).toEncoded(QUrl::FullyDecoded) + "\n#the end\n");
         QVERIFY(write(u"Other"_s, "../x/1.mp3\n"));
         QTRY_COMPARE_WITH_TIMEOUT(lines(u"Other"_s), QStringList{u"../x/1.mp3"_s}, 5000);
+        // Names as older programs write them come through, and so does what is about the whole list when its first song goes.
+        QVERIFY(write(u"Old"_s, "#EXTM3U\n#PLAYLIST:Mine\n#EXTINF:1,One\n../x/1.mp3\n../Caf\xe9/1.mp3\n"));
+        const QString wide = u"#EXTM3U\r\n../x/1.mp3\r\n../Caf\u00e9/2.mp3\r\n"_s;
+        QVERIFY(write(u"Wide"_s, "\xff\xfe" + QByteArray(reinterpret_cast<const char *>(wide.utf16()), wide.size() * 2)));
+        QVERIFY(write(u"../Playlists/Loud.M3U8"_s, "../x/1.mp3\n") && QFile::rename(at(u"Music/Playlists/Loud.M3U8.m3u8"_s), at(u"Music/Playlists/Loud.M3U8"_s)));
+        lists.look();
+        QVERIFY(lists.take(u"Old"_s, 0, u"../x/1.mp3"_s));
+        QCOMPARE(text(u"Old"_s), "#EXTM3U\n#PLAYLIST:Mine\n../Caf\xc3\xa9/1.mp3\n");
+        QVERIFY(lists.take(u"Wide"_s, 0, u"../x/1.mp3"_s));
+        QCOMPARE(text(u"Wide"_s), "#EXTM3U\n../Caf\xc3\xa9/2.mp3\n");
+        QVERIFY(lists.list(u"Loud"_s).isEmpty()); // It would be looked for under another name.
+        // Songs that went away while somebody chose.
+        QSignalSpy away(&lists, &Playlists::notThere);
+        QCOMPARE(lists.add(u"Old"_s, {u"device\n/nowhere.mp3"_s}), -1);
+        QCOMPARE(lists.make(u"Empty"_s, {u"device\n/nowhere.mp3"_s}), "");
+        QCOMPARE(text(u"Empty"_s), "none");
+        QCOMPARE(away.size(), 2);
         // No list that somebody has already is written over.
         QCOMPARE(lists.rename(u"Other"_s, u"Sunday"_s), "Sunday 3");
         QCOMPARE(lines(u"Sunday"_s).size(), 2);
@@ -648,8 +665,10 @@ private Q_SLOTS:
         QVERIFY(QDir(at(u""_s)).entryList({u".Trash*"_s, u".local"_s}, QDir::AllEntries | QDir::Hidden).size() > 0);
         // None that is too large to be saved whole is shown.
         QVERIFY(write(u"Huge"_s, QByteArray(4'000'001, 'x')));
+        QVERIFY(write(u"Many"_s, QByteArray("a\n").repeated(10'001)));
         lists.look();
         QVERIFY(lists.list(u"Huge"_s).isEmpty());
+        QVERIFY(lists.list(u"Many"_s).isEmpty());
         // One that cannot be written.
         QSignalSpy told(app.radio.get(), &Radio::told);
         QVERIFY(QDir(at(u"Music/Playlists"_s)).removeRecursively() && write(u"../Playlists"_s, "") == false);

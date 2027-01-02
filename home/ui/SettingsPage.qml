@@ -13,6 +13,8 @@ FocusScope {
     signal wantsHelp()
     signal wantsApp(string id)
     property Inbox inbox: null
+    property bool seen: true           // nothing is in front of the page, and the screen is on
+    onSeenChanged: readMessages()
     signal givesAway                   // the remote, to whoever says so next
     property bool typing: false
     readonly property string spokenTitle: qsTr("Settings")
@@ -277,7 +279,7 @@ FocusScope {
             { kind: "says", label: qsTr("Every page is a plain file"), about: qsTr("Copy one from /usr/share/crumpet-home/ui to ~/.local/share/crumpet-home/ui and change it. If it does not work, the original is used.") }]
     }
     // One that comes while they are on the screen was read too.
-    function readMessages() { if (inbox && visible && section === "messages") inbox.see() }
+    function readMessages() { if (inbox && visible && seen && section === "messages") inbox.see() }
     Connections { target: page; function onVisibleChanged() { page.readMessages() } }
     Connections { target: page.inbox; function onListChanged() { Qt.callLater(page.readMessages) } }
     readonly property var showing: ({ film: qsTr("Show them, but not during a film"), always: qsTr("Always show them"), never: qsTr("Only keep them") })
