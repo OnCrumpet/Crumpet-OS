@@ -10,11 +10,14 @@ plans=/usr/lib/crumpet-os/install.d
 . /usr/lib/os-release
 
 # Only one of them at a time, also when the screens broke down while the system was still being written.
-only_one() { mkdir -p "$work"; exec 8> "$work/lock"; flock "$@" 8; }
+# Nobody else may even open the lock, as whoever does can hold it.
+only_one() { mkdir -p "$work"; (umask 077; : >> "$work/lock"); chmod 600 "$work/lock"; exec 8> "$work/lock"; flock "$@" 8; }
 
 mount_stick() {
   mkdir -p "$work"/{stick,start,target}
   root=$(findmnt -no SOURCE /)
+  # Without a stick or its file, from the system on the disk itself: enough for all but "put", see install-from-linux.sh.
+  [ "$(lsblk -dno TYPE "$root")" != loop ] || { stick=; return 0; }
   stick=/dev/$(lsblk -no PKNAME "$root")
   mountpoint -q "$work/stick" && return
   local start

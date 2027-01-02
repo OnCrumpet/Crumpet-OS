@@ -99,6 +99,11 @@ this one thing. Show the person the disk as it is now and as it will be, as the 
 - It is the same for every Linux with erofs, loop devices and util-linux. A program inside a Flatpak cannot do it itself.
 - **The unpacked file needs room too**, `unpacked` bytes, until it is done. If it lies on the system that gets smaller, what
   "look" says counts it already.
+- **After "put" the file can go**, if Crumpet OS lies on the disk that this Linux runs from. For "next", "back" and "look" that disk does, such as
+  `/dev/nvme0n1`: `install-from-linux.sh /dev/nvme0n1 -` uses the installer that is in the Crumpet OS on it. "put" answers `stick` there.
+  "back" first copies that to `/var/lib/crumpet-install`, which needs up to 6 GB, and says `{"at": "copying"}`: seconds, or minutes on
+  a slow disk. The copy stays until all of the room is given back. So go one way: who asked "back" with the file and got the note `again` needs the file
+  for the second time too.
 - There is no such way on Windows or macOS. Neither can write next to itself safely, so it is the stick there.
 
 ## Next to the Linux that is running
@@ -132,7 +137,7 @@ to the old system.
 
 One line of JSON goes in, and lines of JSON come out.
 
-**`{"do": "look"}`** answers `{"version", "plan", "secure_boot", "disks": [...]}`. Of each disk:
+**`{"do": "look"}`** answers `{"version", "plan", "secure_boot", "now", "disks": [...]}`. Of each disk:
 
 | Key | What |
 |---|---|
@@ -155,6 +160,11 @@ An installer from before this has no `running`, and takes none of what belongs t
 | `encrypted` | Its files are on an encrypted partition |
 
 `back` is how many bytes that partition would get back with "back", or 0.
+
+`now` is for a program that was closed meanwhile: what the last "put", "next" or "back" since this system started is doing, or how it
+ended. `null` if there was none. Otherwise it has `do`, `disk`, `going`, and the last answer: `at` and `percent`, or `done` and `notes`, or `failed` and
+`detail`. If `going` is `false` and there is neither `done` nor `failed`, it was ended by force. While `going` is `true`, no disk has
+`running`, `disks` can be empty, and "put" answers `twice`. `disks` is also empty once Crumpet OS is gone from a disk that is asked itself. Ask "look" again every few seconds.
 
 **`{"do": "put", "disk": ID, "seen": SEEN, "how": "beside"}`** writes. It answers `{"at", "percent"}` again and again, and at
 last `{"done": true, "notes": [...]}` or `{"failed": WHY, "detail"}`. Until it is done, the device starts as before.
@@ -187,6 +197,7 @@ and gives that Linux the room. Ask the person first. It takes nothing away if so
 | failed `changed` | The disk is not as it was shown. Look again, and let the person choose again |
 | failed `twice` | It is running already |
 | failed `stick` | The file or stick cannot be read |
+| failed `room` | "back" has no room for its copy |
 | failed `write`, `bad` | The disk did not take it, or gives back something else |
 | failed `what` | The request is wrong |
 

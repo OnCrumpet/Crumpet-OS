@@ -28,7 +28,28 @@ set -uo pipefail
 . /usr/lib/crumpet-os/installing
 # If the screens break down, what was begun is still finished.
 trap '' PIPE
-tell() { jq -nc "$@" 2>/dev/null || true; }
+# What "put", "next" and "back" say is kept until the device restarts, so "look" can tell it to who was away meanwhile. Written
+# beside it and then renamed, so that nobody reads half of it.
+state=
+tell() {
+  local line; line=$(jq -nc "$@" 2>/dev/null) || return 0
+  printf '%s\n' "$line" 2>/dev/null
+  [ -n "$state" ] || return 0
+  state=$(jq -nc --argjson was "$state" --argjson line "$line" '$line | if has("percent") then $was + . else ($was | {do, disk}) + . end')
+  keep; return 0
+}
+keep() { printf '%s\n' "$state" > "$work/now.new" && mv -T "$work/now.new" "$work/now"; }
+# Also whether that is still going on: what was ended by force says nothing any more. Asked again if it changed meanwhile.
+now() {
+  local was= going=
+  [ -s "$work/now" ] || { echo null; return; }
+  until [ -n "$going" ] && [ "$(cat "$work/now")" = "$was" ]; do
+    was=$(cat "$work/now"); going=true; busy_now || going=false
+  done
+  jq -c --argjson going "$going" '. + {$going}' <<< "$was" 2>/dev/null || echo null
+}
+# Shared, or two who look at the same time would take each other for it.
+busy_now() { [ -e "$work/lock" ] && ! (exec 9< "$work/lock"; flock -sn 9); }
 fail() { tell --arg why "$1" --arg detail "${2:-}" '{failed: $why, detail: $detail}'; exit 1; }
 # Two systems, room for an update, and some for files.
 least_beside=$((32 << 30))
@@ -86,8 +107,8 @@ look() {
     why=$(why_not "$disk")
     other=$(ours_elsewhere "$disk"); [ -n "$why" ] || [ -z "$other" ] || why=elsewhere
     beside=$(beside_why_not "$disk")
-    # What did not work is for whoever started this to read.
-    runs=$(/usr/lib/crumpet-os/running-linux look "$disk") || runs='{}'
+    # What did not work is for whoever started this to read. Not while it is changed: both look at its files in the same place.
+    runs='{}'; busy_now || runs=$(/usr/lib/crumpet-os/running-linux look "$disk") || runs='{}'
     lsblk -Jbo NAME,TYPE,FSTYPE,PARTTYPE,PARTLABEL,PARTUUID,LABEL,START,SIZE "$disk" |
       jq -c --arg id "$disk" --arg name "$(model_of "$disk")" --arg why "$why" --arg beside "$beside" --arg free "$(largest_free "$disk")" \
         --argjson running "$runs" \
@@ -104,7 +125,7 @@ look() {
           other: ($has == [] and ($parts != [] or $disk.fstype != null or $something == "yes")),
           locked: ([$disk.children[]? | .fstype == "BitLocker"] | any),
           free: ($free | tonumber? // 0), beside: $beside, $running}'
-  done | jq -sc --arg version "$IMAGE_VERSION" --argjson plan "$(plan)" --argjson secure "$(secure_boot)" '{disks: ., version: $version, plan: $plan, secure_boot: $secure}'
+  done | jq -sc --arg version "$IMAGE_VERSION" --argjson plan "$(plan)" --argjson secure "$(secure_boot)" --argjson now "$(now)" '{disks: ., version: $version, plan: $plan, secure_boot: $secure, $now}'
 }
 
 # Whether the firmware only starts what is signed. Four bytes of flags, then a one.
@@ -125,7 +146,8 @@ moved() { awk -v n="$2" '{print $n * 512}' "/sys/block/${1##*/}/stat"; }
 watch() {
   local began now last=-1 percent
   began=$(moved "$4" "$5")
-  while sleep 1; do
+  exec 8>&- # Or it would hold the lock on when only the installer was ended.
+  while sleep 1 && kill -0 $$ 2>/dev/null; do
     now=$(($(moved "$4" "$5") - began)); percent=$(($1 + ($2 - $1) * now / $3))
     [ $percent -lt "$2" ] || percent=$(($2 - 1))
     [ $percent -le $last ] || { last=$percent; tell --argjson percent $percent '{percent: $percent}'; }
@@ -153,7 +175,8 @@ can_remove() { # DISK
 # The disk that is meant, as $disk, and the Linux that runs from it, as $old. Nothing is done if it is not as it was shown.
 the_disk() { # DISK SEEN
   local one
-  only_one -n || fail twice
+  only_one -w 2 || fail twice # "now" can hold it for a moment
+  state=$(jq -c '{do, disk, at: "writing", percent: 0}' <<< "$request"); keep
   for one in $(all_disks); do [ "$one" != "$1" ] || disk=$one; done
   [ -n "$disk" ] || fail changed
   old=$(running look "$disk") || fail shrink "$(tail -n 3 "$work/log")"
@@ -280,9 +303,14 @@ removing=$(jq -r '.remove // [] | .[] | strings | ascii_downcase | select(test("
 case $(ask do) in
   look | put | next | back) mount_stick || fail stick ;;&
   look) look ;;
-  put) put "$(ask disk)" "$(ask how)" "$(ask seen)" "$(ask language)" "$([ "$(ask aloud)" = true ] && echo yes || echo no)" \
+  put) [ -n "$stick" ] || fail stick
+    put "$(ask disk)" "$(ask how)" "$(ask seen)" "$(ask language)" "$([ "$(ask aloud)" = true ] && echo yes || echo no)" \
     "$(ask files)" "$(ask passphrase)" "$(jq -r 'if .first == "once" then "once" elif .first == false or (.outside == true and .first == null) then "no" else "yes" end' <<< "$request")" "$(jq -r '.menu // ""' <<< "$request")" "$(ask options)" "$(ask shrink)" ;;
-  next | back) "$(ask do)" "$(ask disk)" "$(ask seen)" ;;
+  next | back)
+    # Without the stick or its file this can run from the partition that "back" takes away. Then it has to be a copy.
+    file=$(losetup -nO BACK-FILE "$root") # The kernel can leave out the folder in there.
+    [ "$(ask do)" != back ] || [ -n "$stick" ] || [ ! -b "/dev/${file##*/}" ] || fail what
+    "$(ask do)" "$(ask disk)" "$(ask seen)" ;;
   shell) shell; tell '{done: true}' ;;
   try)
     bootctl set-oneshot crumpet-try.conf > /dev/null 2>&1 || fail try
