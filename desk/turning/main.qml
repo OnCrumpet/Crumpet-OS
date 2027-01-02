@@ -17,7 +17,7 @@ PlasmoidItem {
     Plasmoid.status: !turning?.able ? PlasmaCore.Types.HiddenStatus : locked || Kirigami.Settings.tabletMode ? PlasmaCore.Types.ActiveStatus : PlasmaCore.Types.PassiveStatus
     Plasmoid.onActivated: press()
     toolTipMainText: Plasmoid.title
-    toolTipSubText: locked ? qsTr("Off: the picture stays as it is. Press to let it turn.") : qsTr("On, while it is used as a tablet. Press to keep the picture as it is.")
+    toolTipSubText: locked ? qsTr("Off: the picture stays as it is. Press to let it turn.") : qsTr("On. Press to keep the picture as it is.")
 
     // The button itself, made as KDE's for its on-screen keyboard is: there is nothing to open.
     preferredRepresentation: fullRepresentation

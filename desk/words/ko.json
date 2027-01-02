@@ -27,5 +27,5 @@
  "This could not be kept. The disk may be full.": "저장하지 못했습니다. 저장 공간이 가득 찼을 수 있습니다.",
  "Turn with the computer": "컴퓨터에 맞춰 회전",
  "Off: the picture stays as it is. Press to let it turn.": "꺼짐: 화면이 지금 방향을 유지합니다. 누르면 회전합니다.",
- "On, while it is used as a tablet. Press to keep the picture as it is.": "태블릿으로 쓰는 동안 켜져 있습니다. 누르면 지금 방향을 유지합니다."
+ "On. Press to keep the picture as it is.": "켜짐. 누르면 지금 방향을 유지합니다."
 }

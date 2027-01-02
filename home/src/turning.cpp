@@ -3,9 +3,12 @@
 #include "qwayland-kde-output-management-v2.h"
 #include <QGuiApplication>
 #include <QPointer>
+#include <QSettings>
 #include <QWaylandClientExtension>
 #include <functional>
 #include <vector>
+
+using namespace Qt::StringLiterals;
 
 // A screen as KWin describes it. What is new counts from "done" on.
 class TurningScreen : public QtWayland::kde_output_device_v2
@@ -79,9 +82,10 @@ protected:
     void kde_output_device_registry_v2_output(struct ::kde_output_device_v2 *screen) override
     {
         const auto changed = [this] { Q_EMIT m_turning->changed(); };
-        all.push_back(std::make_unique<TurningScreen>(screen, changed, [this, changed](TurningScreen *gone) {
+        all.push_back(std::make_unique<TurningScreen>(screen, changed, [this](TurningScreen *gone) {
+            Turning *const turning = m_turning; // This function goes with the screen.
             std::erase_if(all, [gone](const auto &one) { return one.get() == gone; });
-            changed();
+            Q_EMIT turning->changed();
         }));
     }
 
@@ -192,11 +196,15 @@ void Turning::ask(bool lock)
     if (!screen || !m->requests.isActive())
         return;
     auto *request = new TurningRequest(m->requests.create_configuration(), this);
-    // KWin keeps two things: how the screen is turned now, and how somebody wanted it. Once the sensor no longer
-    // counts it goes back to the second. So that has to be said along with the lock, or a phone that was locked on its
-    // side stands upright again at the next start.
+    // Only whether it turns, and nothing about the direction. KWin keeps how somebody wanted the screen to stand apart
+    // from how it stands now, and goes back to that when the sensor does not count: in a laptop that is unfolded again. With the
+    // direction said along with the lock, that laptop would stand on its side for good, and nobody can ask KWin what it was before.
+    QSettings kept(u"crumpet-turning"_s, u"settings"_s);
     if (lock)
-        request->transform(screen->object(), screen->now.turned);
-    request->set_auto_rotate_policy(screen->object(), lock ? uint(TurningScreen::auto_rotate_policy_never) : uint(m->when));
+        kept.setValue(u"before"_s, screen->now.policy);
+    // A computer goes back to what was chosen before, maybe in System Settings.
+    const uint before = kept.value(u"before"_s).toUInt();
+    const bool known = m->when != When::Always && (before == TurningScreen::auto_rotate_policy_in_tablet_mode || before == TurningScreen::auto_rotate_policy_always);
+    request->set_auto_rotate_policy(screen->object(), lock ? uint(TurningScreen::auto_rotate_policy_never) : known ? before : uint(m->when));
     request->apply();
 }

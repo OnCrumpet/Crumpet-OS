@@ -115,8 +115,14 @@ Window {
                     }
                 }
             }
-            Slide { visible: lights.hasScreen; width: parent.width; height: 48 * Look.u; sign: "sun"; value: lights.screen; onMoved: value => lights.screen = value }
-            Slide { visible: sound.works; width: parent.width; height: 48 * Look.u; sign: sound.muted ? "silent" : "sound"; off: sound.muted; value: sound.volume; onMoved: value => sound.set(value); onPressedSign: sound.mute() }
+            Column {
+                id: sliders
+                parent: panel.wide ? beside : inside
+                width: parent.width
+                spacing: 14 * Look.u
+                Slide { visible: lights.hasScreen; width: parent.width; height: 48 * Look.u; sign: "sun"; value: lights.screen; onMoved: value => lights.screen = value }
+                Slide { visible: sound.works; width: parent.width; height: 48 * Look.u; sign: sound.muted ? "silent" : "sound"; off: sound.muted; value: sound.volume; onMoved: value => sound.set(value); onPressedSign: sound.mute() }
+            }
         }
         Column {
             id: news
@@ -124,6 +130,7 @@ Window {
             y: panel.wide ? inside.y : inside.y + inside.height + 14 * Look.u
             width: panel.column
             spacing: 14 * Look.u
+            Column { id: beside; width: parent.width } // The sliders, on its side
             Item {
                 width: parent.width; height: 26 * Look.u
                 Words { anchors { left: parent.left; verticalCenter: parent.verticalCenter } text: shade.news.length ? qsTr("Notifications") : qsTr("Nothing new"); color: Look.dim; font { pixelSize: 13.5 * Look.u; weight: Font.DemiBold } }

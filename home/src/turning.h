@@ -1,8 +1,8 @@
 // Whether the picture turns along when the device is held another way, and the lock for that.
 //
 // KWin does the turning: it listens to the sensor and turns the built-in screen, and apps notice as they would with any
-// other change of the screen. Here is only the switch. It is not made with KDE's libkscreen, because that
-// leaves out of a request what seems to be so already: see setLocked().
+// other change of the screen. Here is only the switch. KWin forgets a
+// direction it was locked in when the device restarts, and the screen then stands as it was built in.
 #pragma once
 #include <QObject>
 #include <memory>
