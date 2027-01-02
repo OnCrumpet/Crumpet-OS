@@ -87,6 +87,15 @@ Item {
             compare(inbox.missed.map(it => it.id), [1])
             inbox.when = "always"
             compare(inbox.hold(all).length, 0)
+            // Somebody read what a chat said, and the next thing was just coming.
+            inbox.when = "film"; inbox.film = false
+            inbox.see()
+            const next = one(1, { text: "Dinner is ready" })
+            verify(inbox.take(next))
+            inbox.film = true
+            inbox.hold([next])
+            compare(inbox.missed.map(it => it.id), [1])
+            compare(inbox.unseen, 1)
         }
         function test_thereIsAnEnd() {
             for (let i = 1; i < 80; ++i) inbox.take(one(i))

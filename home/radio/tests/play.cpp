@@ -641,13 +641,15 @@ private Q_SLOTS:
         QVERIFY(write(u"Other"_s, "../x/1.mp3\n"));
         QTRY_COMPARE_WITH_TIMEOUT(lines(u"Other"_s), QStringList{u"../x/1.mp3"_s}, 5000);
         // Names as older programs write them come through, and so does what is about the whole list when its first song goes.
-        QVERIFY(write(u"Old"_s, "#EXTM3U\n#PLAYLIST:Mine\n#EXTINF:1,One\n../x/1.mp3\n../Caf\xe9/1.mp3\n"));
+        QVERIFY(write(u"Old"_s, "#EXTM3U\n#PLAYLIST:Mine\n#EXTINF:1,One\n../x/1.mp3\n../Bj\xc3\xb6rn/1.mp3\n../Caf\xe9/1.mp3"));
         const QString wide = u"#EXTM3U\r\n../x/1.mp3\r\n../Caf\u00e9/2.mp3\r\n"_s;
         QVERIFY(write(u"Wide"_s, "\xff\xfe" + QByteArray(reinterpret_cast<const char *>(wide.utf16()), wide.size() * 2)));
         QVERIFY(write(u"../Playlists/Loud.M3U8"_s, "../x/1.mp3\n") && QFile::rename(at(u"Music/Playlists/Loud.M3U8.m3u8"_s), at(u"Music/Playlists/Loud.M3U8"_s)));
         lists.look();
         QVERIFY(lists.take(u"Old"_s, 0, u"../x/1.mp3"_s));
-        QCOMPARE(text(u"Old"_s), "#EXTM3U\n#PLAYLIST:Mine\n../Caf\xc3\xa9/1.mp3\n");
+        QCOMPARE(text(u"Old"_s), "#EXTM3U\n#PLAYLIST:Mine\n../Bj\xc3\xb6rn/1.mp3\n../Caf\xc3\xa9/1.mp3\n");
+        // Also when it was empty for a while.
+        QCOMPARE(Playlists::read("#EXTM3U\n#PLAYLIST:Mine\n").top, QStringList{"#PLAYLIST:Mine"});
         QVERIFY(lists.take(u"Wide"_s, 0, u"../x/1.mp3"_s));
         QCOMPARE(text(u"Wide"_s), "#EXTM3U\n../Caf\xc3\xa9/2.mp3\n");
         QVERIFY(lists.list(u"Loud"_s).isEmpty()); // It would be looked for under another name.

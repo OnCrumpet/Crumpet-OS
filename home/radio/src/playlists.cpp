@@ -37,11 +37,12 @@ Playlists::Sheet Playlists::read(const QByteArray &text)
     Sheet sheet;
     QStringList above;
     // Older programs write Latin-1 or UTF-16. What is not understood would be lost when the list is written again.
-    QStringDecoder decode(QStringConverter::encodingForData(text).value_or(QStringConverter::Utf8));
-    QString all = decode(text);
-    if (decode.hasError())
-        all = QString::fromLatin1(text);
-    for (QString line : all.split(u'\n')) {
+    // Each line is looked at alone, as another program may have added one to a list in UTF-8.
+    QByteArray all = text;
+    if (const auto marked = QStringConverter::encodingForData(text); marked && *marked != QStringConverter::Utf8)
+        all = QString(QStringDecoder(*marked)(text)).toUtf8();
+    for (const QByteArray &one : all.split('\n')) {
+        QString line = QUtf8StringView(one).isValidUtf8() ? QString::fromUtf8(one) : QString::fromLatin1(one);
         if (line.endsWith(u'\r'))
             line.chop(1);
         if (line.startsWith(QChar(0xfeff)))
@@ -60,7 +61,7 @@ Playlists::Sheet Playlists::read(const QByteArray &text)
             sheet.items << Item{std::exchange(above, {}), line};
         }
     }
-    sheet.below = above;
+    (sheet.items.isEmpty() ? sheet.top : sheet.below) = above;
     return sheet;
 }
 
