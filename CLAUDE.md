@@ -14,8 +14,9 @@ out of each other's way. What the system is and how it is built is in [README.md
 
 1. Start from the newest `main`, on a branch of its own. Make one change that can be judged alone.
 2. Open the pull request as a **draft** while you work. A draft builds nothing on GitHub.
-3. Test what you can without GitHub first. Push when a piece is finished, not after every commit:
-   each push to a pull request that is ready starts all of its builds again.
+3. Test what you can without GitHub first: `tools/here.sh tv`, `phone` or `desk` builds our programs
+   with the images' own packages and runs their tests, in minutes. Push when a piece is finished, not
+   after every commit: each push to a pull request that is ready starts all of its builds again.
 4. Have it reviewed by someone who did not write it. [docs/REVIEWS.md](docs/REVIEWS.md) says by whom,
    and what needs no review.
 5. Mark it ready when you would merge it yourself. That builds the editions it can touch.
@@ -53,6 +54,8 @@ Most conflicts come from a few shared files. Put new things in a file of their o
   fault, and devices could be attacked with it, write "found and passed on" instead, tell the
   maintainer, and keep the test out of public until people can get the repair.
 - A check that fails now and then is a fault to repair. Do not just run it again.
+- Why a build on GitHub failed: `tools/why-red.py NUMBER`. Do not print a whole log, most of it is
+  pictures.
 - When a change touches updates, going back, erasing or added packages, run those tests on your
   branch with the workflow "Updates". Its first lines say how. Do not add a workflow of your own.
 - A new test in `tools/test-updates.sh` also goes in the list in `release.yml`. A pull request that
