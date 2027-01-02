@@ -81,5 +81,12 @@
  "The start code could not be kept. Nothing is lost. Try again.": "시작 코드를 저장하지 못했습니다. 잃은 것은 없습니다. 다시 시도하세요.",
  "That is neither the start code nor the recovery key.": "시작 코드도 복구 키도 아닙니다.",
  "The code counts, but an old key could not be destroyed. Restart the phone and choose a code once more.": "코드는 적용되었지만 예전 키를 없애지 못했습니다. 휴대전화를 다시 시작하고 코드를 한 번 더 정하세요.",
- "The PIN of the lock screen": "잠금 화면의 PIN"
+ "The PIN of the lock screen": "잠금 화면의 PIN",
+ "Turn with the phone": "휴대전화에 맞춰 회전",
+ "Turning": "화면 회전",
+ "Automatic": "자동",
+ "Locked": "고정됨",
+ "The screen stays as it is. To keep it on its side, switch this on, turn the phone, and switch it off again.": "화면이 지금 방향을 유지합니다. 가로로 고정하려면 이것을 켜고 휴대전화를 돌린 다음 다시 끄세요.",
+ "Hold the phone on its side, and the screen and the apps turn along.": "휴대전화를 가로로 들면 화면과 앱도 함께 회전합니다.",
+ "The screen could not be changed": "화면을 변경할 수 없습니다"
 }

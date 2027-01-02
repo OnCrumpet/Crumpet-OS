@@ -24,5 +24,8 @@
  "A password needs 4 to 64 characters that can be typed.": "Пароль должен содержать от 4 до 64 символов, которые можно набрать.",
  "This could not be kept. The storage may be full.": "Не удалось сохранить. Возможно, хранилище заполнено.",
  "This can only be done by someone at the device.": "Это может сделать только тот, кто находится у устройства.",
- "This could not be kept. The disk may be full.": "Не удалось сохранить. Возможно, хранилище заполнено."
+ "This could not be kept. The disk may be full.": "Не удалось сохранить. Возможно, хранилище заполнено.",
+ "Turn with the computer": "Поворот вместе с компьютером",
+ "Off: the picture stays as it is. Press to let it turn.": "Выключено: изображение остаётся как есть. Нажмите, чтобы оно поворачивалось.",
+ "On. Press to keep the picture as it is.": "Включено. Нажмите, чтобы изображение осталось как есть."
 }

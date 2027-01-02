@@ -156,6 +156,7 @@ Window {
         function onEnded() { if (!page.typing) pinPad.over() }
         function onCouldNot(message) { window.say(qsTr("That needs a password, which this phone does not have"), message) }
     }
+    Connections { target: turning; function onCouldNot(why) { window.say(qsTr("The screen could not be changed"), why) } }
     Connections { target: lights; function onCouldNot(why) { window.say(qsTr("That light could not be changed"), why) } }
     Connections { target: device; function onCouldNot(what) { window.say(qsTr("That did not work"), what) } }
     Connections { target: apps; function onCouldNotStart(name, why, runs) { window.say((runs ? qsTr("%1 is still starting") : qsTr("%1 did not open")).arg(name), runs ? qsTr("It opens by itself when it is ready.") : why) } }

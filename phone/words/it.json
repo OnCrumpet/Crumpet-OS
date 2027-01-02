@@ -81,5 +81,12 @@
  "The start code could not be kept. Nothing is lost. Try again.": "Non è stato possibile salvare il codice di avvio. Non si è perso nulla. Riprova.",
  "That is neither the start code nor the recovery key.": "Non è né il codice di avvio né la chiave di recupero.",
  "The code counts, but an old key could not be destroyed. Restart the phone and choose a code once more.": "Il codice è valido, ma non è stato possibile distruggere una vecchia chiave. Riavvia il telefono e scegli di nuovo un codice.",
- "The PIN of the lock screen": "Il PIN della schermata di blocco"
+ "The PIN of the lock screen": "Il PIN della schermata di blocco",
+ "Turn with the phone": "Ruota con il telefono",
+ "Turning": "Rotazione",
+ "Automatic": "Automatica",
+ "Locked": "Bloccata",
+ "The screen stays as it is. To keep it on its side, switch this on, turn the phone, and switch it off again.": "Lo schermo resta com’è. Per tenerlo in orizzontale, attiva questa opzione, gira il telefono e disattivala di nuovo.",
+ "Hold the phone on its side, and the screen and the apps turn along.": "Tieni il telefono in orizzontale: lo schermo e le app ruotano con lui.",
+ "The screen could not be changed": "Impossibile modificare lo schermo"
 }

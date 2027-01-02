@@ -81,5 +81,12 @@
  "The start code could not be kept. Nothing is lost. Try again.": "起動コードを保存できませんでした。何も失われていません。もう一度お試しください。",
  "That is neither the start code nor the recovery key.": "起動コードでも回復キーでもありません。",
  "The code counts, but an old key could not be destroyed. Restart the phone and choose a code once more.": "コードは有効ですが、古いキーを消せませんでした。電話を再起動して、もう一度コードを決めてください。",
- "The PIN of the lock screen": "ロック画面のPIN"
+ "The PIN of the lock screen": "ロック画面のPIN",
+ "Turn with the phone": "電話に合わせて回転",
+ "Turning": "画面の回転",
+ "Automatic": "自動",
+ "Locked": "固定中",
+ "The screen stays as it is. To keep it on its side, switch this on, turn the phone, and switch it off again.": "画面は今の向きのままです。横向きで固定するには、これをオンにして電話を横にし、もう一度オフにします。",
+ "Hold the phone on its side, and the screen and the apps turn along.": "電話を横に持つと、画面とアプリも一緒に回転します。",
+ "The screen could not be changed": "画面を変更できませんでした"
 }

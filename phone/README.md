@@ -27,6 +27,7 @@ are in `../home/ui`.
 - Pull down from the top: quick settings and notifications.
 - Swipe up on the home screen: all apps, with a search field. Hold an icon for more, or to move it.
 - Press the power button to lock, hold it to turn off or restart.
+- Hold the phone on its side and the screen turns. **Turning** in the panel from the top [locks it](../docs/TURNING.md).
 
 ## The weather
 
@@ -74,6 +75,7 @@ After four times within a minute, Plasma Mobile comes back.
   working in this interface.
 - Bluetooth was tried with a stand-in for it, not with real devices.
 - A locked phone goes dark after half a minute without a touch, or a minute and a half after a call, but it does not go to sleep by itself.
-- No mobile data, flight mode or turning with the phone.
+- No mobile data or flight mode.
+- Turning with the phone was tried with a pretend sensor ([how](../docs/TURNING.md)).
 - The keyboard cannot write Hindi, Chinese, Japanese and Korean yet.
 - What the system itself says when a PIN is not taken is in English.

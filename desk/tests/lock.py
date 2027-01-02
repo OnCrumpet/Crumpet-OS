@@ -25,7 +25,9 @@ class Words(unittest.TestCase):
         self.assertGreater(min(len(page), len(pin), len(said)), 3)
         # These can't come from a lock screen.
         said -= {"There is no such choice.", "A PIN needs at least 4 digits, and nothing but digits."}
-        needed = page | said | (pin - {"Remove the children's profiles first."})
+        turning = set(re.findall(r'qsTr\("([^"]+)"\)', text("desk/turning/main.qml")))
+        self.assertEqual(len(turning), 3)
+        needed = page | turning | said | (pin - {"Remove the children's profiles first."})
         languages = sorted(os.path.basename(path)[:-5] for path in glob.glob(f"{here}/words/*.json"))
         self.assertEqual(languages, "ar de en es fr hi it ja ko pt ru zh".split())
         for language in languages:

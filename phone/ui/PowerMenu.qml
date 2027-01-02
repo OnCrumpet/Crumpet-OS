@@ -17,8 +17,9 @@ Window {
     function open() { visible = true }
     function close() { visible = false }
     Rectangle { anchors.fill: parent; color: "#e605070b"; MouseArea { anchors.fill: parent; onClicked: menu.close() } }
-    Column {
+    Grid {
         anchors.centerIn: parent
+        columns: menu.width > menu.height ? 3 : 1
         spacing: 22 * Look.u
         Repeater {
             model: [

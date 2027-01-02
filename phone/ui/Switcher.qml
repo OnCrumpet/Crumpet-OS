@@ -170,7 +170,9 @@ Window {
                     radius: width / 18
                     color: card.app.colour || Look.surface
                 }
-                Image { id: shot; anchors { fill: parent; topMargin: 30 * Look.u; bottomMargin: 22 * Look.u } source: card.app.picture || ""; cache: false; asynchronous: false }
+                Image { id: shot; anchors { fill: parent; topMargin: 30 * Look.u; bottomMargin: 22 * Look.u } source: card.app.picture || ""; cache: false; asynchronous: false
+                    // It may be from before the phone was turned.
+                    fillMode: Image.PreserveAspectCrop; verticalAlignment: Image.AlignTop }
                 // Its icon and name, above it. They keep their size whatever the card does.
                 Row {
                     readonly property real back: 1 / card.scale
