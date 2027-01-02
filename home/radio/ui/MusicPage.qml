@@ -8,10 +8,13 @@ Shelf {
     signal askSearch
     signal playing
     signal opened(string id)
+    signal openPlaylists
+    signal putInList(var ids)
     signal openRadio(string kind)
     Kinds { id: names }
     title: qsTr("Your music")
     album: true
+    holds: true
     shape: 1
     least: 270 * Look.u
     readonly property var trouble: library.places.find(place => place.on && place.trouble !== "")
@@ -47,6 +50,7 @@ Shelf {
                 { id: "again", sign: "restart", text: qsTr("Look again"), run: () => library.again() }])
         ] : [
             { id: "mixed", sign: "mixed", text: qsTr("Play all mixed"), run: () => { radio.playAlbum("", 0, true); page.playing() } },
+            { id: "playlists", sign: "list", text: qsTr("Playlists"), run: () => page.openPlaylists() },
             { id: "search", sign: "zoom", text: library.search ? "“" + library.search + "”" : qsTr("Search"), run: () => page.askSearch() },
             { id: "order", sign: "down", text: page.orders.find(one => one.id === library.order)?.text || page.orders[0].text, run: () => page.askOrder() },
             { id: "places", sign: "folder", text: qsTr("Places"), run: () => page.askPlaces() }
@@ -61,6 +65,7 @@ Shelf {
             { label: qsTr("Look again"), sign: "restart", run: () => library.again() }] })
     }
     onChosen: item => opened(item.id)
+    onHeld: item => putInList(playlists.songsOfAlbum(item.id))
     Connections { target: library; function onChanged() { page.settle() } }
     Connections { target: radio; function onNowChanged() { page.version++ } }
 }

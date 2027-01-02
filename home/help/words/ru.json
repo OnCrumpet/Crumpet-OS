@@ -290,5 +290,10 @@
  "Can it turn itself off when I fall asleep?": "Может ли оно выключиться само, когда я засну?",
  "Hold Home for the quick menu and choose {Sleep timer}.": "Удерживайте Home, чтобы открыть быстрое меню, и выберите {Sleep timer}.",
  "Choose the minutes. In the last one you are asked whether it should stay on.": "Выберите, через сколько минут. В последнюю минуту вас спросят, не оставить ли его включённым.",
- "What plays is paused then. Whether the TV turns off along with it is set under {TV and its remote}. An alarm does not ring while this device is off or asleep.": "То, что играет, встанет на паузу. Выключится ли вместе с ним телевизор, настраивается в разделе {TV and its remote}. Будильник не звонит, пока устройство выключено или в режиме сна."
+ "What plays is paused then. Whether the TV turns off along with it is set under {TV and its remote}. An alarm does not ring while this device is off or asleep.": "То, что играет, встанет на паузу. Выключится ли вместе с ним телевизор, настраивается в разделе {TV and its remote}. Будильник не звонит, пока устройство выключено или в режиме сна.",
+ "A message went away too fast": "Сообщение исчезло слишком быстро",
+ "What apps have to say is shown for a moment and then kept until this device is turned off or restarted.": "То, о чём сообщают приложения, показывается ненадолго, а затем хранится, пока устройство не выключат или не перезагрузят.",
+ "Press the bell at the top of the home screen. It is there while something is new.": "Нажмите на колокольчик вверху главного экрана. Он там, пока есть что-то новое.",
+ "Or open {Messages} in the settings. OK on a message leads to its app or takes it away.": "Или откройте {Messages} в настройках. OK на сообщении ведёт к его приложению или убирает его.",
+ "During a film messages wait until you are back on the home screen. {When something comes} changes that.": "Во время фильма сообщения ждут, пока вы не вернётесь на главный экран. Это меняется в {When something comes}."
 }

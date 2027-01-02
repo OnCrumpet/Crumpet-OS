@@ -97,6 +97,8 @@ int main(int argc, char **argv)
     covers->setWay(way);
     Podcasts podcasts(radio->kept(), radio->marks(), cache, u"https://raw.githubusercontent.com/OnCrumpet/Crumpet-Lists/published-podcasts/podcasts-1.gz"_s, place.property("language").toString(), way);
     radio->setPodcasts(&podcasts);
+    Playlists playlists(library.get(), Playlists::folderIn(QStandardPaths::writableLocation(QStandardPaths::MusicLocation), data));
+    radio->setPlaylists(&playlists);
     // What its makers keep from children is not there while a child has the device.
     Phone who;
     const auto see = [&] { podcasts.setGrown(who.grown()); Q_EMIT radio->keptChanged(); };
@@ -116,6 +118,7 @@ int main(int argc, char **argv)
     context->setContextProperty(u"radio"_s, radio.get());
     context->setContextProperty(u"podcasts"_s, &podcasts);
     context->setContextProperty(u"who"_s, &who);
+    context->setContextProperty(u"playlists"_s, &playlists);
     context->setContextProperty(u"neighbour"_s, &neighbour);
     engine.load(QUrl::fromLocalFile(line.value(from) + u"/radio/Main.qml"_s));
     if (engine.rootObjects().isEmpty())

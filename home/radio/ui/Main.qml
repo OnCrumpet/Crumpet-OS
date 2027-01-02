@@ -1,4 +1,4 @@
-// The first page, the stations, the albums, one album, the podcasts, one of them, and what plays. Back leads to where one came from, and
+// The first page, the stations, the albums, the playlists, one of either, the podcasts, one of them, and what plays. Back leads to where one came from, and
 // from the first page out of the app. Music goes on then.
 import QtQuick
 import "../ui"
@@ -20,7 +20,7 @@ Window {
 
     property var path: ["start"]
     readonly property string page: path[path.length - 1]
-    readonly property var pages: ({ start: start, radio: stations, music: albums, album: album, podcasts: casts, show: show_, playing: playing })
+    readonly property var pages: ({ start: start, radio: stations, music: albums, album: album, playlists: mixes, playlist: mix, podcasts: casts, show: show_, playing: playing })
     readonly property Item current: pages[page]
     /// One that is open already is where Back leads to, too.
     function show(name) { const at = path.indexOf(name); path = at < 0 ? [...path, name] : path.slice(0, at + 1); current.forceActiveFocus() }
@@ -34,6 +34,21 @@ Window {
     }
     function showPodcasts() { podcasts.look(); casts.enter(); show("podcasts") }
     function openShow(feed) { podcasts.open(feed); show_.enter(); show("show") }
+    /// Asks which one these songs are to go into.
+    function putInList(ids, from) {
+        if (!ids.length) return
+        sheet.from = from
+        sheet.ask({ title: qsTr("Add to a playlist"), choices: [
+            { label: qsTr("New playlist"), sign: "plus", run: () => nameList(qsTr("What is the playlist called?"), from, typed => { const name = playlists.make(typed, ids); if (name) note.say(qsTr("It is in %1 now").arg(name)) }) },
+            ...playlists.all.map(one => ({ label: one.name, sign: "list", about: qsTr("Songs: %1").arg(Number(one.count).toLocaleString(Qt.locale(), "f", 0)), run: () => {
+                const added = playlists.add(one.name, ids)
+                if (added >= 0) note.say((added ? qsTr("It is in %1 now") : qsTr("It is in %1 already")).arg(one.name))
+            } }))] })
+    }
+    function nameList(title, from, then, text = "") {
+        keyboard.from = from
+        keyboard.ask({ title: title, text: text, capital: true, finish: qsTr("Done"), least: 1, done: typed => { if (typed.trim()) then(typed.trim()) } })
+    }
     function leave() {
         if (!["playing", "opening"].includes(radio.now.state)) { Qt.quit(); return }
         // The window stays known to the home screen, which shows that the app is open and can close it.
@@ -79,6 +94,8 @@ Window {
             onLeave: window.back()
             onPlaying: window.showPlaying()
             onOpened: id => { album.enter(id); window.show("album") }
+            onOpenPlaylists: { playlists.look(); mixes.enter(); window.show("playlists") }
+            onPutInList: ids => window.putInList(ids, albums)
             onOpenRadio: kind => window.showRadio(kind)
             onAsk: what => { sheet.from = albums; sheet.ask(what) }
             onAskSearch: {
@@ -92,6 +109,28 @@ Window {
             visible: window.page === "album"
             onLeave: window.back()
             onPlaying: window.showPlaying()
+            onPutInList: ids => window.putInList(ids, album)
+        }
+        PlaylistsPage {
+            id: mixes
+            anchors.fill: parent
+            visible: window.page === "playlists"
+            onLeave: window.back()
+            onPlaying: window.showPlaying()
+            onOpened: name => { mix.enter(name, true); window.show("playlist") }
+            onWantsNew: window.nameList(qsTr("What is the playlist called?"), mixes, typed => { const name = playlists.make(typed); if (name) mixes.opened(name) })
+        }
+        AlbumPage {
+            id: mix
+            anchors.fill: parent
+            visible: window.page === "playlist"
+            onLeave: window.back()
+            onPlaying: window.showPlaying()
+            onOpenMusic: window.show("music")
+            onPutInList: ids => window.putInList(ids, mix)
+            onTold: text => note.say(text)
+            onAsk: what => { sheet.from = mix; sheet.ask(what) }
+            onWantsName: window.nameList(qsTr("What is the playlist called?"), mix, typed => playlists.rename(mix.album, typed), mix.album)
         }
         PodcastsPage {
             id: casts
@@ -119,6 +158,7 @@ Window {
             visible: window.page === "playing"
             onLeave: window.back()
             onOpenShow: feed => window.openShow(feed)
+            onPutInList: ids => window.putInList(ids, playing)
         }
     }
     Sheet { id: sheet; LayoutMirroring.enabled: device.rightToLeft; LayoutMirroring.childrenInherit: true }

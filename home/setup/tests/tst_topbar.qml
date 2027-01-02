@@ -60,6 +60,16 @@ Item {
             compare(press(), "ask")
             for (let i = 0; i < 3; i++) keyClick(Qt.Key_Right)
         }
+        function test_theBellIsThereForWhatNobodyRead() {
+            // It comes while the remote is further on, which stays where it is.
+            bar.messages = 2
+            compare(press(), "settings")
+            for (let i = 0; i < 3; i++) keyClick(Qt.Key_Left)
+            compare(press(), "messages")
+            bar.messages = 0
+            compare(press(), "ask")
+            for (let i = 0; i < 3; i++) keyClick(Qt.Key_Right)
+        }
         function test_aShortTitleIsLargeAgain() {
             top.width = 1200 // As wide as a TV is with the largest letters.
             playing.now = { title: "Jazz London" }

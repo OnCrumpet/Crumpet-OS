@@ -26,7 +26,7 @@ uint Notices::Notify(const QString &app, uint replaces, const QString &icon, con
     // Cut before it is read, as an app can send any amount.
     Q_EMIT shown(id, picture.startsWith("file://"_L1) ? picture.mid(7) : picture, (title.isEmpty() ? app : title).left(150),
                  QTextDocumentFragment::fromHtml(text.left(4000)).toPlainText().left(300), hints[u"urgency"_s].toInt() == 2,
-                 m_answers ? answers.mid(0, 12) : QStringList(), entry, rings);
+                 m_answers ? answers.mid(0, 12) : QStringList(), entry, rings, app.left(150), hints[u"transient"_s].toBool());
     return id;
 }
 

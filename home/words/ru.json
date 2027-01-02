@@ -728,5 +728,18 @@
  "The sleep timer is off": "Таймер сна выключен",
  "This device could not turn itself off": "Устройство не смогло выключиться само",
  "Turn the TV off in": "Выключить телевизор через",
- "What plays is paused, and you are asked a minute before.": "То, что играет, встанет на паузу, а за минуту до этого вас спросят."
+ "What plays is paused, and you are asked a minute before.": "То, что играет, встанет на паузу, а за минуту до этого вас спросят.",
+ "New messages": "Новые сообщения",
+ "Messages": "Сообщения",
+ "New messages: %1": "Новых сообщений: %1",
+ "The bell at the top leads to them.": "К ним ведёт колокольчик вверху.",
+ "Show them, but not during a film": "Показывать, но не во время фильма",
+ "Always show them": "Показывать всегда",
+ "Only keep them": "Только сохранять",
+ "No messages": "Сообщений нет",
+ "Take all away": "Убрать все",
+ "What apps have to say": "О чём сообщают приложения",
+ "When something comes": "Когда что-то приходит",
+ "All of it is kept here. What is urgent is always shown.": "Всё сохраняется здесь. Срочное показывается всегда.",
+ "It is kept until this device is turned off or restarted, and not written down anywhere.": "Хранится, пока устройство не выключат или не перезагрузят, и нигде не записывается."
 }

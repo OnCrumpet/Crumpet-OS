@@ -230,6 +230,12 @@ void Device::setColour(const QString &colour)
     Q_EMIT looksChanged();
 }
 
+void Device::setMessages(const QString &when)
+{
+    m_settings.setValue(u"messages"_s, when);
+    Q_EMIT looksChanged();
+}
+
 void Device::setSize(qreal size)
 {
     m_settings.setValue(u"size"_s, size);
