@@ -63,7 +63,7 @@ for script in updater quiet spare keep; do
     "$top/mkosi.extra/usr/lib/crumpet-os/$script" > "$work/lib/$script"
 done
 printf '#!/bin/bash\n[ -e "$WORK/trial" ]\n' > "$work/lib/on-trial"
-printf '#!/bin/bash\ncat "$WORK/trust"\n' > "$work/lib/secure-start"; echo off > "$work/trust" # or "trusted", or "code 1234"
+printf '#!/bin/bash\n[ "$*" = "ask own" ] && cat "$WORK/trust"\n' > "$work/lib/secure-start"; echo off > "$work/trust" # or "trusted", or "code 1234"
 chmod +x "$work"/lib/*
 update() { "$top/mkosi.extra/usr/bin/crumpet-os-update" "$@"; }
 
