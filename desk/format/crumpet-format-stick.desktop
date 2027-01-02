@@ -1,0 +1,23 @@
+# "Format" beside "Open" when a stick is plugged in. Plasma shows it for every drive; the window then only offers
+# those that can be pulled out. Without mounting first, as it would only have to be closed again.
+[Desktop Entry]
+Type=Service
+Actions=format;
+X-KDE-Solid-Predicate=[ IS_NOT OpticalDisc AND StorageVolume.ignored == false ]
+X-KDE-SkipMount=true
+
+[Desktop Action format]
+Name=Format a stick or memory card
+Name[de]=Stick oder Speicherkarte formatieren
+Name[es]=Formatear una memoria USB o una tarjeta
+Name[fr]=Formater une clé USB ou une carte mémoire
+Name[it]=Formatta una chiavetta o una scheda di memoria
+Name[pt]=Formatar um pendrive ou cartão de memória
+Name[ru]=Форматировать флешку или карту памяти
+Name[ja]=USB メモリやメモリカードをフォーマット
+Name[ko]=USB 메모리 또는 메모리 카드 포맷
+Name[zh]=格式化 U 盘或存储卡
+Name[hi]=USB स्टिक या मेमोरी कार्ड फ़ॉर्मैट करें
+Name[ar]=تهيئة ذاكرة USB أو بطاقة ذاكرة
+Exec=crumpet-format %d
+Icon=edit-delete
