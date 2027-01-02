@@ -29,9 +29,12 @@ QQC2.Pane {
     readonly property string kind: (kinds[which.currentIndex] ?? kinds[0]).id
 
     function size(bytes) { return Qt.locale().formattedDataSize(bytes, bytes < 1e10 ? 1 : 0, Locale.DataSizeSIFormat) }
-    function called(one) { return one.labels.length ? one.labels.join(", ") : one.model || qsTr("Drive without a name") }
+    readonly property bool twin: stick && list.some(one => one !== stick && one.id !== stick.id && called(one) === called(stick) && about(one) === about(stick))
+    function part(one) { return one.label || qsTr("Part without a name") }
+    function named(one) { return one.parts.some(each => each.label) }
+    function called(one) { return named(one) ? one.parts.map(part).join(", ") : one.model || qsTr("Drive without a name") }
     function about(one) {
-        return [one.labels.length ? one.model : "", size(one.size), one.locked ? qsTr("locked, nothing can be written to it") : ""].filter(part => part).join(" · ")
+        return [named(one) ? one.model : "", size(one.size), one.locked ? qsTr("locked, nothing can be written to it") : ""].filter(part => part).join(" · ")
     }
     function back() {
         if (step === "sure" || step === "failed") step = "choose"
@@ -79,7 +82,7 @@ QQC2.Pane {
             Layout.fillWidth: true
             wrapMode: Text.Wrap
             text: !page.looked ? " " : !page.can ? qsTr("The drives could not be looked up.")
-                : page.list.length ? qsTr("Which one? Everything on it will be erased.") : qsTr("Plug in a stick, a memory card or a disk. This computer's own disks are never shown here.")
+                : page.list.length ? qsTr("Which one? Everything on it will be erased.") : qsTr("Plug in a stick, a memory card or a disk. Disks built into this computer are not shown here.")
         }
         ColumnLayout {
             visible: page.step === "choose" && page.list.length
@@ -145,7 +148,10 @@ QQC2.Pane {
             textFormat: Text.PlainText
             text: {
                 switch (page.step) {
-                case "sure": return page.stick ? qsTr("Everything on this drive will be erased, and nothing can bring it back:") + "\n\n" + page.called(page.stick) + "\n" + page.about(page.stick) : ""
+                case "sure": return page.stick ? qsTr("Everything on this drive will be erased, and nothing can bring it back:") + "\n\n" + page.called(page.stick) + "\n" + page.about(page.stick)
+                    // Somebody may have meant only one of them.
+                    + (page.stick.parts.length > 1 ? "\n" + page.stick.parts.map(each => "\n" + page.part(each) + " · " + page.size(each.size)).join("") : "")
+                    + (page.twin ? "\n\n" + qsTr("Another drive looks just the same. Unplug it first, so that it can't be the wrong one.") : "") : ""
                 case "working": return qsTr("Formatting. Leave it plugged in.")
                 case "worked": return qsTr("It is ready. You can use it now, or pull it out.")
                 case "failed": break
@@ -183,6 +189,7 @@ QQC2.Pane {
             QQC2.Button {
                 objectName: "erase"
                 visible: page.step === "sure"
+                enabled: !page.twin
                 icon.name: "edit-delete"
                 text: qsTr("Erase and format")
                 onClicked: page.begin()

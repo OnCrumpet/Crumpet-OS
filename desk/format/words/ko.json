@@ -7,7 +7,7 @@
  "locked, nothing can be written to it": "잠겨 있어 쓸 수 없음",
  "The drives could not be looked up.": "드라이브를 확인할 수 없었습니다.",
  "Which one? Everything on it will be erased.": "어느 것인가요? 안에 있는 것은 모두 지워집니다.",
- "Plug in a stick, a memory card or a disk. This computer's own disks are never shown here.": "USB 메모리, 메모리 카드 또는 디스크를 연결하세요. 이 컴퓨터 자체의 디스크는 여기에 표시되지 않습니다.",
+ "Plug in a stick, a memory card or a disk. Disks built into this computer are not shown here.": "USB 메모리, 메모리 카드 또는 디스크를 연결하세요. 이 컴퓨터에 내장된 디스크는 여기에 표시되지 않습니다.",
  "What will it be used with?": "무엇과 함께 사용하나요?",
  "Its name, if you like:": "이름(원하는 경우):",
  "Everything on this drive will be erased, and nothing can bring it back:": "이 드라이브에 있는 것은 모두 지워지며 되돌릴 수 없습니다:",
@@ -21,5 +21,7 @@
  "Close": "닫기",
  "Back": "뒤로",
  "Next": "다음",
- "Erase and format": "지우고 포맷"
+ "Erase and format": "지우고 포맷",
+ "Part without a name": "이름 없는 부분",
+ "Another drive looks just the same. Unplug it first, so that it can't be the wrong one.": "똑같아 보이는 드라이브가 하나 더 있습니다. 잘못 지우지 않도록 먼저 그것을 빼세요."
 }

@@ -7,7 +7,7 @@
  "locked, nothing can be written to it": "已锁定，无法写入",
  "The drives could not be looked up.": "无法查询驱动器。",
  "Which one? Everything on it will be erased.": "选择哪一个？其中的所有内容都会被清除。",
- "Plug in a stick, a memory card or a disk. This computer's own disks are never shown here.": "请插入 U 盘、存储卡或磁盘。这台电脑自身的磁盘绝不会显示在这里。",
+ "Plug in a stick, a memory card or a disk. Disks built into this computer are not shown here.": "请插入 U 盘、存储卡或磁盘。这台电脑内置的磁盘不会显示在这里。",
  "What will it be used with?": "将与什么一起使用？",
  "Its name, if you like:": "名称（可不填）：",
  "Everything on this drive will be erased, and nothing can bring it back:": "此驱动器上的所有内容都会被清除，并且无法恢复：",
@@ -21,5 +21,7 @@
  "Close": "关闭",
  "Back": "返回",
  "Next": "下一步",
- "Erase and format": "清除并格式化"
+ "Erase and format": "清除并格式化",
+ "Part without a name": "未命名的分区",
+ "Another drive looks just the same. Unplug it first, so that it can't be the wrong one.": "另一个驱动器看起来完全相同。请先将其拔出，以免选错。"
 }

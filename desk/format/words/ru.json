@@ -7,7 +7,7 @@
  "locked, nothing can be written to it": "заблокирован, записать на него ничего нельзя",
  "The drives could not be looked up.": "Не удалось получить список накопителей.",
  "Which one? Everything on it will be erased.": "Какой? Всё, что на нём есть, будет стёрто.",
- "Plug in a stick, a memory card or a disk. This computer's own disks are never shown here.": "Подключите флешку, карту памяти или диск. Собственные диски этого компьютера здесь никогда не показываются.",
+ "Plug in a stick, a memory card or a disk. Disks built into this computer are not shown here.": "Подключите флешку, карту памяти или диск. Встроенные диски этого компьютера здесь не показываются.",
  "What will it be used with?": "С чем он будет использоваться?",
  "Its name, if you like:": "Имя, если хотите:",
  "Everything on this drive will be erased, and nothing can bring it back:": "Всё на этом накопителе будет стёрто, и вернуть это будет невозможно:",
@@ -21,5 +21,7 @@
  "Close": "Закрыть",
  "Back": "Назад",
  "Next": "Далее",
- "Erase and format": "Стереть и форматировать"
+ "Erase and format": "Стереть и форматировать",
+ "Part without a name": "Раздел без имени",
+ "Another drive looks just the same. Unplug it first, so that it can't be the wrong one.": "Другой накопитель выглядит точно так же. Сначала отключите его, чтобы не стереть не тот."
 }

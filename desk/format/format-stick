@@ -93,9 +93,27 @@ class Kernel:
                 return True
         return False
 
-    def soldered(self, name):
-        """The storage of small computers looks like a memory card to udisks."""
-        return name.startswith("mmcblk") and read(self.block(name, "device/type")).strip() != "SD"
+    def built_in(self, name):
+        """What udisks takes for a drive that can be pulled out: the storage of small computers looks like a memory
+        card, and some have a disk on a USB connection inside. Their firmware can say so, but not all of it does."""
+        if name.startswith("mmcblk"):
+            return read(self.block(name, "device/type")).strip() != "SD"
+        if read(self.block(name, "removable")).strip() == "1":
+            return False  # A card reader can be built in, its card is not.
+        at = os.path.realpath(self.block(name, "device"))
+        while len(at) > len(self.root) + 1:
+            if os.path.exists(f"{at}/idVendor"):  # The USB device it is, and not the hub that it is plugged into.
+                return os.path.exists(f"{at}/removable") and read(f"{at}/removable").strip() == "fixed"
+            at = os.path.dirname(at)
+        return False
+
+    def started_from(self):
+        """The partition with the start menu, or None if nothing tells. It is mounted only while it is needed."""
+        try:
+            with open(f"{self.root}/sys/firmware/efi/efivars/LoaderDevicePartUUID-4a67b082-0a4c-41cf-b6c7-440b29bb8c4f", "rb") as f:
+                return f.read()[4:].decode("utf-16-le").strip("\0").lower() or None
+        except (OSError, UnicodeDecodeError):
+            return None
 
     def id(self, name):
         """Another stick in the same port gets the same name, but never the same number."""
@@ -118,19 +136,27 @@ def sticks(all_):
         if drive.get("Optical") or not drive.get("MediaAvailable") or len(whole) != 1:
             continue
         block = blocks[whole[0]][f"{DISKS}.Block"]
-        if not block.get("Size") or any(o[f"{DISKS}.Block"].get(hint, True) for o in blocks.values() for hint in ("HintSystem", "HintIgnore")):
+        if not block.get("Size") or block.get("HintIgnore", True) or any(o[f"{DISKS}.Block"].get("HintSystem", True) for o in blocks.values()):
             continue
+        # A start partition, as an install stick has one. This system's own may be on another drive than the rest of it.
+        if any(o[f"{DISKS}.Block"].get("HintIgnore", True) for o in blocks.values()):
+            start = kernel.started_from()
+            if not start or any(o.get(f"{DISKS}.Partition", {}).get("UUID", "").lower() == start for o in blocks.values()):
+                continue
         name = os.path.basename(bytes(block["Device"]).split(b"\0")[0].decode())
         try:
-            if kernel.soldered(name) or kernel.of_the_system(name):
+            if kernel.built_in(name) or kernel.of_the_system(name):
                 continue
             id_ = kernel.id(name)
         except OSError:
             continue  # Pulled out meanwhile, or the kernel does not tell. Then it is not offered.
-        labels = [o[f"{DISKS}.Block"].get("IdLabel") for p, o in sorted(blocks.items())]
+        # All that would be lost, also what has no name. Without partitions it is the drive itself, if there is something on it.
+        inside = [o for _, o in sorted(blocks.items()) if f"{DISKS}.Partition" in o and not o[f"{DISKS}.Partition"].get("IsContainer")]
+        inside = inside or [o for o in blocks.values() if o[f"{DISKS}.Block"].get("IdUsage")]
+        parts = [{"label": o[f"{DISKS}.Block"].get("IdLabel", ""), "size": o[f"{DISKS}.Block"].get("Size", 0)} for o in inside]
         devices = [bytes(o[f"{DISKS}.Block"]["Device"]).split(b"\0")[0].decode() for o in blocks.values()]
         found.append({"id": id_, "model": " ".join(filter(None, (drive.get("Vendor"), drive.get("Model")))).strip(),
-                      "labels": [label for label in labels if label], "size": block["Size"],
+                      "parts": parts, "size": block["Size"],
                       "locked": bool(block.get("ReadOnly")), "devices": sorted(devices), "at": whole[0], "all": sorted(blocks)})
     return sorted(found, key=lambda stick: stick["at"])
 
@@ -192,7 +218,7 @@ def format_(id_, kind, name):
 
 def main(what):
     if what == ["list"]:
-        shown = ("id", "model", "labels", "size", "locked", "devices")
+        shown = ("id", "model", "parts", "size", "locked", "devices")
         print(json.dumps([{k: one[k] for k in shown} for one in sticks(objects())]))
     elif len(what) == 4 and what[0] == "format" and what[2] in KINDS:
         format_(*what[1:])

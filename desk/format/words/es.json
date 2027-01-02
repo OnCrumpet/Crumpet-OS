@@ -7,7 +7,7 @@
  "locked, nothing can be written to it": "bloqueada, no se puede escribir en ella",
  "The drives could not be looked up.": "No se pudieron consultar las unidades.",
  "Which one? Everything on it will be erased.": "¿Cuál? Se borrará todo lo que contiene.",
- "Plug in a stick, a memory card or a disk. This computer's own disks are never shown here.": "Conecta una memoria USB, una tarjeta o un disco. Los discos propios de este ordenador nunca se muestran aquí.",
+ "Plug in a stick, a memory card or a disk. Disks built into this computer are not shown here.": "Conecta una memoria USB, una tarjeta o un disco. Los discos internos de este ordenador no se muestran aquí.",
  "What will it be used with?": "¿Con qué se va a usar?",
  "Its name, if you like:": "Un nombre, si quieres:",
  "Everything on this drive will be erased, and nothing can bring it back:": "Se borrará todo lo que hay en esta unidad y nada podrá recuperarlo:",
@@ -21,5 +21,7 @@
  "Close": "Cerrar",
  "Back": "Atrás",
  "Next": "Siguiente",
- "Erase and format": "Borrar y formatear"
+ "Erase and format": "Borrar y formatear",
+ "Part without a name": "Parte sin nombre",
+ "Another drive looks just the same. Unplug it first, so that it can't be the wrong one.": "Hay otra unidad que parece idéntica. Desconéctala primero para no borrar la equivocada."
 }

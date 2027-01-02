@@ -21,9 +21,9 @@ Item {
         name: "Format"
         when: windowShown
         property var page
-        readonly property var stick: ({id: "sdb:7", model: "Maker Stick", labels: ["HOLIDAYS"], size: 32e9, locked: false, devices: ["/dev/sdb", "/dev/sdb1"]})
-        readonly property var card: ({id: "sdc:8", model: "Maker Card", labels: [], size: 64e9, locked: true, devices: ["/dev/sdc"]})
-        readonly property var large: ({id: "sdd:9", model: "Maker Disk", labels: [], size: 4e12, locked: false, devices: ["/dev/sdd"]})
+        readonly property var stick: ({id: "sdb:7", model: "Maker Stick", parts: [{label: "HOLIDAYS", size: 32e9}], size: 32e9, locked: false, devices: ["/dev/sdb", "/dev/sdb1"]})
+        readonly property var card: ({id: "sdc:8", model: "Maker Card", parts: [], size: 64e9, locked: true, devices: ["/dev/sdc"]})
+        readonly property var large: ({id: "sdd:9", model: "Maker Disk", parts: [], size: 4e12, locked: false, devices: ["/dev/sdd"]})
         function open(given) {
             drives.asked = []
             page = createTemporaryObject(made, top, given ?? {})
@@ -85,6 +85,23 @@ Item {
             compare(page.step, "choose")
             compare(page.chosen, "")
             compare(drives.asked, [])
+        }
+        function test_allThatIsLostIsNamed() {
+            const disk = Object.assign({}, stick, {parts: [{label: "TRANSFER", size: 1e12}, {label: "", size: 5e11}]})
+            open({wanted: "/dev/sdb1"})
+            drives.found(true, [disk])
+            press("next")
+            const lines = part("said").text.split("\n")
+            verify(lines.some(line => line.startsWith("TRANSFER · 1")) && lines.some(line => line.startsWith("Part without a name · 500")), part("said").text)
+        }
+        function test_twoThatLookTheSame() {
+            open({wanted: "/dev/sdb"})
+            const twin = Object.assign({}, stick, {id: "sde:10", devices: ["/dev/sde"]})
+            drives.found(true, [stick, twin])
+            press("next")
+            verify(!part("erase").enabled && part("said").text.includes("Unplug"))
+            drives.found(true, [stick])
+            verify(part("erase").enabled && !part("said").text.includes("Unplug"))
         }
         function test_aLockedOne() {
             open()

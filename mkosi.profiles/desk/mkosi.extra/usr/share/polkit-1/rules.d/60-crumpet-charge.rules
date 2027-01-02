@@ -1,5 +1,6 @@
 // Whoever is at the computer may choose where the battery stops charging, in Plasma's energy settings. KDE asks for
-// an administrator's password, and there is none. It wears the battery less, and can be changed back in the same place.
+// an administrator's password, and there is none. So any program of theirs may do it too, as with the brightness. It
+// can be changed back in the same place.
 polkit.addRule(function (action, subject) {
     var allowed = [
         "org.kde.powerdevil.chargethresholdhelper.setthreshold",

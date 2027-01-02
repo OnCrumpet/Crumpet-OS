@@ -7,7 +7,7 @@
  "locked, nothing can be written to it": "مقفلة، لا يمكن الكتابة عليها",
  "The drives could not be looked up.": "تعذّر البحث عن وحدات التخزين.",
  "Which one? Everything on it will be erased.": "أيّها؟ سيُمحى كل ما عليها.",
- "Plug in a stick, a memory card or a disk. This computer's own disks are never shown here.": "صِل ذاكرة USB أو بطاقة ذاكرة أو قرصًا. لا تظهر هنا أبدًا أقراص هذا الكمبيوتر نفسه.",
+ "Plug in a stick, a memory card or a disk. Disks built into this computer are not shown here.": "صِل ذاكرة USB أو بطاقة ذاكرة أو قرصًا. لا تظهر هنا الأقراص المدمجة في هذا الكمبيوتر.",
  "What will it be used with?": "مع ماذا ستُستخدم؟",
  "Its name, if you like:": "اسمها، إن أردت:",
  "Everything on this drive will be erased, and nothing can bring it back:": "سيُمحى كل ما على وحدة التخزين هذه، ولا يمكن استعادته بأي شيء:",
@@ -21,5 +21,7 @@
  "Close": "إغلاق",
  "Back": "رجوع",
  "Next": "التالي",
- "Erase and format": "محو وتهيئة"
+ "Erase and format": "محو وتهيئة",
+ "Part without a name": "جزء بلا اسم",
+ "Another drive looks just the same. Unplug it first, so that it can't be the wrong one.": "توجد وحدة تخزين أخرى تبدو مطابقة تمامًا. افصلها أولًا حتى لا تُمحى الوحدة الخطأ."
 }

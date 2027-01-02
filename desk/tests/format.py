@@ -1,7 +1,7 @@
 #!/usr/bin/env python3
 """Which drives format-stick offers, what it refuses, and its words. Both udisks and the kernel are made up
 here; tools/checks/desk/format.sh formats a pretend stick in the real image."""
-import glob, importlib.machinery, importlib.util, json, os, re, sys, tempfile, unittest
+import glob, importlib.machinery, importlib.util, json, os, re, subprocess, sys, tempfile, unittest
 
 sys.dont_write_bytecode = True
 here = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
@@ -37,6 +37,7 @@ class Computer:
 
     def disk(self, name, parts, bus="usb", removable=True, system=False, label="", size=32 * GB, **drive):
         self.kernel(name)
+        self.file(f"sys/class/block/{name}/removable", f"{int(removable)}\n")
         self.objects[f"/drives/{name}"] = {f"{D}.Drive": {"Removable": removable, "ConnectionBus": bus, "Optical": False,
                                                             "MediaAvailable": True, "Vendor": "Maker", "Model": name, **drive}}
         one = {"Drive": f"/drives/{name}", "HintSystem": system, "HintIgnore": False, "ReadOnly": False, "IdLabel": ""}
@@ -45,7 +46,7 @@ class Computer:
             self.kernel(part, f"{name}/{part}")
             self.file(f"sys/class/block/{name}/{part}/partition", "1\n")
             self.objects[f"/blocks/{part}"] = {f"{D}.Block": {**one, "Device": list(f"/dev/{part}\0".encode()), "Size": size, "IdLabel": label},
-                                               f"{D}.Partition": {}, f"{D}.Filesystem": {"MountPoints": [[47, 0]] if label else []}}
+                                               f"{D}.Partition": {"UUID": f"ID-{part}"}, f"{D}.Filesystem": {"MountPoints": [[47, 0]] if label else []}}
 
     def opened(self, part, name):
         """What is on this partition was unlocked, and is now another device."""
@@ -87,7 +88,7 @@ class WhatIsOffered(Case):
     def test_the_stick_and_not_the_computer(self):
         self.assertEqual(self.offered(), ["sdb"])
         stick, = engine.sticks(self.pc.objects)
-        self.assertEqual((stick["labels"], stick["model"], stick["devices"]), (["HOLIDAYS"], "Maker sdb", ["/dev/sdb", "/dev/sdb1"]))
+        self.assertEqual(([part["label"] for part in stick["parts"]], stick["model"], stick["devices"]), (["HOLIDAYS"], "Maker sdb", ["/dev/sdb", "/dev/sdb1"]))
 
     def test_not_a_second_disk_inside(self):
         self.pc.disk("sdc", 1, bus="", removable=False, system=True)
@@ -139,6 +140,44 @@ class WhatIsOffered(Case):
         self.pc.file("sys/class/block/mmcblk1/device/type", "SD\n")
         self.assertEqual(self.offered(), ["mmcblk1", "sdb"])
 
+    def test_not_a_disk_that_the_maker_wired_to_usb_inside(self):
+        def wire(name, says):
+            port = f"sys/devices/hub/{name}-port"
+            self.pc.file(f"{port}/idVendor", "1209\n")
+            self.pc.file(f"{port}/removable", says)
+            self.pc.file("sys/devices/hub/idVendor", "1d6b\n")
+            self.pc.file("sys/devices/hub/removable", "fixed\n")
+            os.makedirs(f"{self.pc.root}/{port}/host/disk")
+            os.symlink(f"{self.pc.root}/{port}/host/disk", f"{self.pc.root}/sys/class/block/{name}/device")
+        for name, removable, says in (("sdc", False, "fixed\n"), ("sdd", False, "unknown\n"), ("sde", False, "removable\n"), ("sdf", True, "fixed\n")):
+            self.pc.disk(name, 1, removable=removable)
+            wire(name, says)
+        self.assertEqual(self.offered(), ["sdb", "sdd", "sde", "sdf"])
+
+    def test_an_install_stick_but_not_our_own_start_menu(self):
+        self.pc.objects["/blocks/sdb1"][f"{D}.Block"]["HintIgnore"] = True
+        self.assertEqual(self.offered(), [])  # Nothing tells what this computer started from.
+        for started, offered in (("id-SDB1", []), ("id-SDA1", ["sdb"])):
+            os.makedirs(f"{self.pc.root}/sys/firmware/efi/efivars", exist_ok=True)
+            with open(f"{self.pc.root}/sys/firmware/efi/efivars/LoaderDevicePartUUID-4a67b082-0a4c-41cf-b6c7-440b29bb8c4f", "wb") as f:
+                f.write(b"\6\0\0\0" + f"{started}\0".encode("utf-16-le"))
+            self.assertEqual(self.offered(), offered)
+        self.pc.objects["/blocks/sdb"][f"{D}.Block"]["HintIgnore"] = True
+        self.assertEqual(self.offered(), [])
+
+    def test_not_when_it_is_two_disks_in_one(self):
+        self.pc.objects["/blocks/other"] = {f"{D}.Block": dict(self.pc.objects["/blocks/sdb"][f"{D}.Block"])}
+        self.assertEqual(self.offered(), [])
+
+    def test_everything_that_would_be_lost_is_told(self):
+        self.pc.disk("sdc", 2)
+        self.pc.objects["/blocks/sdc2"][f"{D}.Block"]["IdLabel"] = "TRANSFER"
+        self.pc.disk("sdd", 0)
+        self.pc.disk("sde", 0)
+        self.pc.objects["/blocks/sde"][f"{D}.Block"].update(IdLabel="Live", IdUsage="filesystem")
+        self.pc.ready()
+        self.assertEqual([[part["label"] for part in one["parts"]] for one in engine.sticks(self.pc.objects)], [["HOLIDAYS"], ["", "TRANSFER"], [], ["Live"]])
+
     def test_nothing_when_the_kernel_does_not_tell(self):
         self.pc.ready()
         os.remove(f"{self.pc.root}/proc/self/mountinfo")
@@ -164,6 +203,8 @@ class Formatting(Case):
                          [("/blocks/sdb1", "Unmount"), ("/blocks/sdb", "Format"), ("/blocks/sdb", "CreatePartitionAndFormat")])
         self.assertIn("dos", self.pc.calls[1])
         self.assertEqual(self.pc.calls[2][6], "0x07")
+        for call in self.pc.calls:  # Nobody has the password that could be asked for.
+            self.assertIn(engine.QUIET[0], call)
         self.assertEqual(self.pc.calls[2][-8:], ("exfat", "2", *engine.QUIET, "label", "s", "Trip"))
 
     def test_a_very_large_one_gets_the_newer_table(self):
@@ -223,6 +264,23 @@ class Formatting(Case):
         self.pc.ready()
         engine.format_(self.id(), "exfat", "")
         self.assertEqual([c[:1] + c[2:3] for c in self.pc.calls[:3]], [("/blocks/dm", "Unmount"), ("/blocks/sdb1", "Lock"), ("/blocks/sdb", "Format")])
+
+    def test_each_kind_says_what_it_is(self):
+        for kind, number in (("exfat", "0x07"), ("fat", "0x0c"), ("ext4", "0x83")):
+            self.pc.ready()
+            engine.format_(self.id(), kind, "")
+            self.assertEqual(self.pc.calls[-1][6], number)
+
+    def test_the_program_says_when_it_did_not_work(self):
+        """As the window hears it, with a busctl that fails."""
+        with tempfile.TemporaryDirectory() as work:
+            with open(f"{work}/busctl", "w") as f:
+                f.write("#!/bin/sh\necho no >&2\nexit 1\n")
+            os.chmod(f"{work}/busctl", 0o755)
+            for what in (["list"], ["format", "sdb:1", "exfat", ""], ["format", "sdb:1", "fat", "Été"]):
+                done = subprocess.run([sys.executable, "-I", f"{here}/format/format-stick", *what], env={"PATH": work}, capture_output=True, text=True)
+                self.assertEqual(done.returncode, 1, what)
+                self.assertEqual(done.stdout, "name\n" if "Été" in what else "no\n")
 
     def test_names(self):
         for kind, name, good in (("exfat", "Été", True), ("fat", "Été", False), ("fat", "MUSIC 1", True), ("exfat", "a/b", False),

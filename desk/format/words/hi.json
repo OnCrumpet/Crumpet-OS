@@ -7,7 +7,7 @@
  "locked, nothing can be written to it": "लॉक है, इस पर कुछ लिखा नहीं जा सकता",
  "The drives could not be looked up.": "ड्राइव की जानकारी नहीं मिल सकी।",
  "Which one? Everything on it will be erased.": "कौन-सी? इस पर मौजूद सब कुछ मिटा दिया जाएगा।",
- "Plug in a stick, a memory card or a disk. This computer's own disks are never shown here.": "USB स्टिक, मेमोरी कार्ड या डिस्क लगाएँ। इस कंप्यूटर की अपनी डिस्क यहाँ कभी नहीं दिखतीं।",
+ "Plug in a stick, a memory card or a disk. Disks built into this computer are not shown here.": "USB स्टिक, मेमोरी कार्ड या डिस्क लगाएँ। इस कंप्यूटर में अंदर लगी डिस्क यहाँ नहीं दिखतीं।",
  "What will it be used with?": "इसे किसके साथ इस्तेमाल करेंगे?",
  "Its name, if you like:": "इसका नाम, अगर आप चाहें:",
  "Everything on this drive will be erased, and nothing can bring it back:": "इस ड्राइव पर मौजूद सब कुछ मिटा दिया जाएगा और उसे वापस नहीं लाया जा सकेगा:",
@@ -21,5 +21,7 @@
  "Close": "बंद करें",
  "Back": "वापस",
  "Next": "आगे",
- "Erase and format": "मिटाएँ और फ़ॉर्मैट करें"
+ "Erase and format": "मिटाएँ और फ़ॉर्मैट करें",
+ "Part without a name": "बिना नाम का हिस्सा",
+ "Another drive looks just the same. Unplug it first, so that it can't be the wrong one.": "एक और ड्राइव बिल्कुल ऐसी ही दिखती है। पहले उसे निकालें, ताकि ग़लत ड्राइव न मिटे।"
 }

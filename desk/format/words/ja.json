@@ -7,7 +7,7 @@
  "locked, nothing can be written to it": "ロックされていて書き込めません",
  "The drives could not be looked up.": "ドライブを調べられませんでした。",
  "Which one? Everything on it will be erased.": "どれですか？中身はすべて消去されます。",
- "Plug in a stick, a memory card or a disk. This computer's own disks are never shown here.": "USB メモリ、メモリカード、またはディスクを接続してください。このコンピューター自体のディスクがここに表示されることはありません。",
+ "Plug in a stick, a memory card or a disk. Disks built into this computer are not shown here.": "USB メモリ、メモリカード、またはディスクを接続してください。このコンピューターに内蔵されたディスクはここに表示されません。",
  "What will it be used with?": "何で使いますか？",
  "Its name, if you like:": "名前（なくてもかまいません）:",
  "Everything on this drive will be erased, and nothing can bring it back:": "このドライブの中身はすべて消去され、元に戻す方法はありません:",
@@ -21,5 +21,7 @@
  "Close": "閉じる",
  "Back": "戻る",
  "Next": "次へ",
- "Erase and format": "消去してフォーマット"
+ "Erase and format": "消去してフォーマット",
+ "Part without a name": "名前のない領域",
+ "Another drive looks just the same. Unplug it first, so that it can't be the wrong one.": "まったく同じに見えるドライブがもう 1 つあります。間違えないように、先にそちらを抜いてください。"
 }

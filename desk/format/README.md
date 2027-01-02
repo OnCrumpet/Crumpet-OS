@@ -17,13 +17,18 @@ The drive gets one partition, in the old kind of table (MBR) that every device r
 ## What is never offered
 
 - A disk that is built in: udisks calls it part of the system, and lets nobody format it without an administrator.
-  A chip that is soldered in and looks like a memory card (eMMC) is left out too.
+  A chip that is soldered in and looks like a memory card (eMMC) is left out too, and so is a disk that is wired to USB inside,
+  if the computer's firmware says so. Where it does not, such a disk is offered like one on a cable.
 - The drive that the system runs from, also when that is a stick or a disk on a cable. Anything on it that is mounted
   outside of `/run/media`, used as swap, or part of a Btrfs over several drives rules out the whole drive.
+- The drive with the start menu that this computer started from, if that is another one.
 - A drive about which the kernel does not tell all this.
 
 This is looked up when the window shows its list, again when the person says "Erase", and once more after the drive was
 closed. A drive goes by the number that the kernel gives each one it meets, so another stick in the same port is another drive.
+
+Before anything is erased the window names every part of the drive, also those without a name. Of two drives that look
+the same, one has to be unplugged first.
 
 If a file on it is still open, nothing is erased. What was on a formatted drive is not overwritten, so special programs could
 still find parts of it. Don't rely on this before giving a drive away.

@@ -7,6 +7,9 @@ check "Plasma knows them" wait_for 30 eval 'bus call org.kde.Solid.PowerManageme
 check "the saver can be chosen without a password" power_choose power-saver
 check "and balanced again" power_choose balanced
 # No virtual machine has a battery whose charging can be stopped, so only who may do it is asked.
-power_charge() { person sh -c 'pkcheck --action-id org.kde.powerdevil.chargethresholdhelper.setthreshold --process $$'; }
+# systemd-run would make one $ of the two.
+power_charge() { person --expand-environment=no sh -c 'pkcheck --action-id org.kde.powerdevil.chargethresholdhelper.setthreshold --process $$'; }
 check "where charging stops can be chosen without a password" power_charge
-check "but not by somebody who is not at the computer" eval '! runuser -u nobody -- sh -c "pkcheck --action-id org.kde.powerdevil.chargethresholdhelper.setthreshold --process \$\$"'
+# 1 and 2 are pkcheck's own ways to say no.
+power_refused() { runuser -u nobody -- sh -c 'pkcheck --action-id org.kde.powerdevil.chargethresholdhelper.setthreshold --process $$'; case $? in 1 | 2) ;; *) return 1 ;; esac; }
+check "but not by somebody who is not at the computer" power_refused
