@@ -63,6 +63,7 @@ for script in updater quiet spare keep; do
     "$top/mkosi.extra/usr/lib/crumpet-os/$script" > "$work/lib/$script"
 done
 printf '#!/bin/bash\n[ -e "$WORK/trial" ]\n' > "$work/lib/on-trial"
+printf '#!/bin/bash\ncat "$WORK/trust"\n' > "$work/lib/secure-start"; echo off > "$work/trust" # or "trusted", or "code 1234"
 chmod +x "$work"/lib/*
 update() { "$top/mkosi.extra/usr/bin/crumpet-os-update" "$@"; }
 
@@ -238,6 +239,9 @@ else
 fi
 
 beside 1.1; own 1 htop; mkdir -p /var/lib/crumpet-os/work/up; echo x > /var/lib/crumpet-os/work/up/x
+echo "code 1234" > "$work/trust"; start change "remove htop"
+is "nothing is made here before its key was confirmed" "$(error | grep -c "type 1234 ") $(ls /var/lib/crumpet-os/work)" "1 up"
+echo trusted > "$work/trust"
 start change "remove htop"; is "what a power cut left is removed first" "$(ls /var/lib/crumpet-os/work 2>&1 | grep -c "No such")" 1
 beside 1.1; own 1 htop; truncate -s 3500M /var/lib/crumpet-os/tested/crumpet-os_1.root; echo x > /var/lib/crumpet-os/tested/crumpet-os_1.efi
 stub stat <<< $'#!/bin/bash\ncase $* in *%a*) echo "5 * 1073741824" ;; *) exec /usr/bin/stat "$@" ;; esac'
