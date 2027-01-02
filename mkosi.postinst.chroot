@@ -54,6 +54,12 @@ rm -f /usr/lib/systemd/import-pubring.*
 keys=($SRCDIR/keys/*.pgp)
 [[ " $PROFILES " != *" test "* ]] || keys=($SRCDIR/test-key/public.pgp)
 [ ! -f "${keys[0]}" ] || cat "${keys[@]}" > /usr/lib/systemd/import-pubring.pgp
+# The chain for Secure Boot, in images that are signed for it (build.sh). mkosi.finalize.chroot puts it in its place.
+if [[ " $PROFILES " == *" test "* ]] && [ "$(uname -m)" = x86_64 ]; then
+  install -Dm644 -t /usr/lib/crumpet-os/secure-boot $SRCDIR/apps/shim/{shimx64.efi,mmx64.efi,number}
+  install -Dm644 $SRCDIR/test-key/secure-boot.cer /usr/lib/crumpet-os/secure-boot/crumpet-os.cer
+  install -Dm644 $SRCDIR/apps/shim/LICENSE /usr/share/licenses/crumpet-os/shim/LICENSE
+fi
 # Arch Linux ARM leaves its kernel where no start file is made from it, with the descriptions of
 # hundreds of boards.
 if [ -f /boot/Image ]; then

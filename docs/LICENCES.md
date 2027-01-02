@@ -39,6 +39,9 @@ runs, and is best treated the same way. The others use Qt and KDE's libraries un
 licence, as long as the owner of the device can exchange those libraries. The home screen and the phone remote also hold code that is
 generated from KDE's description of an interface (`fake-input.xml`, LGPL-2.1-or-later).
 
+Images that are signed for Secure Boot start with Debian's [shim](SECURE-BOOT.md) (BSD-2-Clause), as Debian built it. Its notice is in
+`/usr/share/licenses/crumpet-os/shim`.
+
 An image holds hundreds of programs besides ours, each under its own licence: Linux, KWin, mpv,
 [firmware](FIRMWARE.md), and Crumpet Market and Crumpet Browser, which are GPL-3.0-only.
 

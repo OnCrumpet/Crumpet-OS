@@ -16,6 +16,7 @@ Item {
     QtObject { id: bluetooth; property bool able: false; property var devices: []; function look(on) {} signal asks(string kind, string name, string code); signal couldNotConnect(string name, string why) }
     QtObject { id: family; property bool works: false; property bool canPin: false; property var children: [] }
     QtObject { id: systemPin; property bool can: true; property bool on: false; function look() {} }
+    QtObject { id: oldSystem; property string name; property string state; property int percent; property real gets: 97e9; property string why; property bool encrypted; property bool readable: true; property bool copied; property string busy; property var did: []; function look() {} function copy(words) { did.push(["copy", words]) } function remove() { did.push(["remove"]) } signal came(string folder); signal couldNot(string what, string why, var detail) }
     QtObject { id: place; property bool rightToLeft: false; property string language; property string country; property string keyboard }
     QtObject { id: aloud; property bool on: false; property bool able: false }
     QtObject { id: sharper; property bool able: true; property bool on: false; property bool compares: false; property string did; property int looked: 0; function look() { looked++ } signal couldNot(); signal couldNotKeep() }
@@ -27,6 +28,7 @@ Item {
     SettingsPage { id: page; anchors.fill: parent; inbox: mail }
     SignalSpy { id: wantsApp; target: page; signalName: "wantsApp" }
     QtObject { id: apps; property var ids: []; property string started; function about(id) { return { name: id } } function has(id) { return ids.includes(id) } function start(id) { started = id } }
+    SignalSpy { id: types; target: page; signalName: "type" }
     SignalSpy { id: asks; target: page; signalName: "ask" }
     SignalSpy { id: wants; target: page; signalName: "wantsPin" }
     SignalSpy { id: changes; target: page; signalName: "changesPin" }
@@ -38,6 +40,39 @@ Item {
         name: "Settings"
         when: windowShown
         function cleanup() { place.rightToLeft = false }
+        function test_theSystemFromBefore() {
+            const line = words => page.oldLines(false).find(one => one.label.startsWith(words))
+            const last = spy => spy.signalArguments[spy.count - 1][0]
+            compare(page.oldLines(false).length, 0)
+            oldSystem.name = "Fedora"; oldSystem.did = []; asks.clear(); types.clear(); tells.clear()
+            line("Bring over").run()
+            compare(JSON.stringify(oldSystem.did), '[["copy",""]]')
+            oldSystem.encrypted = true; oldSystem.did = []
+            line("Bring over").run()
+            last(types).done("old words")
+            compare(JSON.stringify(oldSystem.did), '[["copy","old words"]]')
+            // Nothing is removed without being asked, and whoever did not copy the files is told and can do that first.
+            oldSystem.did = []
+            line("Remove").run()
+            compare(oldSystem.did.length, 0)
+            verify(last(asks).text.startsWith("Its files were not brought over yet."))
+            compare(last(asks).choices.map(choice => choice.label).join(), "Leave it as it is,Bring over its files first,Remove it")
+            oldSystem.copied = true
+            line("Remove").run()
+            last(asks).choices[1].run()
+            compare(JSON.stringify(oldSystem.did), '[["remove"]]')
+            // Neither while our files do not fit, nor while the system is being changed, nor twice.
+            oldSystem.did = []; asks.clear()
+            oldSystem.why = "room"; line("Remove").run(); oldSystem.why = ""
+            oldSystem.busy = "copy"; line("Remove").run(); line("Bring over").run(); oldSystem.busy = ""
+            compare(asks.count, 0); compare(oldSystem.did.length, 0)
+            verify(!page.oldLines(true).some(one => one.danger))
+            oldSystem.couldNot("copy", "full", { needs: 50e9, free: 20e9 })
+            compare(tells.signalArguments[0][1], "They need 50 GB, and there is room for 20 GB.")
+            oldSystem.state = "moving"; oldSystem.percent = 30
+            compare(page.oldLines(false).map(one => one.says).join(), "30%")
+            oldSystem.state = oldSystem.name = ""
+        }
         function test_whatTheTvSuggestsAndWhatIsMissing() {
             device.modes = [{ id: "1", name: "3840 × 2160, 60 Hz", best: false, used: true }, { id: "2", name: "2560 × 1440, 75 Hz", best: true, used: false }]
             const labels = page.pictureLines().map(line => line.label)

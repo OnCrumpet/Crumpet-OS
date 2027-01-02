@@ -1,0 +1,13 @@
+[Unit]
+Description=Take Over the Files and the Room of the System From Before
+
+[Socket]
+ListenStream=/run/crumpet-os-old-system
+SocketGroup=crumpet
+SocketMode=0660
+Accept=yes
+MaxConnections=4
+RemoveOnStop=yes
+
+[Install]
+WantedBy=sockets.target

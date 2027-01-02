@@ -1,0 +1,16 @@
+[Unit]
+Description=Start Crumpet OS From Now On, Once It Has Proven Itself
+# The stick has no start files of its own that are mounted.
+ConditionKernelCommandLine=!crumpet.install
+ConditionKernelCommandLine=!crumpet.try
+RequiresMountsFor=/var/lib/crumpet-os
+# The first setup is over by then.
+After=display-manager.service crumpet-setup.service
+
+[Service]
+# Not oneshot: it waits for the home screen, and nothing should wait for it.
+Type=exec
+ExecStart=/usr/lib/crumpet-os/stay
+
+[Install]
+WantedBy=graphical.target

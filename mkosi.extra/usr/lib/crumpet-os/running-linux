@@ -1,0 +1,404 @@
+#!/usr/bin/python3 -I
+"""The Linux that is running while Crumpet OS is installed from it (tools/install-from-linux.sh), and its disk space.
+
+running-linux look DISK           as JSON: {"name", "parts", "shrink": {...}, "back": BYTES}, or {} if it is not on DISK
+running-linux shrink DISK BYTES   makes its partition that much smaller, at the end, so that there is room behind it
+running-linux back DISK           takes Crumpet OS away from behind it, and gives it the room again. Ends with 4 if its
+                                  files can only use it after a restart, when this has to be asked once more
+
+Only Btrfs can get smaller while it is in use. First the files move out of what is to go, which the kernel does, and
+only when the disk says that nothing is there any more, the partition gets its new end. So wherever this is cut off,
+the system that is running keeps everything, and still starts.
+
+This runs in a folder of that system (chroot), so what is mounted is asked of process 1. From a stick, process 1 is
+the stick's own, and has nothing of any other disk.
+"""
+import contextlib, importlib.machinery, importlib.util, json, os, re, subprocess, sys, time
+
+PROC = "/proc/1"
+BLOCKS = "/sys/class/block"
+WORK = "/run/crumpet-install/running"
+MIB, GIB = 1 << 20, 1 << 30
+# What Crumpet OS needs at the least (least_beside in installer), and what the other system keeps free.
+LEAST, SPARE = 32 * GIB, 10 * GIB
+HALF = "5b3f0e0c-7a0e-4f0b-9a55-1f6c3f1f2a0"  # See half_any in installing.
+ESP = "c12a7328-f81f-11d2-ba4b-00a0c93ec93b"
+OURS = re.compile(r"crumpet-(os_.*|data|new|moving|moved)")
+# Where a Linux has its own files. Whatever else is mounted, such as a drive with backups, is none of our business.
+PLACES = {"/", "/sysroot", "/usr", "/var", "/home", "/var/home"}
+# One that came as an image has only the second of these on a disk.
+TOP = {"/", "/sysroot"}
+# And where it has its start files. What is in neither, such as Windows at /mnt, never counts as a part of it.
+START = {"/boot", "/boot/efi", "/efi"}
+
+
+def run(*command, **more):
+    return subprocess.run(command, check=True, text=True, stdin=more.pop("stdin", subprocess.DEVNULL),
+                          stdout=subprocess.PIPE, env={"PATH": os.environ["PATH"], "LC_ALL": "C"}, **more).stdout
+
+
+def note(path):
+    try:
+        with open(path, errors="replace", newline="\n") as f:
+            return f.read().strip()
+    except OSError:
+        return ""
+
+
+def other_systems():
+    path = os.path.join(os.path.dirname(os.path.realpath(__file__)), "other-systems")
+    loader = importlib.machinery.SourceFileLoader("other_systems", path)
+    module = importlib.util.module_from_spec(importlib.util.spec_from_loader(loader.name, loader))
+    sys.dont_write_bytecode = True
+    loader.exec_module(module)
+    return module
+
+
+# --- What is running
+
+def below(block):
+    """The partition that a device is on, and what lies between: ("nvme0n1p3", ["dm-0"])."""
+    between = []
+    while True:
+        under = os.listdir(f"{BLOCKS}/{block}/slaves") if os.path.isdir(f"{BLOCKS}/{block}/slaves") else []
+        if not under:
+            return block, between
+        if len(under) > 1:
+            return None, between
+        between.append(block)
+        block = under[0]
+
+
+def mounts():
+    """(where, kind, device, whether it is only to be read) of everything that process 1 sees. Btrfs has no number of a real device there, so it
+    goes by the name."""
+    unquote = lambda s: re.sub(r"\\([0-7]{3})", lambda m: chr(int(m[1], 8)), s)
+    for line in note(f"{PROC}/mountinfo").split("\n"):
+        first, _, last = line.partition(" - ")
+        kind, source, options = last.split(" ", 2) # The name can be empty
+        # There, any program chooses the name of the device.
+        if kind.startswith("fuse"):
+            continue
+        source = unquote(source)
+        if source.startswith("/dev/") and os.path.exists(source):
+            yield unquote(first.split()[4]), kind, os.path.basename(os.path.realpath(source)), "ro" in options.split(",")
+
+
+class NoList(Exception):
+    """It has no list of partitions, or an old one (MBR), which we never go beside."""
+
+
+def table(disk):
+    try:
+        found = json.loads(run("sfdisk", "--json", disk, stderr=subprocess.PIPE))["partitiontable"]
+    except subprocess.CalledProcessError as error:
+        if "does not contain a recognized partition table" in error.stderr:
+            raise NoList from None
+        raise
+    if found["label"] != "gpt":
+        raise NoList
+    sector = found.get("sectorsize", 512)
+    parts = [{"node": os.path.basename(p["node"]), "start": p["start"] * sector, "size": p["size"] * sector, "name": p.get("name", ""),
+              "type": p["type"].lower(), "uuid": p["uuid"].lower(), "number": int(re.search(r"(\d+)$", p["node"])[1])}
+             for p in found.get("partitions", [])]
+    return sorted(parts, key=lambda p: p["start"]), sector, (found["lastlba"] + 1) * sector
+
+
+class Running:
+    def __init__(self, disk):
+        self.disk = disk
+        self.parts, self.sector, self.end = table(disk)
+        nodes = {p["node"]: p for p in self.parts}
+        self.used, self.its, files, self.start, self.system = {}, {}, {}, "", ""
+        for where, kind, device, only_read in mounts():
+            part, between = below(device)
+            if part in nodes:
+                self.used[part] = nodes[part]
+                if where in PLACES | START:
+                    self.its[part] = nodes[part]
+                if where in TOP:
+                    self.system = nodes[part]["uuid"]
+                if where in PLACES:
+                    files[part] = (kind, device, between, only_read)
+        for line in note("/proc/swaps").splitlines()[1:]:
+            part, _ = below(os.path.basename(os.path.realpath(line.split()[0])))
+            if part in nodes:
+                self.used[part] = self.its[part] = nodes[part]
+        # What the firmware started it from is often not mounted.
+        if self.used:
+            systems = other_systems()
+            came = systems.variable("BootCurrent")
+            entry = systems.read_entry(systems.variable(f"Boot{int.from_bytes(came[:2], 'little'):04X}")) if len(came) == 2 else None
+            for part in self.parts:
+                if entry and part["uuid"] == entry[1].lower():
+                    self.used[part["node"]] = part
+                    # The start menu of another Linux can have started this one, also from a start partition that both use.
+                    folders = re.fullmatch(r"/?efi/([a-z0-9][\w. +-]*)/[^/]+", entry[2].replace("\\", "/").lower())
+                    if part["node"] in self.its and folders and folders[1] in {"systemd", self.about("ID").lower(), *self.about("ID_LIKE").lower().split()}:
+                        self.start = folders[1]
+        # The largest one is where its files are.
+        self.main = max((p for p in self.used.values() if p["node"] in files), key=lambda p: p["size"], default=None)
+        self.kind, self.device, self.between, self.only_read = files[self.main["node"]] if self.main else ("", "", [], False)
+
+    def about(self, what):
+        for line in (note(f"{PROC}/root/etc/os-release") or note(f"{PROC}/root/usr/lib/os-release")).splitlines():
+            if line.startswith(f"{what}="):
+                return " ".join("".join(c for c in line[len(what) + 1:].strip("\"'") if c.isprintable()).split())
+        return ""
+
+    def behind(self):
+        """What follows the partition with its files, up to where something else begins: (ours, where that ends)."""
+        ours, at = [], self.main["start"] + self.main["size"]
+        for part in self.parts:
+            if part["start"] < at:
+                continue
+            if part["node"] in self.used or not self.is_ours(part):
+                return ours, part["start"]
+            ours.append(part)
+            at = part["start"] + part["size"]
+        return ours, self.end
+
+    def is_ours(self, part):
+        """Also if something uses it."""
+        if part is self.main:
+            return False
+        if part["type"].startswith(HALF) or OURS.fullmatch(part["name"]):
+            return True
+        if part["name"] == "_empty":
+            # Other systems call their spare partition that too. Ours was made right after the only one that is in use, as
+            # large as that, and mostly lies beside it.
+            systems = [p for p in self.parts if p["name"].startswith("crumpet-os_")]
+            return len(systems) == 1 and (abs(self.parts.index(part) - self.parts.index(systems[0])) == 1 or
+                                          part["size"] == systems[0]["size"] and abs(part["number"] - systems[0]["number"]) == 1)
+        # Start files are told by what is in them.
+        return part["type"] == ESP and any(name.startswith("crumpet-os_") for name in start_files(part["node"], "EFI/Linux"))
+
+
+def others_start_there(part):
+    """Another system can have put its start files beside ours. We have no entries, only whole kernels."""
+    return part["type"] == ESP and (start_files(part["node"], "loader/entries") != [] or
+                                    {name.lower() for name in start_files(part["node"], "EFI")} - {"boot", "systemd", "linux"} != set() or
+                                    any(not name.startswith("crumpet-os_") for name in start_files(part["node"], "EFI/Linux")))
+
+
+def start_files(node, folder):
+    os.makedirs(WORK, exist_ok=True)
+    # While somebody can write to it, the kernel only mounts it once more in the same way.
+    how = "rw" if any(device == node and not only_read for _, _, device, only_read in mounts()) else "ro"
+    if subprocess.run(["mount", "-t", "vfat", "-o", f"{how},nosuid,nodev,noexec", f"/dev/{node}", WORK], stderr=subprocess.DEVNULL).returncode:
+        return []
+    try:
+        return os.listdir(f"{WORK}/{folder}") if os.path.isdir(f"{WORK}/{folder}") else []
+    finally:
+        run("umount", WORK)
+
+
+# --- Its files
+
+class Files:
+    """Its Btrfs, mounted once more in a place of our own: what it is mounted as there may only be read."""
+    def __init__(self, running, how="ro"):
+        self.running, self.how = running, how
+
+    def __enter__(self):
+        os.makedirs(WORK, exist_ok=True)
+        run("mount", "-t", "btrfs", "-o", f"{self.how},subvolid=5,nosuid,nodev,noexec", f"/dev/{self.running.device}", WORK)
+        return self
+
+    def __exit__(self, *_):
+        run("umount", WORK)
+
+    def look(self):
+        said = run("btrfs", "filesystem", "show", "--raw", WORK)
+        self.devices = re.findall(r"devid\s+(\d+) size (\d+) used (\d+)", said)
+        # "Used" counts both copies of what is there twice.
+        self.used = int(re.search(r"^\s+Used:\s+(\d+)", run("btrfs", "filesystem", "usage", "-b", WORK), re.M)[1])
+        self.size = int(self.devices[0][1]) if self.devices else 0
+        return self
+
+    def resize(self, size):
+        run("btrfs", "filesystem", "resize", f"{self.devices[0][0]}:{size}", WORK)
+        run("btrfs", "filesystem", "sync", WORK)
+
+
+def before_files(running):
+    """How much of the partition belongs to its encryption, in bytes."""
+    if not running.between:
+        return 0
+    # START SIZE crypt CIPHER KEY IV DEVICE OFFSET ...
+    return int(run("dmsetup", "table", f"/dev/{running.between[0]}").split()[7]) * 512
+
+
+def encrypted(running):
+    """Whether it is LUKS, and nothing else lies between. Others, such as VeraCrypt, have something at the end too."""
+    return [note(f"{BLOCKS}/{b}/dm/uuid").rsplit("-", 2)[0].split("-")[:2] for b in running.between] in ([["CRYPT", "LUKS1"]], [["CRYPT", "LUKS2"]])
+
+
+def fills_it(running):
+    """LUKS can also be told to use only a part."""
+    return not running.between or running.main["size"] - before_files(running) - size_of(running.device) < MIB
+
+
+def size_of(device):
+    return int(note(f"{BLOCKS}/{device}/size")) * 512
+
+
+def can_shrink(running):
+    """What "look" says about it. "why" is empty, or: kind (not Btrfs), several (on more than one disk), room."""
+    main = running.main
+    found = {"uuid": main["uuid"], "size": main["size"], "files": running.kind, "encrypted": encrypted(running), "least": 0, "most": 0, "why": ""}
+    if running.kind != "btrfs" or running.only_read or running.between and not (found["encrypted"] and fills_it(running)):
+        return found | {"why": "kind"}
+    with Files(running) as files:
+        files.look()
+    if len(files.devices) != 1:
+        return found | {"why": "several"}
+    ours, end = running.behind()
+    # Crumpet OS cannot go there twice, and what was left half made is free.
+    gap = end - main["start"] - main["size"] if all(p["type"].startswith(HALF) for p in ours) else 0
+    # The end goes on a whole MiB, and the first one of the room is not always usable.
+    found["least"] = max(0, -(-(LEAST + 2 * MIB - gap) // MIB) * MIB)
+    keeps = files.used + max(SPARE, files.used // 10) + before_files(running)
+    found["most"] = max(0, (main["size"] - keeps) // MIB * MIB)
+    if found["most"] < found["least"]:
+        found["why"] = "room"
+    return found
+
+
+def forget_parts(disk, parts):
+    """Has the kernel forget them. udev looks at each of them for a moment whenever something is written there."""
+    left = [str(p["number"]) for p in parts]
+    for _ in range(20):
+        run("udevadm", "settle")
+        left = [n for n in left if subprocess.run(["partx", "--delete", "--nr", n, disk], stderr=subprocess.DEVNULL).returncode]
+        if not left:
+            return True
+        time.sleep(1)
+    return False
+
+
+def set_end(running, part, end, without=()):
+    """Writes where that partition ends, and takes others away, in one write. Then the kernel hears of it: it is in
+    use, which the kernel allows."""
+    lines = []
+    for line in run("sfdisk", "--dump", running.disk).splitlines():
+        node = os.path.basename(line.split(" :")[0].strip()) if line.startswith("/dev/") else ""
+        if node in [p["node"] for p in without]:
+            continue
+        if node == part["node"]:
+            line, changed = re.subn(r"size=\s*\d+", f"size={(end - part['start']) // running.sector}", line)
+            assert changed == 1
+        lines.append(line)
+    with open(f"{WORK}.table", "w") as f:
+        f.write("\n".join(lines) + "\n")
+    with open(f"{WORK}.table") as f:
+        run("sfdisk", "--quiet", "--no-reread", "--no-tell-kernel", "--wipe", "never", "--wipe-partitions", "never", running.disk, stdin=f)
+    os.sync()
+    if not forget_parts(running.disk, without):
+        sys.exit("The kernel still uses what was taken away.")
+    run("partx", "--update", "--nr", str(part["number"]), running.disk)
+    if int(note(f"{BLOCKS}/{part['node']}/size")) * 512 != end - part["start"]:
+        sys.exit("The kernel still has the partition as it was.")
+
+
+def fit_encryption(running):
+    """The opened device follows its partition. Mostly this takes the passphrase, which nobody here knows. At the next
+    start it fits by itself, and until then nothing uses what is too much."""
+    if running.between:
+        name = note(f"{BLOCKS}/{running.between[0]}/dm/name")
+        with contextlib.suppress(subprocess.TimeoutExpired):
+            subprocess.run(["cryptsetup", "resize", "--batch-mode", name], stdin=subprocess.DEVNULL, stdout=subprocess.DEVNULL,
+                       stderr=subprocess.DEVNULL, timeout=60)
+
+
+def shrink(running, by):
+    can = can_shrink(running)
+    if can["why"] or not can["least"] <= by <= can["most"]:
+        sys.exit("It cannot be made that much smaller.")
+    main = running.main
+    end = (main["start"] + main["size"] - by) // MIB * MIB
+    size = (end - main["start"] - before_files(running)) // 4096 * 4096
+    with Files(running, "rw") as files:
+        if files.look().size > size:
+            files.resize(size)
+        # Asked of the disk, as everything depends on it.
+        said = run("btrfs", "inspect-internal", "dump-super", f"/dev/{running.device}")
+        if files.look().size > size or int(re.search(r"^dev_item\.total_bytes\s+(\d+)", said, re.M)[1]) > size:
+            sys.exit("Its files still use what was to go.")
+        set_end(running, main, end)
+    fit_encryption(running)
+
+
+def back(running):
+    if running.kind != "btrfs" or running.between and not encrypted(running):
+        sys.exit("There is nothing here that can have the room.")
+    # All of them, wherever there was room for them, or what is left would count as a Crumpet OS.
+    ours, end = [p for p in running.parts if running.is_ours(p)], running.behind()[1]
+    if any(others_start_there(part) for part in ours):
+        sys.exit("Another system starts from there too.")
+    # Such as when it was started from there, which does not show in any other way.
+    if any(part["node"] in running.used for part in ours):
+        sys.exit("Crumpet OS is in use.")
+    for part in ours:
+        # Opened by somebody, or mounted. Then nothing at all is taken away.
+        try:
+            os.close(os.open(f"/dev/{part['node']}", os.O_RDONLY | os.O_EXCL))
+        except OSError:
+            sys.exit("Crumpet OS is in use.")
+    main = running.main
+    # It may end off a whole MiB, and must never become smaller here: its files go up to there.
+    end = max(end // MIB * MIB, main["start"] + main["size"])
+    if ours or end > main["start"] + main["size"]:
+        # First, as nobody knows which ones they were once they are gone.
+        other_systems().forget([p["uuid"] for p in ours])
+        set_end(running, main, end, ours)
+    fit_encryption(running)
+    with Files(running, "rw") as files:
+        files.look()
+        # Never more than the partition has: the opened device can still be larger, when this follows a "shrink".
+        there = min(size_of(running.device), end - main["start"] - before_files(running)) // 4096 * 4096
+        if there > files.size:
+            files.resize(there)
+    if end - main["start"] - before_files(running) - there > MIB:
+        sys.exit(4)
+
+
+def look(running):
+    if not running.main:
+        return {}
+    can = can_shrink(running)
+    ours, end = running.behind()
+    unused = 0
+    if can["why"] in ("", "room"):
+        with Files(running) as files:
+            unused = end - running.main["start"] - before_files(running) - files.look().size
+    return {"name": running.about("PRETTY_NAME")[:60] or "Linux", "parts": [p["uuid"] for p in sorted(running.its.values(), key=lambda p: p["start"])],
+            "system": running.system, "start": running.start, "shrink": can, "back": unused if unused > 2 * MIB else 0}
+
+
+def main():
+    if len(sys.argv) < 3:
+        sys.exit(__doc__)
+    what, disk, *more = sys.argv[1:]
+    try:
+        running = Running(disk)
+        if what == "look" and not more:
+            print(json.dumps(look(running)))
+        elif not running.main:
+            sys.exit("The Linux that is running is not on this disk.")
+        elif what == "shrink" and len(more) == 1:
+            shrink(running, int(more[0]))
+        elif what == "back" and not more:
+            back(running)
+        else:
+            sys.exit(__doc__)
+    except NoList:
+        if what != "look":
+            sys.exit("The Linux that is running is not on this disk.")
+        print("{}")
+    except subprocess.CalledProcessError as error:
+        sys.exit(f"{error.cmd[0]} did not work.")
+
+
+if __name__ == "__main__":
+    main()

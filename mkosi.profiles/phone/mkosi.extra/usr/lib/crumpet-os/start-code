@@ -14,6 +14,7 @@ IN_MEMORY = "/run/crumpet-os"
 EDITION = "/usr/lib/crumpet-os/edition"
 PINS = "/var/lib/crumpet-os"
 PROTECT = "/usr/lib/crumpet-os/protect"
+MOVING = "/dev/mapper/crumpet-place", "/dev/disk/by-partlabel/crumpet-moving", "/dev/disk/by-partlabel/crumpet-moved"
 NO_SECRET = "crumpet"  # As in "data".
 TOKEN = "crumpet-start-code"
 LEAST = 10
@@ -153,6 +154,9 @@ def choose(mode, code, old):
             raise No("A start code needs at least 10 digits, and nothing but digits.")
         if easy(code):
             raise No("That code is too easy to guess.")
+    # The new place has its keys already, and would keep those of now.
+    if any(os.path.exists(one) for one in MOVING):
+        raise No("Your files are moving to another place on this device. Try again when that is done.")
     keys = Keys()
     if keys.token:
         which = "recovery" if len(old) >= RECOVERY else "code"

@@ -73,7 +73,7 @@ FocusScope {
     function opened() {
         if (section === "network") network.look()
         if (section === "picture") device.readPicture()
-        if (section === "system") { device.readSystem(); if (systemPin.can) systemPin.look() }
+        if (section === "system") { device.readSystem(); if (systemPin.can) systemPin.look(); oldSystem.look() }
         if (section === "tv") tv.ask()
         readMessages()
     }
@@ -376,9 +376,54 @@ FocusScope {
                     : { title: qsTr("Go back to the version before?"), text: qsTr("Version %1 starts with the next restart. Your files stay.").arg(device.previous) + older,
                         choices: [{ label: qsTr("Leave it as it is") }, { label: qsTr("Go back"), sign: "restart", run: () => device.goBackAVersion() }] }) })
         lines.push({ kind: "says", label: qsTr("Packages of your own"), sign: "plus", about: qsTr("In the terminal, crumpet-os-update add PACKAGE adds one from Arch Linux, which is there after the next restart. “%1” under “%2” brings the terminal.").arg(qsTr("Show system tools")).arg(qsTr("Home screen")) })
+        lines.push(...oldLines(still))
         if (!still) lines.push(eraseLine())
         return lines
     }
+    // The system that this one was installed from, for as long as it is there.
+    function size(bytes) { return qsTr("%1 GB").arg(Number(Math.round(bytes / 1e9)).toLocaleString(Qt.locale(), "f", 0)) }
+    function oldLines(still) {
+        const old = oldSystem, name = old.name
+        if (old.state) return [{ sign: "folder", label: qsTr("Your files move to the room of the old system"), says: old.state === "moving" ? old.percent + "%" : "",
+            about: old.state === "moving" ? qsTr("You can go on using everything, and also turn the device off.") : old.percent < 100 ? qsTr("They go on after the next restart.") : qsTr("After the next restart they have all of it.") }]
+        if (!name) return []
+        const copying = old.busy === "copy", going = old.busy === "remove"
+        const lines = [{ kind: "head", label: qsTr("The system from before") }]
+        if (old.readable) lines.push({ label: qsTr("Bring over the files from %1").arg(name), sign: "folder", says: copying ? old.percent + "%" : "",
+            about: copying ? qsTr("You can go on using everything.") : old.copied ? qsTr("This was done once. Again, they go into another folder.") : qsTr("Documents, pictures and everything else in its personal folders. Hidden files, such as settings of apps, are left out."),
+            run: () => { if (!old.busy) bringOver(false) } })
+        // While the system is being changed, the list of partitions is not to be touched.
+        if (!still) lines.push({ label: qsTr("Remove %1 and use its room").arg(name), sign: "bin", danger: true, says: !going ? "" : old.percent ? old.percent + "%" : qsTr("One moment"),
+            about: old.why === "room" ? qsTr("Your files here need more room than it would leave. Delete some first.") : old.why ? qsTr("This only works from an installer, as its room is not next to your files.") : qsTr("That makes room for %1 in all.").arg(size(old.gets)),
+            run: () => { if (!old.busy && !old.why) removeOld() } })
+        return lines
+    }
+    function bringOver(again) {
+        if (!oldSystem.encrypted) { oldSystem.copy(""); return }
+        type({ topic: "old", title: again ? qsTr("That did not work. The passphrase of %1 again").arg(oldSystem.name) : qsTr("The passphrase that %1 asks for when it starts").arg(oldSystem.name),
+               secret: true, least: 1, finish: qsTr("Done"), done: words => oldSystem.copy(words) })
+    }
+    function removeOld() {
+        const name = oldSystem.name
+        ask({ title: qsTr("Remove %1?").arg(name),
+            text: (oldSystem.copied ? qsTr("Everything that is still in it is erased, also what was added there since you brought the files over. This cannot be undone.")
+                : qsTr("Its files were not brought over yet. They and everything else in it are erased. This cannot be undone.")) + " " + qsTr("Leave the device plugged in until your files have moved."),
+            choices: [{ label: qsTr("Leave it as it is") },
+                ...(oldSystem.copied || !oldSystem.readable ? [] : [{ label: qsTr("Bring over its files first"), sign: "folder", run: () => bringOver(false) }]),
+                { label: qsTr("Remove it"), sign: "bin", danger: true, run: () => oldSystem.remove() }] })
+    }
+    Connections {
+        target: oldSystem
+        function onCame(folder) { page.tell(qsTr("The files are here"), qsTr("They are in the folder “%1”. Look through them before you remove the old system.").arg(folder)) }
+        function onCouldNot(what, why, detail) {
+            if (why === "passphrase") { if (page.visible && !page.typing) { page.bringOver(true); return } }
+            const reasons = { full: qsTr("They need %1, and there is room for %2.").arg(page.size(detail.needs || 0)).arg(page.size(detail.free || 0)), empty: qsTr("There are no files of people in it."),
+                read: qsTr("Its files cannot be read from here. Start it once more and copy them to a USB drive."), used: qsTr("Something still uses it. Restart the device and try again."),
+                busy: qsTr("The system is being changed. Try again when that is done."), asked: qsTr("This needs the PIN, from someone at the device.") }
+            page.tell(what === "copy" ? qsTr("The files did not come over") : qsTr("The old system was not removed"), reasons[why] || (what === "copy" ? qsTr("Nothing was lost. Try again after a restart.") : qsTr("Try again after a restart.")))
+        }
+    }
+    Timer { interval: 5000; repeat: true; running: page.watching && oldSystem.state !== ""; onTriggered: oldSystem.look() }
 
     Connections {
         target: device

@@ -348,10 +348,19 @@ room() { # In GB, on the data partition.
   [ $(($(stat -fc '%a * %S' /var))) -gt $(($1 << 30)) ] || fail "There is not enough space. This needs $1 GB free."
 }
 
+# With Secure Boot on, a version that is made here only starts with a key that this device has and that a person confirmed.
+# That is asked for before anything is made, or the version would fail its trial for no reason that anybody could see.
+trusted_here() {
+  local said
+  said=$(/usr/lib/crumpet-os/secure-start ask own 2> "$run/secure-start") || fail "$(cat "$run/secure-start") Nothing was changed."
+  [[ $said != code\ * ]] || fail "Secure Boot is on, so this device's own key has to be confirmed once. Restart, press a key when a blue screen asks for it, choose Enroll MOK, Continue and Yes, type ${said#code } and choose Reboot. Then do this again. Nothing was changed."
+}
+
 # From $base, $from and $packages. A number is never used twice, or a version that failed would
 # be taken for this one. "new" says that this is for a new tested version.
 make_own() {
   local file version last=0 count=/var/lib/crumpet-os/own-number
+  trusted_here
   room 3
   for file in "$files/crumpet-os_$base".*.efi; do
     [[ ${file##*/} =~ ^crumpet-os_$base\.([0-9]+)(\+.*)?\.efi$ ]] && [ "${BASH_REMATCH[1]}" -gt $last ] && last=${BASH_REMATCH[1]}
@@ -422,6 +431,7 @@ change() {
       from=tested packages=() ;;
     *) exit 2 ;;
   esac
+  trusted_here # Also here, as keeping the tested version takes minutes.
   keep_tested
   make_own
 }

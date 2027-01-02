@@ -188,6 +188,11 @@ Both take one restart. The version before still has all of the changes, to go ba
 A lost download, a full data partition or no network does not set `held_back`, as another try may
 work. It is `null` again once that version or a newer one was installed, or the changes were changed.
 
+### With Secure Boot on
+
+The first `add`, `remove`, `newest` or `tested` then changes nothing, and says how to confirm this device's own key. After that restart
+it works like on any other device: [SECURE-BOOT.md](SECURE-BOOT.md).
+
 ### What it cannot do
 
 - One package cannot be newer than the rest, as Arch

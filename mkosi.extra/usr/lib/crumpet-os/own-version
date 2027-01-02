@@ -225,7 +225,11 @@ PY
   cp "$new/usr/lib/modules/$kernel/vmlinuz" linux
 fi
 ucode=(); [ ! -s ucode ] || ucode=(--microcode=ucode)
-ukify build --linux=linux "${ucode[@]}" --initrd=initrd --uname="$kernel" --os-release=@"$new/usr/lib/os-release" \
+# With Secure Boot on, this device's own key has been confirmed before anything was done ("trusted_here" in updater).
+# ukify would also want to sign the kernel in there, which nothing asks for.
+sign=() key=/var/lib/crumpet-os/start-key
+[ ! -s $key/key.cer ] || sign=(--signtool=systemd-sbsign --no-sign-kernel --secureboot-private-key=$key/key.pem --secureboot-certificate=$key/key.crt)
+ukify build --linux=linux "${ucode[@]}" "${sign[@]}" --initrd=initrd --uname="$kernel" --os-release=@"$new/usr/lib/os-release" \
   --cmdline="$(tr -d '\0' < cmdline | sed "s/PARTLABEL=crumpet-os_[^ ]*/PARTLABEL=crumpet-os_$version/")" \
   --output=new.efi > log 2>&1 || { cat log; fail "The start file could not be made."; }
 progress $((${PROGRESS_FROM:-0} + (100 - ${PROGRESS_FROM:-0}) / 2))

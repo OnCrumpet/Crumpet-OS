@@ -1,0 +1,17 @@
+[Unit]
+Description=Take Over the Files or the Room of the System From Before
+RequiresMountsFor=/var/lib/crumpet-os /home
+CollectMode=inactive-or-failed
+
+[Service]
+RuntimeDirectory=crumpet-os
+RuntimeDirectoryPreserve=yes
+ExecStart=/usr/lib/crumpet-os/old-system serve
+StandardInput=socket
+StandardOutput=socket
+StandardError=journal
+# What it opens of the old system is seen by nobody else, and goes with it.
+PrivateMounts=yes
+# Somebody may be watching a film meanwhile.
+CPUWeight=20
+IOWeight=20

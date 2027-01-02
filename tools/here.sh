@@ -114,11 +114,11 @@ git ls-files -co --exclude-standard -z | while IFS= read -rd '' file; do [ ! -e 
 for folder in crumpet dest build tmp; do rm -rf "$root/work/$folder"; mkdir -p "$root/work/$folder"; done
 # Again when what it gets has changed, as its file names have no versions. What did not change is in fetched/.
 wanted=$(sha256sum fetch-apps.sh mkosi.profiles/phone/calls/sources)
-if [ ! -d apps/networks ] || [ ! -d apps/sources ] || [ "$wanted" != "$(cat "apps/.wanted" 2> /dev/null)" ]; then
-  ./fetch-apps.sh >&2
-  echo "$wanted" > "apps/.wanted"
+if [ "$wanted" != "$(cat "$place/apps/.wanted" 2> /dev/null)" ]; then
+  ./fetch-apps.sh "$place/apps" >&2
+  echo "$wanted" > "$place/apps/.wanted"
 fi
-mkdir "$root/work/crumpet/apps"; cp -R apps/networks apps/sources "$root/work/crumpet/apps/"
+cp -R "$place/apps" "$root/work/crumpet/"
 xargs -0 cp -P --preserve=mode,timestamps --parents -t "$root/work/crumpet" < "$place/files"
 surroundings=(SRCDIR=/work/crumpet DESTDIR=/work/dest BUILDDIR=/work/build TMPDIR=/work/tmp PROFILES="$what" QT_QPA_PLATFORM=offscreen
   CMAKE_C_COMPILER_LAUNCHER=ccache CMAKE_CXX_COMPILER_LAUNCHER=ccache CCACHE_DIR=/work/ccache CCACHE_BASEDIR=/work CCACHE_NOHASHDIR=1)

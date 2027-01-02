@@ -2,7 +2,7 @@
 # release.sh sign FOLDER [GNUPGHOME]       list and sign the update files in FOLDER
 # release.sh make-key FOLDER               make the key devices trust; once, on your own computer
 # release.sh new-signing-key KEEP-SAFE.asc FOLDER   replace the part that signs, see docs/UPDATES.md
-# release.sh make-test-key                 a throwaway key in ./test-key, for images built with "test"
+# release.sh make-test-key                 throwaway keys in ./test-key, for images built with "test"
 #
 # "sign" wants crumpet-os-EDITION_VERSION.root.raw(.zst) and crumpet-os-EDITION_VERSION.efi in
 # FOLDER, and lists install-* and disk-* too, which crumpet-os.json describes. A device takes nothing that is not in the signed list. Without GNUPGHOME the test key
@@ -37,7 +37,7 @@ describe() {
       --arg sha256 "$(sha256sum "$file" | cut -d' ' -f1)" --argjson bytes "$(stat -c %s "$file")" \
       --argjson unpacked "$(xz --robot --list "$file" | awk '$1 == "totals" {print $5}')" \
       '{$file, $for, $edition, $processor, $version, $bytes, $unpacked, $sha256, $unpacked_sha256}' || return
-  done | jq -s '{format: 1, version: (.[0].version // ""), plan: 1, files: map(del(.version)),
+  done | jq -s '{format: 1, version: (.[0].version // ""), plan: 1, beside_running: true, files: map(del(.version)),
     needs: {uefi: true, secure_boot: false, memory_bytes: 4000000000, stick_bytes: 16000000000,
       disk_bytes: 21474836480, free_bytes_beside: 34359738368}}' > crumpet-os.json
 }
@@ -75,6 +75,11 @@ case ${1:-} in
     make_key "Crumpet OS test, trust nothing signed by this"
     gpg --batch --export > "$new/public.pgp"
     gpgconf --homedir "$new" --kill all
+    openssl req -new -x509 -newkey rsa:2048 -noenc -days 3650 -subj "/CN=Crumpet OS test, trust nothing signed by this" \
+      -keyout "$new/secure-boot.key" -out "$new/secure-boot.crt" 2> /dev/null
+    openssl x509 -in "$new/secure-boot.crt" -outform DER -out "$new/secure-boot.cer"
+    # One from before there was a key for Secure Boot.
+    rm -rf "$top/test-key"
     mv "$new" "$top/test-key" ;;
   *) sed -n '2,5s/^# //p' "$0"; exit 2 ;;
 esac
