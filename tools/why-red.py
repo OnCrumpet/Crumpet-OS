@@ -1,11 +1,12 @@
 #!/usr/bin/python3 -I
 """Why a build on GitHub failed, in a few lines. The logs are long, and most of it is pictures written as text.
 
-tools/why-red.py PULL-REQUEST      its newest builds: how each is doing, and why it failed
+tools/why-red.py PULL-REQUEST      its newest builds, in the merge queue too: how each is doing, and why it failed
 tools/why-red.py COMMIT            the same for one commit
 tools/why-red.py ... --all FOLDER  also for those that passed, with logs and pictures kept in FOLDER
 
 Logs and pictures go to a new folder in /tmp unless one is named. Needs "gh", signed in.
+Ends with 0 if all passed, 1 if one failed, 3 if none failed but some are still at work.
 """
 import base64, binascii, json, pathlib, re, subprocess, sys, tempfile
 
@@ -33,16 +34,20 @@ def split(log):
         line = re.sub(r"\x1b\[[\d;]*m", "", line)
         if begins := re.match(r"##\[group\]PICTURE ([\w.-]+)", line):
             name, held = begins[1], []
-        elif name and line.startswith("##[endgroup]"):
+        elif name and line.startswith("##["):
             try:
                 pictures[pathlib.Path(name).stem + ".jpg"] = base64.b64decode("".join(held), validate=True)
             except binascii.Error:
                 lines.append(f"(The picture {name} could not be read.)")
             name = None
+            if not line.startswith("##[endgroup]"): # cut off in the middle of a picture
+                lines.append(line)
         elif name:
             held.append(line.strip())
         else:
             lines.append(line)
+    if name: # The log ends inside a picture. Its last lines may say why.
+        lines += [line[:WIDE] for line in held[-AFTER:]]
     return lines, pictures
 
 
@@ -67,18 +72,36 @@ def main(asked):
         everything, folder, asked = True, pathlib.Path(*asked[at + 1:at + 2] or sys.exit(__doc__)), asked[:at] + asked[at + 2:]
     if len(asked) != 1 or not re.fullmatch(r"\d{1,6}|[0-9a-f]{7,40}", asked[0]):
         sys.exit(__doc__)
-    commit = gh(f"pulls/{asked[0]}")["head"]["sha"] if re.fullmatch(r"\d{1,6}", asked[0]) else asked[0]
-    checks = gh(f"commits/{commit}/check-runs?per_page=100")["check_runs"]
-    if not checks:
-        sys.exit(f"{commit[:8]} has no builds. A draft is not built.")
+    number = re.fullmatch(r"\d{1,6}", asked[0])
+    commits = [gh(f"pulls/{asked[0]}")["head"]["sha"] if number else asked[0]]
+    if number:  # The queue builds a commit of its own, which the pull request does not show.
+        runs = gh("actions/runs?event=merge_group&per_page=100")["workflow_runs"]
+        mine = [run["head_sha"] for run in runs if f"/pr-{asked[0]}-" in run["head_branch"]]
+        commits += mine[:1]
     folder = folder or pathlib.Path(tempfile.mkdtemp(prefix="why-red-"))
+    states = set()
+    for place, commit in enumerate(commits):
+        checks = gh(f"commits/{commit}/check-runs?per_page=100")["check_runs"]
+        if place:
+            print("In the merge queue:")
+        elif all(check["conclusion"] == "skipped" for check in checks):
+            print(f"{commit[:8]} was not built. A draft never is.")
+            states.add("none")
+            continue
+        states |= tell(checks, folder / "queue" if place else folder, everything)
+    return 1 if states & {"bad", "none"} else 3 if "working" in states else 0
+
+
+def tell(checks, folder, everything):
+    """Prints how each is doing. Gives which of "bad" and "working" there were."""
     folder.mkdir(parents=True, exist_ok=True)
-    failed = False
+    states = set()
     for check in sorted(checks, key=lambda one: one["name"]):
         end = check["conclusion"] or check["status"]
         print(f"{check['name']}: {end}")
-        bad = end not in ("success", "skipped", "neutral", "queued", "in_progress", "waiting", "pending")
-        failed |= bad
+        working = check["status"] != "completed"
+        bad = not working and end not in ("success", "skipped", "neutral")
+        states |= {"working"} if working else {"bad"} if bad else set()
         if check["app"]["slug"] != "github-actions" or not (bad or everything and end == "success"):
             continue
         log = gh(f"actions/jobs/{check['id']}/logs", raw=True)
@@ -98,7 +121,7 @@ def main(asked):
             if len(said) > LINES:
                 print(f"  ... and {len(said) - LINES} lines more like these")
         print(f"  {folder / stem}.log" + (f", {len(pictures)} pictures in {folder / stem}" if pictures else ""))
-    return failed
+    return states
 
 
 if __name__ == "__main__":
