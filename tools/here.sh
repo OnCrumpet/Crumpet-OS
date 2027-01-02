@@ -114,9 +114,9 @@ git ls-files -co --exclude-standard -z | while IFS= read -rd '' file; do [ ! -e 
 for folder in crumpet dest build tmp; do rm -rf "$root/work/$folder"; mkdir -p "$root/work/$folder"; done
 # Again when what it gets has changed, as its file names have no versions. What did not change is in fetched/.
 wanted=$(sha256sum fetch-apps.sh mkosi.profiles/phone/calls/sources)
-if [ ! -d apps/networks ] || [ ! -d apps/sources ] || [ "$wanted" != "$(cat "$place/apps-wanted" 2> /dev/null)" ]; then
+if [ ! -d apps/networks ] || [ ! -d apps/sources ] || [ "$wanted" != "$(cat "apps/.wanted" 2> /dev/null)" ]; then
   ./fetch-apps.sh >&2
-  echo "$wanted" > "$place/apps-wanted"
+  echo "$wanted" > "apps/.wanted"
 fi
 mkdir "$root/work/crumpet/apps"; cp -R apps/networks apps/sources "$root/work/crumpet/apps/"
 xargs -0 cp -P --preserve=mode,timestamps --parents -t "$root/work/crumpet" < "$place/files"

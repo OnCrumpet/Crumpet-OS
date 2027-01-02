@@ -84,13 +84,12 @@ def main(asked):
     for place, commit in enumerate(commits):
         checks = gh(f"commits/{commit}/check-runs?per_page=100")["check_runs"]
         if place:
-            # A repair came after it: this says why it was needed, and nothing about how it is now.
-            old = mine[0]["created_at"] < newest
+            # Without the newest change in it, this says why that was needed, and nothing about how it is now.
+            old = gh(f"compare/{commits[0]}...{commit}")["status"] not in ("ahead", "identical")
             print(f"In the merge queue, {mine[0]['created_at']}{', before the newest change' if old else ''}:")
             there = tell(checks, folder / "queue", everything)
             states |= set() if old else there
             continue
-        newest = max((check["started_at"] or "" for check in checks), default="")
         if all(check["conclusion"] == "skipped" for check in checks):
             print(f"{commit[:8]} was not built. A draft never is.")
             states.add("none")
