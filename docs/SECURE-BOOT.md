@@ -59,13 +59,15 @@ Enroll key from disk, the start partition (on a PC with several disks there are 
 | A newer start menu | Us | It is left out, and the one that works stays |
 
 - The device's own key is made with the first version that is made here, in a signed image also while Secure Boot is off.
-- **Switching Secure Boot on later:** our key has to be confirmed then, from the disk as above. Somebody who has added packages confirms
-  `this-device.cer`, which lies beside it, in the same way. Or they go back to the tested version first, with `crumpet-os-update tested`.
+- **Switching Secure Boot on later:** our key has to be confirmed then, from the disk as above. Somebody who has added packages also confirms
+  `this-device.cer`, which lies beside it, **before choosing Reboot**: the blue screen does not come back by itself for a version that is refused. Or they go back to the tested version first, with `crumpet-os-update tested`.
   A version that was made by an image without signatures is not signed either, so going back is the only way there.
 - **Erasing everything** takes the device's key away, and the next change makes a new one. The firmware goes on trusting the old one.
-  `mokutil --delete` with the old certificate takes it out, also through the blue screen (as its manual says, not tried). Worth doing before the PC is sold if somebody
+  `mokutil --delete` with the old certificate (`this-device.cer` on the start partition, until the next change) takes it out, also through the blue screen (as its manual says, not tried). Worth doing before the PC is sold if somebody
   may have copied the key.
 - systemd's own update of the start menu knows no shim. `secure-start update` replaces it. It does nothing while a version is on trial, and brings a repaired shim too.
+  Another shim gets a higher number in `fetch-apps.sh`. An older one never replaces it, also after going back a version: a newer shim can
+  have told the firmware to refuse older ones, and then nothing would start.
 
 ## What it protects, and what not
 

@@ -18,17 +18,17 @@ mine=/var/lib/crumpet-os/start-key
 fail() { echo "$1" >&2; exit 1; }
 
 vars=/sys/firmware/efi/efivars
-# Firmware without Secure Boot has no such variable. When none can be seen at all, nobody knows.
-[ ! -d "${vars%/*}" ] || [ -n "$(ls "$vars" 2>/dev/null)" ] || fail "It cannot be seen whether Secure Boot is on."
 # Four bytes that say what kind of variable it is, and then its value.
 is_on() {
   local value=$vars/SecureBoot-8be4df61-93ca-11d2-aa0d-00e098032b8c
+  # Firmware without Secure Boot has no such variable. When none can be seen at all, nobody knows.
+  [ ! -d "${vars%/*}" ] || [ -n "$(ls "$vars" 2>/dev/null)" ] || fail "It cannot be seen whether Secure Boot is on."
   [ -e "$value" ] || return 1
   value=$(od -An -tu1 -j4 -N1 "$value" 2>/dev/null | tr -d ' ')
   [[ $value == [01] ]] || fail "It cannot be seen whether Secure Boot is on."
   [ "$value" = 1 ]
 }
-is_signed() { [ -s "$menu" ] && [ -s "$ours/shimx64.efi" ] && [ -s "$ours/mmx64.efi" ] && [ -s "$ours/crumpet-os.cer" ]; }
+is_signed() { [ -s "$menu" ] && [ -s "$ours/shimx64.efi" ] && [ -s "$ours/mmx64.efi" ] && [ -s "$ours/crumpet-os.cer" ] && [ -s "$ours/number" ]; }
 
 # What mokutil gives back is 0 for a key that is not trusted and also when it fails, so its words count.
 about() { LC_ALL=C mokutil --test-key "$1" 2>&1 || true; }
@@ -45,6 +45,8 @@ place() {
 put() {
   local folder first
   [ -d "$1/EFI/BOOT" ] || fail "There are no start files in $1."
+  # Which shim it is, before the shim itself, so that no older version ever takes a newer one for its own.
+  place "$ours/number" "$1/EFI/BOOT/shim-number"
   # Each in the folder it is started from. The firmware's own list has the second, as bootctl writes it there, and the
   # first is what it starts without a list. The shim goes last: until then the firmware starts what was there before.
   for first in EFI/systemd/systemd-bootx64.efi EFI/BOOT/BOOTX64.EFI; do
@@ -94,12 +96,13 @@ case "${1:-} ${2:-}" in
     # What systemd would do. Without a start partition, as on a stick, that is nothing.
     if ! boot=$(bootctl -x 2>/dev/null) || [ ! -s "$boot/EFI/BOOT/grubx64.efi" ]; then exec bootctl --variables=no --graceful update; fi
     is_signed && ! /usr/lib/crumpet-os/on-trial || exit 0
-    # Going back a version brings no older one back. With the same menu there can still be a repaired shim, and "put"
-    # writes only what is different.
+    # Going back a version brings no older menu or shim back: a newer shim can have told the firmware to refuse the older
+    # one, and then nothing would start. "put" writes only what is different.
     case $(systemd-analyze compare-versions "$(version_of "$menu")" "$(version_of "$boot/EFI/BOOT/grubx64.efi")" | awk '{print $2}') in
       ">" | "==") ;;
       *) exit 0 ;;
     esac
+    [ "$(cat "$ours/number")" -ge "$(cat "$boot/EFI/BOOT/shim-number" 2>/dev/null || echo 0)" ] || exit 0
     # Signed with a key that was not confirmed here, it would not start any more.
     if is_on && ! trusted "$ours/crumpet-os.cer"; then echo "This start menu is signed with a key that is not trusted here yet."; exit 0; fi
     put "$boot" ;;
@@ -108,7 +111,10 @@ case "${1:-} ${2:-}" in
     # key, which they find beside ours.
     if [ "${2:-}" = own ] && is_signed; then
       make_mine
-      if boot=$(bootctl -x 2>/dev/null) && [ -s "$boot/crumpet-os.cer" ]; then place $mine/key.cer "$boot/this-device.cer"; fi
+      if boot=$(bootctl -x 2>/dev/null) && [ -s "$boot/crumpet-os.cer" ]; then
+        # A start partition without room for it is no reason to refuse.
+        place $mine/key.cer "$boot/this-device.cer" 2>/dev/null || rm -f "$boot/this-device.cer.new"
+      fi
     fi
     if ! is_on; then echo off; exit; fi
     if [ "${2:-}" = own ]; then make_mine; key=$mine/key.cer; else

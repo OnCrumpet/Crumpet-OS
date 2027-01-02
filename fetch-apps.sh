@@ -47,6 +47,8 @@ if [ "$(uname -m)" = x86_64 ]; then
   mv "$new/shim/parts/usr/lib/shim/mmx64.efi.signed" "$new/shim/mmx64.efi"
   mv "$new/shim/parts/usr/share/doc/shim-signed/copyright" "$new/shim/LICENSE"
   rm -r "$new/shim/parts"
+  # One more with every other shim. Devices that go back a version keep the shim with the higher number.
+  echo 1 > "$new/shim/number"
 fi
 # What the phone edition makes itself.
 mkdir "$new/sources"

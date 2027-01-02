@@ -37,7 +37,7 @@ chmod +x "$work"/bin/*
 secure() { printf "\\x06\\x00\\x00\\x00\\x0$1" > "$work/efivars/SecureBoot-8be4df61-93ca-11d2-aa0d-00e098032b8c"; }
 trust() { md5sum < "$1" | head -c 10 > "$work/trusted"; }
 menu() { echo "$2 #### LoaderInfo: systemd-boot $1 ####" > "$work/systemd-bootx64.efi.signed"; }
-signed() { echo shim > "$work/ours/shimx64.efi"; echo mok > "$work/ours/mmx64.efi"; echo cer > "$work/ours/crumpet-os.cer"; menu 263-2-arch new; }
+signed() { echo shim > "$work/ours/shimx64.efi"; echo mok > "$work/ours/mmx64.efi"; echo cer > "$work/ours/crumpet-os.cer"; echo 1 > "$work/ours/number"; menu 263-2-arch new; }
 disk() { rm -rf "$work/esp"; mkdir -p "$work"/esp/EFI/{BOOT,systemd}; echo start menu | tee "$work/esp/EFI/BOOT/BOOTX64.EFI" > "$work/esp/EFI/systemd/systemd-bootx64.efi"; }
 
 # What the TV edition does not have.
@@ -66,17 +66,22 @@ is "one that a power cut left half made is made anew" $? 0
 
 secure 0; mkdir "$work/esp"; echo cer > "$work/esp/crumpet-os.cer"
 is "with Secure Boot off the key is there too, to be confirmed later" "$(it ask own; cmp "$work/var/start-key/key.cer" "$work/esp/this-device.cer" && echo same)" "off
-same"; secure 1
+same"
+printf '#!/bin/bash\nexit 1\n' > "$work/bin/cp"; chmod +x "$work/bin/cp"; rm "$work/esp/this-device.cer"
+is "  but a full start partition is no reason to refuse" "$(it ask own)" off; rm "$work/bin/cp"; secure 1
 
 echo "Putting it there"
 chain() { (cd "$work/esp" && for f in EFI/BOOT/{BOOTX64.EFI,grubx64.efi,mmx64.efi} EFI/systemd/{systemd-bootx64.efi,grubx64.efi,mmx64.efi} crumpet-os.cer; do cut -d' ' -f1 "$f" 2>/dev/null || echo none; done | xargs); }
 disk; it put "$work/esp"; is "the whole chain" "$(chain)" "shim new mok shim new mok cer"
 is "  and nothing left behind" "$(find "$work/esp" -name '*.new')" ""
 # The power goes in the middle of the Nth file, or just before it gets its name.
-for what in cp mv; do
+breaks() { # cp or mv
   printf '#!/bin/bash\necho >> "%s/calls"\nif [ "$(wc -l < "%s/calls")" = "$(cat "%s/cut")" ]; then [ %s = mv ] || echo -n ha > "${@: -1}"; kill -9 $PPID; exit; fi\nexec /usr/bin/%s "$@"\n' \
-    "$work" "$work" "$work" $what $what > "$work/bin/$what"; chmod +x "$work/bin/$what"
-  for cut in 1 2 3 4 5 6 7; do
+    "$work" "$work" "$work" $1 $1 > "$work/bin/$1"; chmod +x "$work/bin/$1"
+}
+for what in cp mv; do
+  breaks $what
+  for cut in 1 2 3 4 5 6 7 8; do
     disk; echo $cut > "$work/cut"; rm -f "$work/calls"; it put "$work/esp" 2> /dev/null
     now=$(chain); ok=no
     # Each file is the old one, the new one or not there. A shim is only there with what it starts.
@@ -86,6 +91,16 @@ for what in cp mv; do
   done
   rm "$work/bin/$what"
 done
+# The same when a device gets a newer menu and shim. Whatever it was, the next start of it repairs that.
+cutting() {
+  rm -rf "$work/before"; cp -r "$work/esp" "$work/before"; breaks $1
+  for cut in 1 2 3; do
+    rm -r "$work/esp"; cp -r "$work/before" "$work/esp"; echo $cut > "$work/cut"; rm -f "$work/calls"; update > /dev/null 2>&1
+    [[ $(chain) =~ ^(repaired|third)\ newer\ mok\ (repaired|third)\ newer\ mok\ cer$ ]]; is "  an update cut off in $1 number $cut" "$? $(chain)" "0 $(chain)"
+    echo 0 > "$work/cut"; is "    and the next time all of it" "$(update)" "0 third newer mok third newer mok cer"
+  done
+  rm "$work/bin/$1"
+}
 rm -r "$work/esp/EFI/systemd"; it put "$work/esp"; is "without the folder of the firmware's list" "$(chain)" "shim new mok none none none cer"
 it put "$work/nowhere" > /dev/null; is "a folder without start files" $? 1
 mv "$work/ours" "$work/away"; disk; it put "$work/esp" > /dev/null; is "not signed, with Secure Boot on" "$? $(chain)" "1 start none none start none none none"
@@ -99,10 +114,13 @@ update > /dev/null; is "without a shim, systemd does it" "$(cat "$work/bootctl")
 it put "$work/esp"; menu 264-1-arch newer; touch "$work/trial"; is "not while a version is on trial" "$(update)" "0 shim new mok shim new mok cer"; rm "$work/trial"
 echo nothing > "$work/trusted"; is "not with a key that is not trusted" "$(update)" "0 shim new mok shim new mok cer"
 trust "$work/ours/crumpet-os.cer"; is "but otherwise" "$(update)" "0 shim newer mok shim newer mok cer"
-echo repaired > "$work/ours/shimx64.efi"; is "a repaired shim with the same menu" "$(update)" "0 repaired newer mok repaired newer mok cer"
+echo repaired > "$work/ours/shimx64.efi"; echo 2 > "$work/ours/number"; is "a repaired shim with the same menu" "$(update)" "0 repaired newer mok repaired newer mok cer"
 touch -d 2020-01-01 "$work"/esp/EFI/*/*; update > /dev/null; is "  and only once" "$(find "$work/esp/EFI" -type f -newermt 2021-01-01)" ""
-echo shim > "$work/ours/shimx64.efi"; update > /dev/null
-menu 263-2-arch older; is "never an older one" "$(update)" "0 shim newer mok shim newer mok cer"
-menu 265-1-arch newest; echo nothing > "$work/trusted"; secure 0; is "with Secure Boot off nobody has to trust it" "$(update)" "0 shim newest mok shim newest mok cer"
+echo shim > "$work/ours/shimx64.efi"; echo 1 > "$work/ours/number"; is "but not the one before it, after going back" "$(update)" "0 repaired newer mok repaired newer mok cer"
+echo third > "$work/ours/shimx64.efi"; echo 3 > "$work/ours/number"
+cutting cp; cutting mv
+menu 263-2-arch older; is "never an older one" "$(update)" "0 third newer mok third newer mok cer"
+menu 265-1-arch newest; echo nothing > "$work/trusted"; secure 0; is "with Secure Boot off nobody has to trust it" "$(update)" "0 third newest mok third newest mok cer"
+rm "$work"/efivars/*; rm -r "$work/esp"; mkdir -p "$work/esp/EFI/BOOT"; is "a start partition without a shim needs no variables of the firmware" "$(update | cut -d" " -f1) $(cat "$work/bootctl")" "0 --variables=no --graceful update"
 [ ! -e "$work/missing" ]; is "all of it without a program that the TV edition does not have" $? 0
 exit $failed
