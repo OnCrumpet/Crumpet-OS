@@ -8,11 +8,12 @@ tools/why-red.py ... --all FOLDER  also for those that passed, with logs and pic
 Logs and pictures go to a new folder in /tmp unless one is named. Needs "gh", signed in.
 Ends with 0 if all passed, 1 if one failed, 3 if none failed but some are still at work.
 """
-import base64, binascii, json, pathlib, re, subprocess, sys, tempfile
+import base64, json, pathlib, re, subprocess, sys, tempfile
 
 REPOSITORY = "OnCrumpet/Crumpet-OS"
 WRONG = re.compile(r"CHECK FAIL|^##\[error\]|(: |fatal )error: |^error: (?!command failed to execute)|undefined reference|CMake Error|\*\*\*(Failed|Exception|Timeout|Not Run)|tests failed|"
                    r"did not finish|^Traceback|^(BAD|FAIL)\b")
+PICTURE = re.compile(r"[A-Za-z0-9+/]{20,}={0,2}|[A-Za-z0-9+/]{1,18}={1,2}|")  # a line of one, written as text
 AFTER = 3  # What was asked says why in the lines after it.
 LINES, WIDE = 60, 240
 
@@ -37,8 +38,8 @@ def split(log):
         elif name and line.startswith("##["):
             try:
                 pictures[pathlib.Path(name).stem + ".jpg"] = base64.b64decode("".join(held), validate=True)
-            except binascii.Error:
-                lines.append(f"(The picture {name} could not be read.)")
+            except ValueError:
+                lines += [f"(The picture {name} could not be read.)"] + [one for one in held if not PICTURE.fullmatch(one)]
             name = None
             if not line.startswith("##[endgroup]"): # cut off in the middle of a picture
                 lines.append(line)
@@ -47,7 +48,7 @@ def split(log):
         else:
             lines.append(line)
     if name: # The log ends inside a picture. Its last lines may say why.
-        lines += [line[:WIDE] for line in held[-AFTER:]]
+        lines += [one for one in held if not PICTURE.fullmatch(one)]
     return lines, pictures
 
 
@@ -76,19 +77,25 @@ def main(asked):
     commits = [gh(f"pulls/{asked[0]}")["head"]["sha"] if number else asked[0]]
     if number:  # The queue builds a commit of its own, which the pull request does not show.
         runs = gh("actions/runs?event=merge_group&per_page=100")["workflow_runs"]
-        mine = [run["head_sha"] for run in runs if f"/pr-{asked[0]}-" in run["head_branch"]]
-        commits += mine[:1]
+        mine = [run for run in runs if f"/pr-{asked[0]}-" in run["head_branch"]]
+        commits += [run["head_sha"] for run in mine[:1]]
     folder = folder or pathlib.Path(tempfile.mkdtemp(prefix="why-red-"))
     states = set()
     for place, commit in enumerate(commits):
         checks = gh(f"commits/{commit}/check-runs?per_page=100")["check_runs"]
         if place:
-            print("In the merge queue:")
-        elif all(check["conclusion"] == "skipped" for check in checks):
+            # A repair came after it: this says why it was needed, and nothing about how it is now.
+            old = mine[0]["created_at"] < newest
+            print(f"In the merge queue, {mine[0]['created_at']}{', before the newest change' if old else ''}:")
+            there = tell(checks, folder / "queue", everything)
+            states |= set() if old else there
+            continue
+        newest = max((check["started_at"] or "" for check in checks), default="")
+        if all(check["conclusion"] == "skipped" for check in checks):
             print(f"{commit[:8]} was not built. A draft never is.")
             states.add("none")
             continue
-        states |= tell(checks, folder / "queue" if place else folder, everything)
+        states |= tell(checks, folder, everything)
     return 1 if states & {"bad", "none"} else 3 if "working" in states else 0
 
 
