@@ -11,7 +11,7 @@ set(looker "${CMAKE_INSTALL_PREFIX}/lib/crumpet-home/crumpet-radio-look" CACHE S
 
 add_library(tune STATIC src/stations.cpp src/songs.cpp src/shows.cpp)
 target_link_libraries(tune PUBLIC Qt6::Network PRIVATE ZLIB::ZLIB)
-set(player src/radio.cpp src/deck.cpp src/finder.cpp src/kept.cpp src/marks.cpp src/podcasts.cpp src/library.cpp src/covers.cpp src/share.cpp src/cell.cpp ../photos/src/drives.cpp ../photos/src/open.cpp)
+set(player src/radio.cpp src/deck.cpp src/finder.cpp src/kept.cpp src/marks.cpp src/podcasts.cpp src/library.cpp src/playlists.cpp src/covers.cpp src/share.cpp src/cell.cpp ../photos/src/drives.cpp ../photos/src/open.cpp)
 
 # It links Qt and KDE Frameworks, both under the LGPL. mpv is a program of its own.
 add_executable(crumpet-radio src/main.cpp src/remote.h ${player} ../photos/src/looks.h ../photos/src/single.h ../photos/src/phone.cpp

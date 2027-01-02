@@ -11,6 +11,7 @@ Until 2027 it was called "Radio and music". Its folder, its command `crumpet-rad
 ![One podcast](../pictures/radio-show.jpg)
 ![Stations](../pictures/radio-stations.jpg)
 ![What plays](../pictures/radio-playing.jpg)
+![A playlist](../pictures/radio-playlist.jpg)
 
 The stations, podcasts, songs and covers in these pictures are made up.
 
@@ -20,7 +21,7 @@ The stations, podcasts, songs and covers in these pictures are made up.
 |---|---|---|
 | Arrows | Move | Move between the buttons. On the line of a song or an episode: ten seconds back or on |
 | OK | Open it, or play it | The button |
-| Hold OK | On a station or a podcast: keep it on the first page, or no longer. On an episode: it was heard, or was not | |
+| Hold OK | On a station or a podcast: keep it on the first page, or no longer. On an episode: it was heard, or was not. On an album or a song: add it to a playlist. On a song in a playlist: move it, or take it off | |
 | Play, next, previous | What plays now. In an episode 30 seconds on, or 15 back | The same |
 | Back | One page back. From the first page to the home screen, and the music goes on | One page back |
 
@@ -32,6 +33,8 @@ The stations, podcasts, songs and covers in these pictures are made up.
   it tells one story. An episode goes on where one stopped, also days later, and can play faster or slower.
 - **Your music** shows albums with their covers, from the folders Music and Downloads, from sticks, and from every
   shared folder that was opened in [Crumpet Files](../files/README.md) once. "Places" switches one off.
+- **Playlists** are in "Your music". A song that is on a stick that is not plugged in stays in its list and is left out
+  while the others play. A child can add songs and take them off, but not rename or delete a list.
 - **It goes on playing** when one leaves the app. The home screen shows what plays, and can stop it. When
   nothing has played for ten minutes, an app that was left ends by itself.
 - **A station that stops** is tried again three times. Then the app looks whether it has moved, and says when it cannot be heard.
@@ -62,10 +65,11 @@ All of them see the internet address of the device. The app says that it is `Cru
 |---|---|
 | The stations and podcasts one keeps, and the last twelve things played | `kept.json` and, for podcasts, `podcasts.json` in `~/.local/share/crumpet-radio` |
 | How far one came in an episode, for the last 2000 | `~/.local/share/crumpet-radio/marks.json` |
+| Playlists | One file each in `Playlists` in the folder Music, so that they can be copied, and other players read them. Deleted ones go into the bin |
 | The country, the order, places that are off, the speed for podcasts | `~/.local/share/crumpet-radio/radio.conf` |
 | Lists of stations, the list of podcasts, what was found in folders, covers made small | `~/.cache/crumpet-radio` |
 
-Of a stick only an album that was played is remembered: its name, whose it is, and where on the stick it lies. Nothing is written into the folders with the music.
+Of a stick only an album that was played is remembered: its name, whose it is, and where on the stick it lies. Besides playlists, nothing is written into the folders with the music.
 "Forget what was played lately" is under "More" on the pages with the stations and the podcasts. It also forgets how far one came.
 
 ## How it is made
@@ -78,6 +82,7 @@ Of a stick only an album that was played is remembered: its name, whose it is, a
 | `src/podcasts.cpp`, `src/ask.h` | Fetch them, for the screens |
 | `src/marks.cpp` | How far one came in an episode |
 | `src/songs.cpp`, `src/look.cpp` | Make albums out of songs. `look` is a program of its own, which reads the songs with TagLib |
+| `src/playlists.cpp` | Reads and writes playlists (`.m3u8`) |
 | `src/library.cpp`, `src/covers.cpp`, `src/share.cpp` | Places, search, covers, shared folders |
 | `src/deck.cpp`, `src/cell.cpp` | What plays: mpv, behind a wall |
 | `src/kept.cpp` | What is remembered |
@@ -110,6 +115,9 @@ Choices, and why:
   [settings that casting uses](../../cast/session/sound.conf).
 - **mpv is run as a program and not linked**, and TagLib only in `look`. The app itself links Qt and KDE Frameworks,
   both under the LGPL, so it does not fall under the GPL.
+- **Playlists are M3U8 files** and no list of the app's own. A song within Music is written by the way to it from the list, so the
+  whole folder can move. Lines that the app does not know stay as they are. An address on the internet in a list is not opened.
+  A list that no longer fits 4 MB is not shown, so that it is never cut short.
 - **No logos of stations.** They belong to the stations, and fetching them would tell each one's web server
   what is looked at. A coloured plate with the name takes their place.
 - **The kinds of radio are on the first page**, and three of them where there is no music yet. In the try with the simulated
@@ -148,5 +156,7 @@ crumpet-radio --server http://ADDRESS
   were played 24 did, from the fifth minute on. That was without the screens and the sound of a TV.
 - Episodes that are films are left out.
 - "Find something" on the home screen does not know podcasts yet.
-- No playlists, no texts of songs, no sleep timer, and no music from services with an account.
+- Playlists are no part of "Find something", and a song cannot be added from the first page. Songs in shared folders are known by
+  their address there, which other players may not understand.
+- No texts of songs, no sleep timer, and no music from services with an account.
 - The translations were written by Claude, and nobody who speaks these languages has read them yet.

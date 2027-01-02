@@ -66,6 +66,12 @@ public:
     struct Piece { QString album, name, title, by, cover, path, place; int length = 0; };
     /// The songs of an album, in order. Without an id those of all that are shown.
     QList<Piece> pieces(const QString &album) const;
+    /// By what a playlist knows a song: its address in a shared folder, or its path on this device or a stick.
+    static QString keyOf(const Piece &piece) { return keyOf(QString(piece.place + u'\n' + piece.path)); }
+    /// ID: as in album()
+    static QString keyOf(const QString &id);
+    /// Those of these songs that are there now.
+    QHash<QString, Piece> find(const QSet<QString> &keys) const;
     /// Calls DONE with where each of these places is now, for the wall, once shared folders have answered.
     void reach(const QStringList &places, std::function<void(const QHash<QString, QString> &bases, const QStringList &folders, const QString &trouble)> done);
     /// Music plays from a shared folder, so it is not closed.
@@ -105,6 +111,7 @@ private:
     bool isOn(const QString &id) const;
     Place *place(const QString &id) const;
     Known find(const QString &id) const;
+    static Piece pieceOf(const Known &known, const songs::Song &song, const QString &cover);
     QString coverOf(const Known &known) const;
     QVariantMap about(const Known &known) const;
 
