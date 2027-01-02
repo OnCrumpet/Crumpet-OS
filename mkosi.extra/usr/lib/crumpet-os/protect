@@ -5,6 +5,7 @@ changed or erased, if the person chose that in the first setup. The other opens 
 protect serve    one request from crumpet-os-protect, as a line of JSON on the socket that is
                  standard input
 protect check    whether standard input is the PIN of the system. PAM asks this, for polkit
+protect check lock-screen     the same for the lock screen. "start-code" asks this
 protect forget   switches the PIN of the system off without it. Only the repair screen does this, where
                  no program of the person runs, after an hour in which anyone can cancel it
 protect forget lock-screen    the same for the lock screen
@@ -232,7 +233,7 @@ def alone():
 
 def main():
     global HERE
-    if sys.argv[1:] in (["check"], ["forget"], ["forget", "lock-screen"]):
+    if sys.argv[1:] in (["check"], ["check", "lock-screen"], ["forget"], ["forget", "lock-screen"]):
         HERE = PLACES[(sys.argv[2:] or ["system"])[0]]
         try:
             with alone():

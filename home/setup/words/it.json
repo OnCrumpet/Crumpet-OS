@@ -154,5 +154,18 @@
  "Whoever sits down at the computer can then use it.": "Chiunque si sieda al computer potrà usarlo.",
  "The same password once more": "La stessa password ancora una volta",
  "The new password, 4 characters or more": "La nuova password, almeno 4 caratteri",
- "A password needs 4 to 64 characters that can be typed.": "Una password richiede da 4 a 64 caratteri che si possano digitare."
+ "A password needs 4 to 64 characters that can be typed.": "Una password richiede da 4 a 64 caratteri che si possano digitare.",
+ "Protect your files with a start code?": "Proteggere i tuoi file con un codice di avvio?",
+ "Write this down now": "Scrivila adesso",
+ "One moment. Your files are being locked, which can take a minute.": "Un momento. I tuoi file vengono bloccati, può volerci un minuto.",
+ "A thief with a computer could read the files on a stolen phone, whatever the PIN is. A start code of 10 digits or more keeps them out. You type it only after the phone was restarted.": "Con un computer, un ladro potrebbe leggere i file di un telefono rubato, qualunque sia il PIN. Un codice di avvio di almeno 10 cifre lo impedisce. Lo inserisci solo dopo un riavvio del telefono.",
+ "This recovery key opens your files if you forget the start code. It is shown only now. Keep it on paper, and not with the phone. Without the code and the key nobody can open the files again, and neither can we.": "Questa chiave di recupero apre i tuoi file se dimentichi il codice di avvio. Viene mostrata solo adesso. Conservala su carta, e non insieme al telefono. Senza il codice e la chiave nessuno potrà più aprire i file, nemmeno noi.",
+ "Choose a start code": "Scegli un codice di avvio",
+ "Until you have typed it after a restart, the phone cannot ring or sound an alarm.": "Finché non lo inserisci dopo un riavvio, il telefono non può squillare né suonare una sveglia.",
+ "Don't use one": "Non usarlo",
+ "Nothing more to remember. Whoever steals the phone can get at your files.": "Niente altro da ricordare. Chi ruba il telefono può arrivare ai tuoi file.",
+ "I have written it down": "L'ho scritta",
+ "The same start code once more": "Lo stesso codice di avvio ancora una volta",
+ "The new start code, 10 digits or more": "Il nuovo codice di avvio, almeno 10 cifre",
+ "That code is too easy to guess.": "Questo codice è troppo facile da indovinare."
 }

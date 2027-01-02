@@ -1,0 +1,19 @@
+{
+ "Emergency call": "Appel d’urgence",
+ "Close": "Fermer",
+ "%1 is not an emergency number here.": "%1 n’est pas un numéro d’urgence ici.",
+ "Only emergency numbers can be called here.": "Seuls les numéros d’urgence peuvent être appelés ici.",
+ "Calling": "Appel en cours",
+ "It rings": "Ça sonne",
+ "Connected": "En communication",
+ "The call has ended": "L’appel est terminé",
+ "The modem did not confirm that the call has ended. Turn the phone off to be sure.": "Le modem n'a pas confirmé la fin de l'appel. Éteignez le téléphone pour en être sûr.",
+ "The call did not go through. Try again, or use another phone.": "L’appel n’a pas abouti. Réessayez ou utilisez un autre téléphone.",
+ "%1 could not be called now, so this is %2.": "Impossible d’appeler le %1 pour l’instant, c’est donc le %2.",
+ "Delete": "Effacer",
+ "Loudspeaker": "Haut-parleur",
+ "Keys": "Clavier",
+ "End the call": "Raccrocher",
+ "Call again": "Rappeler",
+ "Call": "Appeler"
+}

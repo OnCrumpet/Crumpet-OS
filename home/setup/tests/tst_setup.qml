@@ -21,6 +21,7 @@ Item {
         property bool finished: false
         signal changed
         signal isProtected
+        signal recoveryKey(string key)
         signal couldNot(string why)
         signal couldNotProtect(string why)
         function setLanguage(id) { language = id }
@@ -585,6 +586,46 @@ Item {
             verify(!window.letters)
             setup.edition = "tv"
             verify(!window.pages.includes("lock"))
+        }
+        function test_aPhoneAsksForAStartCode() {
+            const type = digits => { for (const digit of digits) keyClick(digit); send(Qt.Key_Return) }
+            setup.edition = "phone"
+            setup.protects = true
+            window.open("lock")
+            hears()
+            send(Qt.Key_Return)
+            type("2580")
+            type("2580")
+            compare(setup.answers, ["lock ask2580"])
+            setup.isProtected()
+            compare(window.page, "files")
+            hears()
+            send(Qt.Key_Return)
+            type("407193826") // One too few.
+            keyClick("5")
+            send(Qt.Key_Return)
+            type("4071938265")
+            compare(setup.answers[1], "files ask4071938265")
+            verify(window.answering)
+            setup.recoveryKey("123456789012345678901234567890")
+            setup.isProtected()
+            // Nobody gets past it without having seen it.
+            compare(window.page, "recovery")
+            verify(lines().list[0].label.includes("12345 67890 12345 67890 12345 67890"))
+            hears()
+            send(Qt.Key_Return)
+            compare(window.page, "protection")
+        }
+        function test_aPhoneThatNobodyLocksNeedsNone() {
+            setup.edition = "phone"
+            setup.protects = true
+            window.open("lock")
+            hears()
+            send(Qt.Key_Down)
+            send(Qt.Key_Return)
+            compare(setup.answers, ["lock open"])
+            setup.isProtected()
+            compare(window.page, "protection")
         }
         function test_anAnswerThatWasNotSavedCanBeGivenAgain() {
             setup.protects = true

@@ -250,7 +250,7 @@ storage() {
   systemctl stop var.mount 2>/dev/null
   mkdir -p $try
   opens() { mount -t btrfs -o "${1:-defaults}" $disk $try && touch $try/.repair && rm $try/.repair && sync -f $try; local ok=$?; umount $try 2>/dev/null; return $ok; }
-  if ! /usr/lib/crumpet-os/data open; then
+  if ! CRUMPET_ASK_NOBODY=yes /usr/lib/crumpet-os/data open; then
     log "The data partition cannot be unlocked."
   elif opens ||
     { btrfs rescue super-recover -y $disk >&2; opens; } ||

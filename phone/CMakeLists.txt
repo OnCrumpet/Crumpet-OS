@@ -28,7 +28,7 @@ find_package(PolkitQt6-1 REQUIRED)
 # What knows the device is the TV's.
 set(shared ${CMAKE_CURRENT_SOURCE_DIR}/../home)
 add_executable(crumpet-phone
-    src/main.cpp src/swipe.cpp src/touch.h src/battery.cpp src/lights.cpp src/power.cpp
+    src/main.cpp src/swipe.cpp src/touch.h src/battery.cpp src/lights.cpp src/power.cpp src/startcode.cpp
     ${shared}/src/agent.cpp ${shared}/src/apps.cpp ${shared}/src/bluetooth.cpp ${shared}/src/decide.cpp ${shared}/src/device.cpp ${shared}/src/fetch.cpp ${shared}/src/keys.cpp ${shared}/src/news.cpp ${shared}/src/question.cpp ${shared}/src/saves.cpp
     ${shared}/src/network.cpp ${shared}/src/notices.cpp ${shared}/src/pictures.cpp ${shared}/src/pin.cpp
     ${shared}/src/sound.cpp ${shared}/src/windows.cpp ${shared}/weather/src/clock.cpp
@@ -54,6 +54,7 @@ install(DIRECTORY words DESTINATION ${UI}/phone)
 install(DIRECTORY ${shared}/ui ${shared}/words DESTINATION ${UI})
 install(PROGRAMS session/crumpet-phone-session session/crumpet-phone-switch DESTINATION ${CMAKE_INSTALL_BINDIR})
 install(PROGRAMS session/start session/no-pin session/check-pin DESTINATION lib/crumpet-phone)
+install(PROGRAMS session/emergency-in-plasma DESTINATION lib/crumpet-os)
 install(FILES session/kwinrc session/kdeglobals DESTINATION ${CMAKE_INSTALL_DATADIR}/crumpet-phone/xdg)
 install(FILES session/crumpet-home/apps.conf DESTINATION ${CMAKE_INSTALL_DATADIR}/crumpet-phone/xdg/crumpet-home)
 install(FILES session/crumpet-phone.desktop DESTINATION ${CMAKE_INSTALL_DATADIR}/wayland-sessions)
@@ -63,6 +64,8 @@ install(FILES session/crumpet-phone.target DESTINATION lib/systemd/user)
 install(FILES ${shared}/session/home.svg DESTINATION ${CMAKE_INSTALL_DATADIR}/icons/hicolor/scalable/apps
     RENAME io.github.oncrumpet.phone.svg)
 
+add_subdirectory(ear)
+add_subdirectory(emergency)
 add_subdirectory(keyboard)
 add_subdirectory(lock)
 add_subdirectory(weather)

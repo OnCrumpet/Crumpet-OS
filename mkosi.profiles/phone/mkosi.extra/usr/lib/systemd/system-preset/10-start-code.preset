@@ -1,0 +1,2 @@
+# Locks the files with a code that is asked for after a restart (docs/ENCRYPTION.md).
+enable crumpet-os-start-code.socket

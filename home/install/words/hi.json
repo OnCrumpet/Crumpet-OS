@@ -126,5 +126,8 @@
  "Will be deleted, with all files there": "सारी फ़ाइलों के साथ मिटाया जाएगा",
  "May no longer start: %1": "शायद अब शुरू न हो: %1",
  "Its files stay, but you are deleting what starts it.": "फ़ाइलें रहेंगी, लेकिन आप वह मिटा रहे हैं जिससे यह शुरू होता है।",
- "Crumpet OS, or a part of it such as its files, is already on this disk, and two would get in each other's way.": "Crumpet OS या उसका कोई हिस्सा, जैसे उसकी फ़ाइलें, इस डिस्क पर पहले से है, और दो एक-दूसरे के काम में बाधा डालेंगे।"
+ "Crumpet OS, or a part of it such as its files, is already on this disk, and two would get in each other's way.": "Crumpet OS या उसका कोई हिस्सा, जैसे उसकी फ़ाइलें, इस डिस्क पर पहले से है, और दो एक-दूसरे के काम में बाधा डालेंगे।",
+ "In Crumpet OS, hold Home and choose to restart into it. Or without Crumpet OS:": "Crumpet OS में होम दबाए रखें और रीस्टार्ट करके इसे चलाना चुनें। या Crumpet OS के बिना:",
+ "In Crumpet OS, open “%1” among the apps. Or without Crumpet OS:": "Crumpet OS में ऐप्स में से “%1” खोलें। या Crumpet OS के बिना:",
+ "Restart into another system": "रीस्टार्ट करके दूसरा सिस्टम चलाएँ"
 }

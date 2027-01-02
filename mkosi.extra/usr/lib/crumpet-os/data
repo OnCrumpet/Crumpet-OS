@@ -1,8 +1,9 @@
 #!/bin/bash
-# data open|forget|make PARTITION
+# data open|try|forget|make PARTITION
 # The partition with everyone's files, apps and settings. It is encrypted, so that erasing only has to
 # destroy its key, which takes a moment and also works on a hard disk (docs/ENCRYPTION.md).
 #   open     opens it as /dev/mapper/crumpet-data, for /var. Makes it first if it is new
+#   try      opens it with the start code that comes in, or the recovery key. Ends with 2 if that was neither
 #   forget   destroys its key, and with it everything there. For a factory reset
 #   make     for the installer: on another disk, and locked with the passphrase that comes in. Then whoever
 #            switches the device on is asked for it
@@ -52,6 +53,25 @@ close() {
   ! mountpoint -q /run/crumpet-os/new || umount /run/crumpet-os/new
   [ ! -e /dev/mapper/$opened ] || cryptsetup close $opened
 }
+# What belongs to a start code says so itself, in a token beside the keys: which ones are locked with the code, and
+# which one with the recovery key. That is written in one go, so it is the moment from which a code counts
+# ("start-code", which also makes them). Any other key is then left over from before.
+about() { # PARTITION: what describes the keys. A bad spot must not hide it.
+  cryptsetup luksDump --dump-json-metadata "$1" 2> /dev/null && return
+  copy_header "$1"; cryptsetup luksDump --dump-json-metadata $header 2> /dev/null; local ok=$?; rm $header; return $ok
+}
+keys_of() { # code|recovery|old, from "about" in standard input. Nothing without a start code
+  jq -r --arg which "$1" '(first(.tokens[] | select(.type == "crumpet-start-code")) // empty) as $t
+    | if $which == "old" then .keyslots | keys[] | select(IN($t.keyslots[]) | not) else $t[$which][] end'
+}
+# Left when the power went while a code was chosen or switched off. An old one would still open everything.
+tidy() { # PARTITION
+  local slot said; said=$(about "$1") || return
+  for slot in $(keys_of old <<< "$said"); do
+    log "Destroying an old key."
+    cryptsetup luksKillSlot --batch-mode "$1" "$slot" || log "An old key could not be destroyed."
+  done
+}
 open_with() { printf %s "$lock" | cryptsetup open --key-file - "$@" $name; }
 header=/run/crumpet-os/header
 # What describes the keys is there twice, 16 KB apart. A spot that cannot be read in either of them stops cryptsetup,
@@ -62,14 +82,19 @@ copy_header() { # PARTITION
   dd if="$1" of=$header bs=4K count=256 iflag=direct conv=noerror,sync status=none; truncate -s 16M $header
 }
 unlock() { # PARTITION
-  local slot
+  # A start code that came and went leaves the keys in other places than the first two.
   open_with "$1" && return
+  local slots; slots=$(about "$1" | jq -r '.keyslots | keys[]')
+  each_copy "$1" ${slots:-0 1}
+}
+each_copy() { # PARTITION SLOT...
+  local slot part=$1; shift
   # At a spot that the disk cannot read, cryptsetup gives up instead of trying the other copy.
   log "Trying each copy of the key."
-  for slot in 0 1; do open_with --key-slot $slot "$1" && return; done
+  for slot; do open_with --key-slot "$slot" "$part" && return; done
   log "Trying with a copy of what comes before the files."
-  copy_header "$1"
-  for slot in 0 1; do open_with --key-slot $slot --header $header "$1" && break; done
+  copy_header "$part"
+  for slot; do open_with --key-slot "$slot" --header $header "$part" && break; done
   local ok=$?; rm $header; return $ok
 }
 
@@ -79,10 +104,37 @@ is_asked_for() { # PARTITION
   about=$(cryptsetup luksDump "$1" 2>/dev/null) || { copy_header "$1"; about=$(cryptsetup luksDump $header 2>/dev/null); rm $header; }
   [ "$(awk '/^Subsystem:/ {print $2}' <<< "$about")" = $asking ]
 }
-# Whoever is at the keyboard takes as long as they need. Until then nothing may take this for a start that is stuck.
-ask() { # PARTITION
+# The start code, or the recovery key, which is the longer one. Ends with 2 if it was neither.
+recovery_length=30
+try() { # PARTITION
+  local said slots which=code ok slot
+  [ -n "$lock" ] || return 2
+  [ ${#lock} -lt $recovery_length ] || which=recovery
+  said=$(about "$1") && slots=$(keys_of $which <<< "$said") && [ -n "$slots" ] || return 1
+  for slot in $slots; do
+    open_with --key-slot "$slot" "$1"; ok=$?
+    # 2 is a wrong one. Anything else may be a bad spot on the disk.
+    [ $ok != 0 ] || break
+    [ $ok = 2 ] || { each_copy "$1" $slots; ok=$?; break; }
+  done
+  [ $ok != 0 ] || tidy "$1"
+  return $ok
+}
+
+# The repair screen has the screen for itself, and comes after somebody was asked already.
+nobody_to_ask() { [ -n "${CRUMPET_ASK_NOBODY:-}" ] && log "Nobody can be asked now."; }
+# Whoever is at the device takes as long as they need. Until then nothing may take this for a start that is stuck.
+waiting=
+wait_for_someone() {
   mkdir -p /run/crumpet-os && touch /run/crumpet-os/asked # For crumpet-os-deadline.service.
-  while sleep 60; do systemd-notify EXTEND_TIMEOUT_USEC=300000000; done > /dev/null 2>&1 & local waiting=$!
+  while sleep 60; do systemd-notify EXTEND_TIMEOUT_USEC=300000000; done > /dev/null 2>&1 & waiting=$!
+}
+someone_came() {
+  kill $waiting
+  systemctl start --no-block crumpet-os-deadline-unlocked.timer || log "No time limit for the rest of this start."
+}
+ask() { # PARTITION
+  wait_for_someone
   # To be read from a sofa too. In the letters of the start it is one thin line. The screen only gets its letters from
   # the first one that is written there, a moment later, and until then none can be chosen.
   local wrong= ok tries=25
@@ -95,8 +147,22 @@ ask() { # PARTITION
     [ $ok = 0 ] || { [ $ok != 2 ] && unlock "$1"; } && break
     wrong="That was not it. "
   done
-  kill $waiting
-  systemctl start --no-block crumpet-os-deadline-unlocked.timer || log "No time limit for the rest of this start."
+  someone_came
+}
+# A page with digits, for a finger. Without a screen that can show it, in letters, which also reach a serial console.
+ask_code() { # PARTITION
+  wait_for_someone
+  # The language is among the files that are still locked, so it is kept beside the keys too.
+  /usr/lib/crumpet-os/ask-start-code "$(about "$1" | jq -r 'first(.tokens[] | select(.type == "crumpet-start-code")).language // empty')"
+  local ok=$? wrong=
+  while [ $ok = 3 ]; do
+    lock=$(systemd-ask-password --timeout=0 --id=crumpet-data "${wrong}Start code or recovery key of this device:") || break
+    lock=${lock//[^0-9]/} wrong="That was not it. "
+    try "$1"; ok=$?
+    [ $ok != 2 ] || ok=3
+  done
+  [ $ok = 0 ] || { kill $waiting; return 1; }
+  someone_came
 }
 
 wipe() { dd if=/dev/zero of="$1" iflag=fullblock oflag=direct conv=fsync,notrunc status=none "${@:2}"; }
@@ -120,7 +186,13 @@ case ${1:-} in
     [ ! -e /dev/mapper/$name ] || exit 0
     old=$(find_it $name)
     [ -b "$old" ] || { log "There is no partition for files."; exit 1; }
-    if is_asked_for "$old"; then ask "$old"; else unlock "$old"; fi ;;
+    if about "$old" | keys_of code | grep -q .; then nobody_to_ask && exit 1; ask_code "$old"
+    elif is_asked_for "$old"; then nobody_to_ask && exit 1; ask "$old"
+    else unlock "$old"; fi ;;
+  try)
+    IFS= read -r lock; lock=${lock//[^0-9]/}
+    old=$(find_it $name); [ -b "$old" ] || exit 1
+    try "$old" ;;
   make)
     [ -b "${2:-}" ] || { log "Where?"; exit 2; }
     IFS= read -r lock; [ -n "$lock" ] || { log "Without a passphrase?"; exit 2; }
@@ -134,5 +206,5 @@ case ${1:-} in
       # An SSD forgets the rest too, and is quick again. Others cannot, and need not.
       blkdiscard --force "$part" 2> /dev/null
     done ;;
-  *) sed -n '2,8s/^# //p' "$0" >&2; exit 2 ;;
+  *) sed -n '2,9s/^# //p' "$0" >&2; exit 2 ;;
 esac

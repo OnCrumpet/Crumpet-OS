@@ -140,6 +140,20 @@ bool Display::look()
 
 std::pair<int, int> Display::size(size_t screen) const { return {m_screens[screen]->mode.hdisplay, m_screens[screen]->mode.vdisplay}; }
 
+void Display::rest(bool dark)
+{
+    for (const auto &screen : m_screens) {
+        drmModeObjectProperties *all = drmModeObjectGetProperties(screen->card->file, screen->connector, DRM_MODE_OBJECT_CONNECTOR);
+        for (uint32_t i = 0; all && i < all->count_props; ++i) {
+            drmModePropertyRes *one = drmModeGetProperty(screen->card->file, all->props[i]);
+            if (one && !strcmp(one->name, "DPMS"))
+                drmModeConnectorSetProperty(screen->card->file, screen->connector, one->prop_id, dark ? DRM_MODE_DPMS_OFF : DRM_MODE_DPMS_ON);
+            drmModeFreeProperty(one);
+        }
+        drmModeFreeObjectProperties(all);
+    }
+}
+
 void Display::show(size_t which, const Picture &picture)
 {
     const Screen &screen = *m_screens[which];

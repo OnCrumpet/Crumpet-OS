@@ -154,5 +154,18 @@
  "Whoever sits down at the computer can then use it.": "Toute personne qui s’installe devant l’ordinateur pourra alors l’utiliser.",
  "The same password once more": "Le même mot de passe encore une fois",
  "The new password, 4 characters or more": "Le nouveau mot de passe, 4 caractères ou plus",
- "A password needs 4 to 64 characters that can be typed.": "Un mot de passe doit avoir de 4 à 64 caractères que l’on peut taper."
+ "A password needs 4 to 64 characters that can be typed.": "Un mot de passe doit avoir de 4 à 64 caractères que l’on peut taper.",
+ "Protect your files with a start code?": "Protéger vos fichiers avec un code de démarrage ?",
+ "Write this down now": "Notez ceci maintenant",
+ "One moment. Your files are being locked, which can take a minute.": "Un instant. Vos fichiers sont en cours de verrouillage, ce qui peut prendre une minute.",
+ "A thief with a computer could read the files on a stolen phone, whatever the PIN is. A start code of 10 digits or more keeps them out. You type it only after the phone was restarted.": "Avec un ordinateur, un voleur pourrait lire les fichiers d'un téléphone volé, quel que soit le code PIN. Un code de démarrage d'au moins 10 chiffres l'en empêche. Vous ne le saisissez qu'après un redémarrage du téléphone.",
+ "This recovery key opens your files if you forget the start code. It is shown only now. Keep it on paper, and not with the phone. Without the code and the key nobody can open the files again, and neither can we.": "Cette clé de secours ouvre vos fichiers si vous oubliez le code de démarrage. Elle n'est montrée que maintenant. Gardez-la sur papier, et pas avec le téléphone. Sans le code ni la clé, personne ne pourra rouvrir les fichiers, et nous non plus.",
+ "Choose a start code": "Choisir un code de démarrage",
+ "Until you have typed it after a restart, the phone cannot ring or sound an alarm.": "Tant que vous ne l'avez pas saisi après un redémarrage, le téléphone ne peut ni sonner ni déclencher d'alarme.",
+ "Don't use one": "Ne pas en utiliser",
+ "Nothing more to remember. Whoever steals the phone can get at your files.": "Rien de plus à retenir. Quiconque vole le téléphone peut accéder à vos fichiers.",
+ "I have written it down": "Je l'ai notée",
+ "The same start code once more": "Le même code de démarrage encore une fois",
+ "The new start code, 10 digits or more": "Le nouveau code de démarrage, 10 chiffres ou plus",
+ "That code is too easy to guess.": "Ce code est trop facile à deviner."
 }

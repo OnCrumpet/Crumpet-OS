@@ -1,0 +1,214 @@
+#!/bin/bash
+# ask-start-code [LANGUAGE]
+# Asks for the start code of a phone, before its files can be opened (docs/ENCRYPTION.md). "data" runs this, and
+# nothing of the desktop is there yet. Ends with 0 when the files are open, with 3 if there is no screen to ask on,
+# and with 1 if the files cannot be opened with any code.
+#
+# This decides and does. crumpet-repair-screen only shows, and says what was chosen (README.md).
+set -uo pipefail
+here=/usr/lib/crumpet-os run=/run/crumpet-os
+log() { echo "$*" >&2; }
+# The graphics driver takes over from the firmware's picture. Better before anything is shown.
+udevadm settle --timeout=20
+coproc SCREEN { exec $here/crumpet-repair-screen; }
+screen=$SCREEN_PID to=${SCREEN[1]} from=${SCREEN[0]}
+trap '' PIPE
+put() { printf '%s\n' "$@" >&"$to" 2> /dev/null; }
+page() { put "title $1"; shift; local text; for text; do put "text $text"; done; }
+item() { put "item $1"$'\t'"$2"; [ -z "${3:-}" ] || put "detail $3"; }
+ask() { # [lit]: shows the page and waits for an answer, in $answer
+  # Nobody may come for hours, and the battery is for an emergency call.
+  [ "${1:-}" = lit ] || put "rest 60"
+  put show
+  while read -r answer <&"$from"; do
+    [[ $answer == "language "* ]] || return 0
+  done
+  log "Nothing can be shown."
+  wait "$screen"; exit 3
+}
+busy() { page "$@"; put busy show; }
+end() { put busy show; exec {to}>&-; wait "$screen"; exit "$1"; }
+
+[ -z "${1:-}" ] || put "language $1"
+
+# Ends this when it is right. $said is then what the next page says.
+said=
+try() {
+  busy "One moment"
+  printf '%s\n' "${answer#pin }" | $here/data try
+  case $? in
+    0) end 0 ;;
+    2) said=$1 ;;
+    *) end 1 ;;
+  esac
+}
+recovery() {
+  said=
+  while :; do
+    page "Type the recovery key" "It has 30 digits. You were asked to write it down when you chose the start code."
+    [ -z "$said" ] || put "text $said"
+    put "pin shown"
+    item cancel "Back"
+    ask
+    [[ $answer == "pin "* ]] || { said=; return; }
+    try "That is not the recovery key."
+  done
+}
+# Erasing first sees to it that what starts next is a version that can. systemd only mounts the start files once this
+# page is done, so that needs help here. Says where they are if it had to.
+start_files() {
+  bootctl -x > /dev/null 2>&1 && return
+  local var=/sys/firmware/efi/efivars/LoaderDevicePartUUID-4a67b082-0a4c-41cf-b6c7-440b29bb8c4f id at=/boot
+  [ ! -d /efi ] || at=/efi
+  id=$(tail -c +5 $var 2> /dev/null | tr -d '\0' | tr A-F a-f)
+  [ -n "$id" ] && mount -t vfat -o umask=0077 "/dev/disk/by-partuuid/$id" $at >&2 && echo $at
+}
+erase() {
+  page "Erase everything?" "All files, apps, accounts and settings on this device are erased. This cannot be undone." \
+    "Everything on this device is then erased after one hour, on its own. Until then anyone can cancel it here." \
+    "Leave the device plugged in and this page open."
+  item cancel "Cancel"
+  item yes "Start the hour"
+  ask
+  [ "$answer" = yes ] || return
+  # Whether erasing needs the owner's PIN is among the files that are locked. So it takes the hour that it takes on the
+  # repair screen without that PIN, or any restart would be a way round it.
+  page "Everything will be erased"
+  put "wait ${CRUMPET_FORGOT_WAIT:-3600} go"$'\t'"Erasing in %1"
+  item cancel "Cancel"
+  ask lit # Whoever finds the phone has to see it.
+  [ "$answer" = go ] || return
+  busy "Erasing everything" "This can take a few minutes, and the device restarts twice. Leave it plugged in."
+  # The rest of the system has not started, and this does not need it.
+  rm -f $run/error
+  local mounted
+  mounted=$(start_files)
+  systemctl start --job-mode=ignore-dependencies crumpet-os-reset.service && sleep 300
+  [ -z "$mounted" ] || umount "$mounted"
+  local why; why=$(cat $run/error 2> /dev/null)
+  page "Erasing did not work" "${why:-Nothing was changed.}"; item cancel "Back"; ask
+}
+forgot() {
+  while :; do
+    page "Forgot the start code?" "The recovery key opens the files too. Without either of them nobody can, and the phone can only be erased."
+    item recovery "Use the recovery key" "Your files stay"
+    item erase "Erase everything" "Your files, apps and settings are gone after this"
+    item cancel "Back"
+    ask
+    case $answer in
+      recovery) recovery ;;
+      erase) erase ;;
+      *) return ;;
+    esac
+  done
+}
+
+# Anyone may call for help, also with a phone that is not theirs. emergency-call refuses every other number. It needs
+# the modem's services, which usually start much later. They stay up, and the rest of the start finds them there.
+calls() { [ -x $here/emergency-call ]; }
+services() {
+  local one
+  for one in dbus.socket dbus.service polkit.service ModemManager.service; do
+    timeout 30 systemctl start --job-mode=ignore-dependencies $one || log "$one did not start, so there may be no emergency calls."
+  done
+}
+talking() { # STATE NUMBER
+  local title="Calling %1"
+  [ "$1" != active ] || title="In a call with %1"
+  page "$title"$'\t'"$2" "The screen turns dark, so that your cheek presses nothing. The power button brings it back."
+  item end "End the call"
+  put "rest 5 button" show
+}
+# What to say once a call may go on without the phone knowing. The modem's service forgets a call even when the modem
+# refused to end it, and asked again it knows of none, which sounds like a yes. So nothing takes this back,
+# and the two pages that one comes to after a call keep showing it.
+unsure=
+doubt() { unsure="The modem did not confirm that the call has ended. Turn the phone off to be sure."; }
+call() { # NUMBER. Ends when the call does, and $said is then what the next page says.
+  local line caller word rest state=dialing number=$1 why='' asks='' ending='' ok
+  exec {line}< <(exec $here/emergency-call call "$1"); caller=$!
+  talking "$state" "$1"
+  while :; do
+    if read -t .2 -r word rest <&$line; then
+      case $word in
+        dialing | ringing | active)
+          # It calls 112 where the number that was typed cannot get through.
+          rest=${rest%% *}
+          [ "$word $rest" = "$state $number" ] || { state=$word number=$rest; [ -n "$asks" ] || talking "$state" "$number"; } ;;
+        failed) why=$rest ;;
+        unconfirmed) doubt ;; # It hung up itself, and was refused or not answered.
+      esac
+    elif [ $? -le 128 ]; then
+      break # It is over. Above 128 there was only nothing new.
+    fi
+    # It could not be ended, so there has to be a way to try that again.
+    [ -z "$ending" ] || [ $SECONDS -lt "$ending" ] || { ending='' asks=''; talking "$state" "$number"; }
+    read -t .2 -r answer <&"$from" || continue
+    case $answer in
+      # Two presses in two places: a call for help must not end by chance.
+      end) asks=yes; page "End the call?"; item cancel "Keep talking"; item hang-up "End the call"; put "rest 5 button" show ;;
+      cancel) asks=; talking "$state" "$number" ;;
+      hang-up)
+        busy "Ending the call"
+        timeout 10 $here/emergency-call hang-up || doubt
+        ending=$((SECONDS + 5)) ;;
+    esac
+  done
+  exec {line}<&-
+  # Somebody may still press what was there. That is no answer to the next page.
+  busy "Ending the call"
+  while read -t .2 -r _ <&"$from"; do :; done
+  wait $caller; ok=$?
+  case $ok in
+    0) said=; [ -n "$unsure" ] || said="The call has ended."; return ;;
+    2) said="That is not an emergency number."; return ;;
+  esac
+  said=
+  if [ "$why" = no-modem ]; then page "The call did not go through" "This phone found no modem to call with."
+  else page "The call did not go through" "No network took the call. It may work in a moment, or at another place."; fi
+  [ -z "$unsure" ] || put "text $unsure"
+  item again "Try again"
+  item cancel "Back"
+  ask
+  [ "$answer" != again ] || call "$1"
+}
+emergency() {
+  local numbers number
+  said=
+  while :; do
+    numbers=$(timeout 5 $here/emergency-call numbers | head -4 | paste -sd ' ')
+    page "Emergency call" "Until the files are open, this phone can only call emergency numbers." \
+      ${numbers:+"Emergency numbers here: %1"$'\t'"${numbers// /, }"}
+    [ -z "$unsure" ] || put "text $unsure"
+    [ -z "$said" ] || put "text $said"
+    put "pin shown"
+    item cancel "Back"
+    ask
+    [[ $answer == "pin "* ]] || { said=; return; }
+    number=${answer#pin }
+    # Not asked with "may" before: which numbers count here is only known once the modem has found a network, and
+    # calling waits for that.
+    call "$number"
+  done
+}
+
+# The settings with the language are among the files that are locked, and it helps to tell the country.
+mkdir -p $run && echo "LANG=${1:-}" > $run/start-language && export CRUMPET_LANGUAGE=$run/start-language
+! calls || services &
+while :; do
+  # A small screen has no room for both.
+  if [ -n "$unsure" ]; then page "Enter the start code" "$unsure"
+  else page "Enter the start code" "It opens your files after a restart. Until then the phone cannot ring or sound an alarm."; fi
+  [ -z "$said" ] || put "text $said"
+  put pin
+  ! calls || item emergency "Emergency call"
+  item forgot "Forgot the start code?"
+  item off "Turn off"
+  ask
+  case $answer in
+    "pin "*) try "That is not the start code." ;;
+    emergency) emergency ;;
+    forgot) forgot ;;
+    off) busy "Turning off"; systemctl --no-block poweroff; sleep 60; systemctl poweroff --force --force ;;
+  esac
+done

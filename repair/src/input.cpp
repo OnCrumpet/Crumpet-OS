@@ -14,6 +14,7 @@ struct Input::Device {
     input_absinfo x{}, y{};
     bool points = false;   // a finger or a pen, on a place of the screen
     bool gamepad = false;
+    bool power = false;    // nothing but the buttons of the device itself
     double atX = 0, atY = 0, downY = 0, lastY = 0;
     bool down = false, began = false, dragged = false;
     int leanX = 0, leanY = 0; // the stick
@@ -54,8 +55,14 @@ void Input::look()
         ioctl(one->file, EVIOCGABS(ABS_X), &one->x);
         ioctl(one->file, EVIOCGABS(ABS_Y), &one->y);
         const bool presses = has(keys, KEY_ENTER) || has(keys, KEY_OK) || has(keys, KEY_SELECT) || has(keys, KEY_UP) || has(keys, KEY_KPENTER);
+        one->power = has(keys, KEY_POWER) && !presses && !one->gamepad && !one->points;
+        if (one->power) {
+            // Not for this alone: whatever else listens to them goes on.
+            m_devices[path] = std::move(one);
+            continue;
+        }
         if (!presses && !one->gamepad && !one->points && !(has(moves, REL_X) && has(keys, BTN_LEFT)))
-            continue; // A lid, a power button: whatever else listens to them goes on.
+            continue; // A lid.
         // Otherwise a text screen behind this page would get the same keys.
         ioctl(one->file, EVIOCGRAB, 1);
         m_devices[path] = std::move(one);
@@ -117,7 +124,7 @@ bool Input::read(Page &page, int width, int height)
                     }
                     continue;
                 }
-                const Key key = keyFor(event.code);
+                const Key key = one.power ? (event.code == KEY_POWER ? Key::Power : Key::None) : keyFor(event.code);
                 // Holding an arrow goes on. Holding OK must not answer the next question too.
                 if (event.value == 1 || (event.value == 2 && key >= Key::Up && key <= Key::Right))
                     page.press(key);

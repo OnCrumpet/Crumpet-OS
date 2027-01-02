@@ -136,6 +136,13 @@ Item {
             compare(puts(), ["put a beside seen-a de false"])
             installer.done(["order"])
             verify(labels().includes("If something else starts") && labels().includes("To start Windows"))
+            const ways = () => lines.list.find(one => one.label === "To start Windows").about
+            verify(ways().startsWith("In Crumpet OS, hold Home") && ways().includes("start menu"))
+            setup.edition = "desk"
+            verify(ways().startsWith("In Crumpet OS, open “Restart into another system”") && ways().includes("start menu"))
+            setup.edition = "phone"
+            verify(ways().startsWith("Choose it in the device's start menu"))
+            setup.edition = "tv"
         }
         function test_filesOfAnUnknownKindAreSomethingToLose() {
             toWhere(disk("a", { other: true, parts: [{ size: 1e12, what: "other" }] }))

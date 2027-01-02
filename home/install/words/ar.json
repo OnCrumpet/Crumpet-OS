@@ -126,5 +126,8 @@
  "Will be deleted, with all files there": "سيُحذف مع كل الملفات التي فيه",
  "May no longer start: %1": "قد لا يبدأ بعد الآن: %1",
  "Its files stay, but you are deleting what starts it.": "تبقى ملفاته، لكنك تحذف ما يبدأ تشغيله.",
- "Crumpet OS, or a part of it such as its files, is already on this disk, and two would get in each other's way.": "نظام Crumpet OS أو جزء منه، مثل ملفاته، موجود بالفعل على هذا القرص، ووجود نسختين يسبب تعارضًا بينهما."
+ "Crumpet OS, or a part of it such as its files, is already on this disk, and two would get in each other's way.": "نظام Crumpet OS أو جزء منه، مثل ملفاته، موجود بالفعل على هذا القرص، ووجود نسختين يسبب تعارضًا بينهما.",
+ "In Crumpet OS, hold Home and choose to restart into it. Or without Crumpet OS:": "في Crumpet OS، اضغط مطولًا على زر الرئيسية واختر إعادة التشغيل إليه. أو من دون Crumpet OS:",
+ "In Crumpet OS, open “%1” among the apps. Or without Crumpet OS:": "في Crumpet OS، افتح «%1» من بين التطبيقات. أو من دون Crumpet OS:",
+ "Restart into another system": "إعادة التشغيل إلى نظام آخر"
 }

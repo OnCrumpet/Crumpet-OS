@@ -65,5 +65,21 @@
  "At least 4 digits, and not those of the lock screen. If you forget it, the phone may have to be erased.": "Не меньше 4 цифр, и не те, что для экрана блокировки. Если вы его забудете, телефон, возможно, придётся стереть.",
  "Also before everything is erased. This is not the PIN of the lock screen.": "И перед тем, как всё стереть. Это не PIN-код экрана блокировки.",
  "Without one, whoever has this phone open can change or erase the system, and so can a program.": "Без него любой, у кого в руках этот открытый телефон, может изменить или стереть систему, и любая программа тоже.",
- "Places": "Места"
+ "Places": "Места",
+ "If the phone is stolen": "Если телефон украдут",
+ "Write this recovery key down now. It opens your files if you forget the start code, and is shown only once. Keep it on paper, and not with the phone.": "Запишите этот ключ восстановления сейчас. Он откроет ваши файлы, если вы забудете код запуска, и показывается только один раз. Храните его на бумаге и не вместе с телефоном.",
+ "Protect files with a start code": "Защищать файлы кодом запуска",
+ "One moment. This can take a minute.": "Один момент. Это может занять минуту.",
+ "You are asked for it after each restart. Until then the phone cannot ring or sound an alarm.": "Он запрашивается после каждого перезапуска. До этого телефон не может звонить и включать будильник.",
+ "Without one, a thief with a computer can read the files on this phone, whatever the PIN is.": "Без него вор с компьютером может прочитать файлы на этом телефоне, каким бы ни был PIN-код.",
+ "New start code and recovery key": "Новый код запуска и ключ восстановления",
+ "At least 10 digits. You need it only after a restart. If you lose it and the recovery key, nobody can open your files again.": "Не меньше 10 цифр. Он нужен только после перезапуска. Если вы потеряете и его, и ключ восстановления, никто больше не откроет ваши файлы.",
+ "The same start code again": "Ещё раз тот же код запуска",
+ "The start code as it is now, or the recovery key": "Нынешний код запуска или ключ восстановления",
+ "The start code, to turn it off": "Код запуска, чтобы отключить его",
+ "Meanwhile the start code was changed elsewhere. Nothing was done here.": "Тем временем код запуска изменили в другом месте. Здесь ничего не сделано.",
+ "The start code could not be kept. Nothing is lost. Try again.": "Не удалось сохранить код запуска. Ничего не потеряно. Попробуйте ещё раз.",
+ "That is neither the start code nor the recovery key.": "Это не код запуска и не ключ восстановления.",
+ "The code counts, but an old key could not be destroyed. Restart the phone and choose a code once more.": "Код действует, но старый ключ не удалось уничтожить. Перезапустите телефон и выберите код ещё раз.",
+ "The PIN of the lock screen": "PIN-код экрана блокировки"
 }

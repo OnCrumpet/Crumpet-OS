@@ -12,6 +12,7 @@ Window {
     property bool checking: false
     /// Nobody waits for the PIN any more.
     property bool late: false
+    property int least: 4
     property var does: null
     property var leaves: null
     transientParent: null
@@ -26,8 +27,8 @@ Window {
     color: Look.ground
     visible: false
 
-    /// { title, text, trouble, does(pin), leaves() }. It stays until done() or the next ask().
-    function ask(what) { heading = what.title; text = what.text || ""; trouble = what.trouble || ""; does = what.does; leaves = what.leaves || null; typed = ""; checking = late = false; visible = true }
+    /// { title, text, trouble, does(pin), leaves(), least }. It stays until done() or the next ask().
+    function ask(what) { heading = what.title; text = what.text || ""; trouble = what.trouble || ""; does = what.does; leaves = what.leaves || null; least = what.least || 4; typed = ""; checking = late = false; visible = true }
     function done() { visible = false; typed = ""; checking = late = false; does = leaves = null }
     // Whoever put the phone down may have typed one PIN already, and somebody else could go on from there.
     Timer { id: alone; interval: 120000; running: pad.visible; onTriggered: pad.leave() }
@@ -40,7 +41,7 @@ Window {
         trouble = qsTr("Nothing was done, because it took too long. Try it again from where you were.")
     }
     function leave() { const then = leaves; done(); if (then) then() }
-    function submit() { if (typed.length < 4 || checking || late) return; const pin = typed; typed = ""; trouble = ""; checking = true; does(pin) }
+    function submit() { if (typed.length < least || checking || late) return; const pin = typed; typed = ""; trouble = ""; checking = true; does(pin) }
     readonly property bool wide: width > height
 
     MouseArea { anchors.fill: parent }
@@ -94,7 +95,7 @@ Window {
                 id: key
                 required property string modelData
                 readonly property bool digit: modelData.length === 1
-                readonly property bool works: !pad.late && (modelData !== "check" || (pad.typed.length >= 4 && !pad.checking))
+                readonly property bool works: !pad.late && (modelData !== "check" || (pad.typed.length >= pad.least && !pad.checking))
                 width: keys.size; height: width; radius: width / 2
                 color: modelData === "check" ? (works ? Look.deepAccent : "#262d3b") : touching.pressed ? "#3b455a" : digit ? "#1a1f2b" : "transparent"
                 Accessible.role: Accessible.Button

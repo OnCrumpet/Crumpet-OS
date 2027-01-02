@@ -5,7 +5,7 @@
 // ~/.config/crumpet-phone/keyboard.conf.
 //
 // One line is one row, with a space between keys. "*1.5" after a key makes it that much wider.
-// These words are keys that do something: shift delete enter space globe hide gap, and
+// These words are keys that do something: shift delete enter space globe hide emoji gap, and
 // page:NAME:LABEL for a key that shows other keys.
 
 name English
@@ -15,7 +15,7 @@ short EN
 q w e r t y u i o p
 a s d f g h j k l
 shift*1.5 z x c v b n m delete*1.5
-page:signs:?123*1.5 hide , globe space*3 . enter*1.5
+page:signs:?123*1.25 hide emoji , globe space*2.5 . enter*1.25
 
 // What holding a key offers: the key, then its others. The first is chosen at once.
 [more]

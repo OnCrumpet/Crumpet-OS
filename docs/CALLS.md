@@ -41,16 +41,17 @@ out, a call in, one while the phone is locked and its screen dark, a text each w
 its name, and that none of the apps crashed.
 
 No call or text can leave it. Use only numbers that belong to nobody, such as 555-0123, and never one
-for emergencies.
+for emergencies. Where a test needs one that counts as such, it is 555012: only the pretend SIM card says so.
 
 ## What only a real phone can show
 
 - Sound: whether both sides hear each other, and the change between earpiece, loudspeaker and headset.
   The virtual machine has no microphone, and there the Mute button shows as switched on
-- Whether the screen turns off at the ear. Nothing in these apps asks the phone's sensor for that
+- Whether the screen turns off at the ear with the phone's own sensor. Here [a stand-in](../phone/ear/README.md) says
+  when it is near
 - Calls over 4G and 5G (VoLTE). Many networks have switched off what calls used before, and without it
   a phone may not be able to call at all
-- **Calls to emergency numbers.** Nothing here was tried for them, and there is no button for them on
-  the lock screen. Do not rely on Crumpet OS for that
+- **Calls to emergency numbers.** The lock screen has a button for them ([how it works](../phone/emergency/README.md)),
+  but only a pretend modem ever took one. Do not rely on Crumpet OS for that
 - Whether the phone wakes from sleep for a call or a text
 - Picture messages (MMS), a SIM card with a PIN, two SIM cards

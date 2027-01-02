@@ -26,13 +26,15 @@ Window {
     }
 
     // After these comes "leaving", which stays on the screen until the home screen is there. See keep.cpp.
-    readonly property var pages: ["language", "looks", "country", "zone", "devices", "sound", "keyboard", "network", "phones", "watch", "lock", "protection", "ready"].filter(one => !(
-        one === "lock" && setup.edition === "tv" || one === "phones" && !(setup.edition === "tv" && casting.able) || one === "watch" && !(setup.edition === "tv" && device.ownHome) || one === "sound" && !hearing.sound || one === "looks" && setup.edition === "tv" && !device.ownHome && page !== "looks" || cannotAsk(one)))
+    readonly property var pages: ["language", "looks", "country", "zone", "devices", "sound", "keyboard", "network", "phones", "watch", "lock", "files", "recovery", "protection", "ready"].filter(one => !(
+        one === "lock" && setup.edition === "tv" || (one === "files" || one === "recovery") && setup.edition !== "phone" || one === "phones" && !(setup.edition === "tv" && casting.able) || one === "watch" && !(setup.edition === "tv" && device.ownHome) || one === "sound" && !hearing.sound || one === "looks" && setup.edition === "tv" && !device.ownHome && page !== "looks" || cannotAsk(one)))
     property string page: "language"
     property bool all: false            // of the countries, or of the keyboards
     property string typed: ""           // to try the keyboard with
     property string trouble: ""
     property var question: null         // from a Bluetooth device: { heading, about, lines, no }
+    property bool locks: false         // the lock screen asks for a PIN now
+    property string recovery: ""       // the key that opens the files if the start code is forgotten
     property string connection: network.kind + network.name
 
     function cannotAsk(name) { return (name === "lock" || name === "protection") && !setup.canProtect(name) }
@@ -47,6 +49,9 @@ Window {
         if (name === "phones") return network.kind === "none"
         // A phone and a TV have one on the screen, so it matters only where another was found.
         if (name === "keyboard") return setup.edition !== "desk" && !things.keyboard
+        // Whoever takes a phone that nobody locks needs no restart to read it.
+        if (name === "files") return !locks || !setup.canProtect(name)
+        if (name === "recovery") return !recovery
         return cannotAsk(name)
     }
     function go(by) {
@@ -74,7 +79,7 @@ Window {
     property bool answering: false
     property int unread: 500
     readonly property bool deaf: turned.running || answering
-    function protect(mode, pin) { answering = true; setup.protect(page, mode, pin) }
+    function protect(mode, pin) { answering = true; if (page === "lock") locks = mode === "ask"; setup.protect(page, mode, pin) }
     /// The remote starts on what was chosen before, or else on what most people will want.
     function start() {
         lines.toFirst()
@@ -106,7 +111,8 @@ Window {
             devices: qsTr("What will you use here?"), sound: hearing.heading, watch: qsTr("What do you like?"), phones: qsTr("Should phones and computers always find this TV?"),
             country: qsTr("Where do you live?"), zone: qsTr("What time is it where you are?"), keyboard: qsTr("Choose your keyboard"),
             network: qsTr("Connect to the internet"), ready: qsTr("All set"), leaving: qsTr("One moment"),
-            lock: letters ? qsTr("Lock the screen with a password?") : qsTr("Lock the screen with a PIN?"), protection: qsTr("Protect this device with a PIN?") })[page]
+            lock: letters ? qsTr("Lock the screen with a password?") : qsTr("Lock the screen with a PIN?"),
+            files: qsTr("Protect your files with a start code?"), recovery: qsTr("Write this down now"), protection: qsTr("Protect this device with a PIN?") })[page]
     }
     /// A finger goes through a long list fast enough.
     readonly property string leaps: all && setup.edition !== "phone" ? "\n\n" + qsTr("Left and right go to the next letter.") : ""
@@ -118,7 +124,9 @@ Window {
         leaving: qsTr("The first start takes a little longer.") + " " + qsTr("The screen may go dark for a moment."), country: qsTr("This decides how dates, times and prices look.") + leaps, zone: qsTr("Choose a city with the same time as yours."),
         keyboard: typed ? qsTr("Try it: %1").arg(typed) : qsTr("If you have none, take the first one.") + leaps,
         phones: qsTr("They can then cast photos, films and music to it, from an app that can. AirPlay from an iPhone does not work yet."),
-        network: "", lock: "", protection: qsTr("It is for changes to the system itself. You never need it to add or remove apps, or to update."),
+        network: "", lock: "",
+        files: answering ? qsTr("One moment. Your files are being locked, which can take a minute.") : qsTr("A thief with a computer could read the files on a stolen phone, whatever the PIN is. A start code of 10 digits or more keeps them out. You type it only after the phone was restarted."),
+        recovery: qsTr("This recovery key opens your files if you forget the start code. It is shown only now. Keep it on paper, and not with the phone. Without the code and the key nobody can open the files again, and neither can we."), protection: qsTr("It is for changes to the system itself. You never need it to add or remove apps, or to update."),
         ready: (device.ownHome ? (pads.buttons.ok ? qsTr("Try these buttons now, or press %1 to start.").arg(pads.buttons.ok) : qsTr("Try these buttons now, or press OK to start.")) + "\n\n" : "") + qsTr("You can change all of this later in the settings.") })[page]
 
     function linesNow() {
@@ -154,6 +162,12 @@ Window {
         if (page === "lock") return [
             { label: qsTr("Ask for a PIN"), sign: "lock", about: qsTr("Each time the phone is woken up."), run: () => window.askPin("") },
             { label: qsTr("Don't ask"), about: qsTr("Whoever picks up the phone can then use it."), run: () => window.protect("open", "") }]
+        if (page === "files") return [
+            { label: qsTr("Choose a start code"), sign: "lock", about: qsTr("Until you have typed it after a restart, the phone cannot ring or sound an alarm."), run: () => window.askPin("") },
+            { label: qsTr("Don't use one"), about: qsTr("Nothing more to remember. Whoever steals the phone can get at your files."), run: () => window.protect("open", "") }]
+        if (page === "recovery") return [
+            { kind: "says", sign: "lock", label: window.inGroups(recovery) },
+            { label: qsTr("I have written it down"), sign: "check", run: () => window.go(1) }]
         if (page === "protection") return [
             { label: qsTr("Ask for a PIN"), sign: "lock", about: qsTr("Before a person or an app changes the system or erases everything."), run: () => window.askPin("") },
             // Highlighted on a TV, where nobody expects to be asked for a PIN.
@@ -223,11 +237,14 @@ Window {
     function pose(what) { question = what; turn() }
     /// A computer has a keyboard, so its lock screen takes more than digits.
     readonly property bool letters: page === "lock" && setup.edition === "desk"
+    /// As it is typed in again, from paper. The first sign keeps the order in a language that is read from the right.
+    function inGroups(key) { return "\u200e" + key.replace(/(.{5})(?=.)/g, "$1 ") }
     /// Twice, as nobody sees what they type.
     function askPin(first) {
         trouble = ""
         keyboard.from = lines
-        keyboard.ask({ title: letters ? first ? qsTr("The same password once more") : qsTr("The new password, 4 characters or more") : first ? qsTr("The same PIN once more") : qsTr("The new PIN, 4 digits or more"), secret: true, pad: !letters, leads: letters, least: 4, finish: qsTr("Done"), done: pin => {
+        const files = page === "files"
+        keyboard.ask({ title: files ? first ? qsTr("The same start code once more") : qsTr("The new start code, 10 digits or more") : letters ? first ? qsTr("The same password once more") : qsTr("The new password, 4 characters or more") : first ? qsTr("The same PIN once more") : qsTr("The new PIN, 4 digits or more"), secret: true, pad: !letters, leads: letters, least: files ? 10 : 4, finish: qsTr("Done"), done: pin => {
             if (!first) window.askPin(pin)
             else if (first !== pin) { window.trouble = qsTr("Those were not the same. Try again."); turned.restart() }
             else protect("ask", pin)
@@ -271,7 +288,9 @@ Window {
             window.connection = now
         }
     }
-    Connections { target: setup; function onIsProtected() { window.answering = false; window.go(1) } function onCouldNotProtect(why) { window.answering = false; turned.restart(); onCouldNot(why === "A password needs 4 to 64 characters that can be typed." ? qsTr("A password needs 4 to 64 characters that can be typed.") : why) } function onCouldNot(why) { window.trouble = qsTr("This could not be saved: %1").arg(why) } }
+    Connections { target: setup; function onRecoveryKey(key) { window.recovery = key }
+        function onIsProtected() { window.answering = false; window.go(1) } function onCouldNotProtect(why) { window.answering = false; turned.restart(); onCouldNot(why === "A password needs 4 to 64 characters that can be typed." ? qsTr("A password needs 4 to 64 characters that can be typed.")
+            : why === "That code is too easy to guess." ? qsTr("That code is too easy to guess.") : why) } function onCouldNot(why) { window.trouble = qsTr("This could not be saved: %1").arg(why) } }
     Connections {
         target: bluetooth
         function onAsks(kind, name, code) {

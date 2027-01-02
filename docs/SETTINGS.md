@@ -12,6 +12,7 @@ restart leave it alone. Erasing everything erases it too.
 | Name | `hostname` there | `hostnamectl set-hostname`, or `org.freedesktop.hostname1` |
 | Networks and their passwords | `/var/lib/NetworkManager/system-connections` | `nmcli`, or `org.freedesktop.NetworkManager` |
 | Password of the lock screen, on the desk edition | `/var/lib/crumpet-os/lock-screen`, for root only | Plasma's settings, or `crumpet-os-protect lock-screen` |
+| Start code, on a phone | Beside the key of the [encrypted files](ENCRYPTION.md#with-a-start-code-on-a-phone) | The first setup, the settings of Crumpet's phone interface, or `crumpet-os-start-code` |
 | Printers, on the desk edition | `/var/lib/crumpet-os/settings/cups`, seen as `/etc/cups` | Plasma's settings, or `lpadmin` |
 
 Whoever is at the device may change these without a password
@@ -94,4 +95,6 @@ that it was heard. OK goes on at any time.
 - It asks whether [changes to the system need a PIN](UPDATES.md#asking-for-a-pin), and whether the
   lock screen wants one on a phone, or a password on a desk, only when nothing was chosen before. On a TV "Don't ask" is highlighted,
   as nobody expects to be asked for a PIN there. Elsewhere it is "Ask for a PIN".
+- On a phone whose lock screen asks for a PIN, the next page offers a [start code](ENCRYPTION.md#with-a-start-code-on-a-phone)
+  for the files. "Choose a start code" is highlighted. If one is chosen, its recovery key is shown until someone says that it is written down.
 - The translations were written by Claude, and nobody who speaks these languages has read them yet.

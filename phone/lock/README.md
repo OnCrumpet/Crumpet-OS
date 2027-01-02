@@ -32,6 +32,11 @@ as it starts. It comes back, but after four such stops only an error text is lef
 For a password with letters in it, `letters=true` under `[Greeter][LnF][General]` in that file
 opens the field for letters at once, and lets one change between it and the digits.
 
+## Emergency calls
+
+`Emergency.qml` is the button under the keys. It starts the page in [`../emergency`](../emergency/README.md), which
+lies over the lock screen. Plasma Mobile's lock screen loads the same file: `../session/emergency-in-plasma` puts it there.
+
 ## Its words
 
 `words/` has a file for each language. QML may not read files from the disk, so the build makes one
@@ -43,5 +48,5 @@ A new text is written `Say.it("...")`.
 
 - Tried in a container only, with software graphics: on no phone, and not with Arch's packages.
 - Fingerprints: the locker can take them, but it only starts to look once someone swipes or taps.
-- Emergency calls, and notifications.
+- Notifications.
 - Only the page with the clock was looked at in other languages, not the one with the PIN.

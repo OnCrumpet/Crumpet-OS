@@ -28,8 +28,9 @@ target_link_libraries(crumpet-repair-screen PRIVATE PkgConfig::TEXT PkgConfig::D
 enable_testing()
 add_test(NAME pages COMMAND Python3::Interpreter "${CMAKE_CURRENT_SOURCE_DIR}/tests/pages.py"
     $<TARGET_FILE:crumpet-repair-screen> "${CMAKE_CURRENT_SOURCE_DIR}" "${FONTS}")
+add_test(NAME emergency COMMAND Python3::Interpreter "${CMAKE_CURRENT_SOURCE_DIR}/tests/emergency.py" "${CMAKE_CURRENT_SOURCE_DIR}")
 
 install(TARGETS crumpet-repair-screen RUNTIME DESTINATION lib/crumpet-os)
 install(DIRECTORY words DESTINATION ${CMAKE_INSTALL_DATADIR}/crumpet-repair)
 install(DIRECTORY "${FONTS}" DESTINATION ${CMAKE_INSTALL_DATADIR}/crumpet-repair FILES_MATCHING PATTERN "*.[ot]tf")
-install(PROGRAMS repair DESTINATION lib/crumpet-os)
+install(PROGRAMS repair ask-start-code DESTINATION lib/crumpet-os)

@@ -15,7 +15,7 @@ static Key keyFrom(QString word)
     static const QRegularExpression width(u"^(.+)\\*(\\d+(?:\\.\\d+)?)$"_s);
     static const QHash<QString, Key::Kind> kinds = {
         {u"shift"_s, Key::Shift}, {u"delete"_s, Key::Delete}, {u"enter"_s, Key::Enter}, {u"space"_s, Key::Space},
-        {u"globe"_s, Key::Globe}, {u"hide"_s, Key::Hide}, {u"gap"_s, Key::Gap}};
+        {u"globe"_s, Key::Globe}, {u"hide"_s, Key::Hide}, {u"emoji"_s, Key::Emoji}, {u"gap"_s, Key::Gap}};
     Key key;
     if (const auto found = width.match(word); found.hasMatch()) {
         key.wide = qBound(0.25, found.captured(2).toDouble(), 20.0);
@@ -92,13 +92,16 @@ QString pageFor(Field field)
     }
 }
 
-Rows rowsFor(const Layout &layout, const Layout &shared, const QString &page, Field field, bool languages)
+Rows rowsFor(const Layout &layout, const Layout &shared, const QString &page, Field field, bool languages, bool emoji)
 {
     Rows rows = layout.pages.contains(page) ? layout.pages[page] : shared.pages[page];
     for (auto &row : rows) {
         double spare = 0;
+        const auto without = [&](Key::Kind kind) { row.removeIf([&](const Key &key) { if (key.kind == kind) spare += key.wide; return key.kind == kind; }); };
         if (!languages)
-            row.removeIf([&](const Key &key) { if (key.kind == Key::Globe) spare += key.wide; return key.kind == Key::Globe; });
+            without(Key::Globe);
+        if (!emoji)
+            without(Key::Emoji);
         const bool last = &row == &rows.back();
         for (Key &key : row) {
             if (key.kind == Key::Space) {

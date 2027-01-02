@@ -1,0 +1,19 @@
+{
+ "Emergency call": "आपातकालीन कॉल",
+ "Close": "बंद करें",
+ "%1 is not an emergency number here.": "%1 यहाँ आपातकालीन नंबर नहीं है।",
+ "Only emergency numbers can be called here.": "यहाँ से केवल आपातकालीन नंबरों पर कॉल की जा सकती है।",
+ "Calling": "कॉल की जा रही है",
+ "It rings": "घंटी बज रही है",
+ "Connected": "जुड़ गया",
+ "The call has ended": "कॉल समाप्त हुई",
+ "The modem did not confirm that the call has ended. Turn the phone off to be sure.": "मॉडेम ने पुष्टि नहीं की कि कॉल समाप्त हो गई है। पक्का करने के लिए फ़ोन बंद करें।",
+ "The call did not go through. Try again, or use another phone.": "कॉल नहीं लग पाई। फिर से कोशिश करें या दूसरा फ़ोन इस्तेमाल करें।",
+ "%1 could not be called now, so this is %2.": "अभी %1 पर कॉल नहीं हो सकी, इसलिए यह %2 है।",
+ "Delete": "मिटाएँ",
+ "Loudspeaker": "स्पीकर",
+ "Keys": "कीपैड",
+ "End the call": "कॉल काटें",
+ "Call again": "फिर से कॉल करें",
+ "Call": "कॉल करें"
+}

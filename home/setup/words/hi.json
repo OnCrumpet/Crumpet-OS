@@ -154,5 +154,18 @@
  "Whoever sits down at the computer can then use it.": "तब कंप्यूटर पर बैठने वाला कोई भी व्यक्ति उसे इस्तेमाल कर सकता है।",
  "The same password once more": "वही पासवर्ड एक बार और",
  "The new password, 4 characters or more": "नया पासवर्ड, 4 या ज़्यादा अक्षर",
- "A password needs 4 to 64 characters that can be typed.": "पासवर्ड में 4 से 64 ऐसे अक्षर होने चाहिए जिन्हें टाइप किया जा सके।"
+ "A password needs 4 to 64 characters that can be typed.": "पासवर्ड में 4 से 64 ऐसे अक्षर होने चाहिए जिन्हें टाइप किया जा सके।",
+ "Protect your files with a start code?": "अपनी फ़ाइलों को स्टार्ट कोड से सुरक्षित करें?",
+ "Write this down now": "इसे अभी लिख लें",
+ "One moment. Your files are being locked, which can take a minute.": "एक पल। आपकी फ़ाइलें लॉक हो रही हैं, इसमें एक मिनट लग सकता है।",
+ "A thief with a computer could read the files on a stolen phone, whatever the PIN is. A start code of 10 digits or more keeps them out. You type it only after the phone was restarted.": "कंप्यूटर वाला चोर चोरी हुए फ़ोन की फ़ाइलें पढ़ सकता है, PIN चाहे जो हो। 10 या ज़्यादा अंकों का स्टार्ट कोड उसे रोकता है। इसे केवल फ़ोन रीस्टार्ट होने के बाद डालना होता है।",
+ "This recovery key opens your files if you forget the start code. It is shown only now. Keep it on paper, and not with the phone. Without the code and the key nobody can open the files again, and neither can we.": "स्टार्ट कोड भूल जाने पर यह रिकवरी की आपकी फ़ाइलें खोलती है। यह केवल अभी दिखाई जाती है। इसे काग़ज़ पर रखें, फ़ोन के साथ नहीं। कोड और की दोनों के बिना कोई भी फ़ाइलें दोबारा नहीं खोल सकता, हम भी नहीं।",
+ "Choose a start code": "स्टार्ट कोड चुनें",
+ "Until you have typed it after a restart, the phone cannot ring or sound an alarm.": "रीस्टार्ट के बाद जब तक आप इसे नहीं डालते, फ़ोन न बज सकता है, न अलार्म दे सकता है।",
+ "Don't use one": "इस्तेमाल न करें",
+ "Nothing more to remember. Whoever steals the phone can get at your files.": "और कुछ याद नहीं रखना है। जो फ़ोन चुराएगा, वह आपकी फ़ाइलों तक पहुँच सकता है।",
+ "I have written it down": "मैंने इसे लिख लिया है",
+ "The same start code once more": "वही स्टार्ट कोड एक बार फिर",
+ "The new start code, 10 digits or more": "नया स्टार्ट कोड, 10 या ज़्यादा अंक",
+ "That code is too easy to guess.": "इस कोड का अंदाज़ा लगाना बहुत आसान है।"
 }

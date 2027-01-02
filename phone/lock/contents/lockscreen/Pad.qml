@@ -15,6 +15,7 @@ Item {
 
     // As large as there is room for, and never too small for a thumb.
     readonly property real keySize: Math.max(64 * Look.u, Math.min(76 * Look.u, (height - (wide ? 60 : 330) * Look.u) / 4))
+    readonly property bool canChange: Boolean(config && config.letters)
     readonly property real gap: wide ? 8 * Look.u : 14 * Look.u
     readonly property real side: wide && !letters ? width / 2 : width     // lying down, the words are beside the keys
 
@@ -41,8 +42,8 @@ Item {
         id: words
         width: pad.side - 40 * Look.u
         x: (pad.side - width) / 2
-        // With letters, above where the keyboard comes.
-        y: pad.wide ? pad.height * (pad.letters ? 0.08 : 0.24) : pad.letters ? pad.height * 0.16 : keys.y - height - 34 * Look.u
+        // With letters, above where the keyboard comes, and below the button for emergencies.
+        y: pad.wide ? (pad.letters ? 66 * Look.u : pad.height * 0.24) : pad.letters ? pad.height * 0.16 : keys.y - height - 34 * Look.u
         spacing: 22 * Look.u
         Words {
             width: parent.width
@@ -148,7 +149,7 @@ Item {
         spacing: pad.gap
         columnSpacing: 22 * Look.u
         x: (pad.wide ? pad.width * 0.75 : pad.width / 2) - width / 2
-        y: pad.wide ? (pad.height - height) / 2 : pad.height - height - 88 * Look.u
+        y: pad.wide ? (pad.height - height) / 2 : pad.height - height - (pad.canChange ? 136 : 88) * Look.u
         Repeater {
             model: ["1", "2", "3", "4", "5", "6", "7", "8", "9", "delete", "0", "ok"]
             Key {
@@ -168,7 +169,7 @@ Item {
     }
     Key {
         // The PIN of Crumpet OS has digits only. Who has set letters=true has a password.
-        visible: !pad.letters && Boolean(config && config.letters)
+        visible: !pad.letters && pad.canChange
         width: 150 * Look.u; height: 48 * Look.u
         x: (pad.wide ? pad.side / 2 : pad.width / 2) - width / 2
         y: pad.wide ? pad.height * 0.66 : keys.y + keys.height + 14 * Look.u
@@ -176,5 +177,12 @@ Item {
         enabled: pad.ready
         label: Say.it("Use letters")
         onPressed: pad.change()
+    }
+    // For whoever needs help and does not know the PIN. Below the keys, or above where the keyboard comes.
+    Loader {
+        source: "Emergency.qml"
+        x: (pad.wide && !pad.letters ? pad.side / 2 : pad.width / 2) - width / 2
+        y: pad.letters ? Math.max(10 * Look.u, words.y - height - 16 * Look.u) : pad.height - height - (pad.wide ? 20 : 24) * Look.u
+        enabled: pad.shown
     }
 }

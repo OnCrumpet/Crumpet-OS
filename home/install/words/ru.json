@@ -126,5 +126,8 @@
  "Will be deleted, with all files there": "Будет удалено вместе со всеми файлами",
  "May no longer start: %1": "Может больше не запуститься: %1",
  "Its files stay, but you are deleting what starts it.": "Файлы останутся, но вы удаляете то, что запускает систему.",
- "Crumpet OS, or a part of it such as its files, is already on this disk, and two would get in each other's way.": "Crumpet OS или его часть, например файлы, уже есть на этом диске, а две системы мешали бы друг другу."
+ "Crumpet OS, or a part of it such as its files, is already on this disk, and two would get in each other's way.": "Crumpet OS или его часть, например файлы, уже есть на этом диске, а две системы мешали бы друг другу.",
+ "In Crumpet OS, hold Home and choose to restart into it. Or without Crumpet OS:": "В Crumpet OS удерживайте кнопку «Домой» и выберите перезагрузку в неё. Или без Crumpet OS:",
+ "In Crumpet OS, open “%1” among the apps. Or without Crumpet OS:": "В Crumpet OS откройте «%1» среди приложений. Или без Crumpet OS:",
+ "Restart into another system": "Перезагрузить и запустить другую систему"
 }
