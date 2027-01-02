@@ -1,0 +1,74 @@
+// What apps say is kept, and waits while a film plays.
+import QtQuick
+import QtTest
+import "../../ui"
+
+Item {
+    id: top
+    width: 1920; height: 1080
+    Inbox { id: inbox }
+    readonly property var plain: ({ id: 1, title: "Backup", text: "Plug in the drive", icon: "", urgent: false, rings: false, brief: false })
+    function one(id, more) { return Object.assign({}, plain, { id: id }, more || {}) }
+
+    TestCase {
+        name: "Inbox"
+        function init() { inbox.clear(); inbox.when = "film"; inbox.film = false }
+        function test_shownAndKept() {
+            verify(inbox.take(one(1)))
+            compare(inbox.unseen, 1)
+            compare(inbox.missed.length, 0) // It was on the screen, and is not said again.
+            inbox.see()
+            compare(inbox.unseen, 0)
+            compare(inbox.list.length, 1)
+        }
+        function test_notDuringAFilm() {
+            inbox.film = true
+            verify(!inbox.take(one(1)))
+            compare(inbox.missed.length, 1)
+            // What cannot wait.
+            verify(inbox.take(one(2, { urgent: true })))
+            verify(inbox.take(one(3, { rings: true })))
+            compare(inbox.missed.length, 1)
+            inbox.tell()
+            compare(inbox.missed.length, 0)
+            compare(inbox.unseen, 3)
+        }
+        function test_asSomebodyWantsIt() {
+            inbox.film = true
+            inbox.when = "always"
+            verify(inbox.take(one(1)))
+            inbox.film = false
+            inbox.when = "never"
+            verify(!inbox.take(one(2)))
+            compare(inbox.missed.length, 0) // Nor is it said later.
+            compare(inbox.unseen, 2)
+            verify(inbox.take(one(3, { urgent: true })))
+        }
+        function test_whatIsOver() {
+            inbox.take(one(1)); inbox.take(one(2))
+            inbox.withdraw(1)
+            compare(inbox.list.map(it => it.id), [2])
+            // Nobody has to read that later.
+            inbox.take(one(3, { brief: true }))
+            compare(inbox.list.length, 1)
+        }
+        function test_howFarItIs() {
+            inbox.take(one(1, { title: "Copying", text: "10%" }))
+            inbox.take(one(2))
+            inbox.see()
+            inbox.take(one(1, { title: "Copying", text: "20%" }))
+            compare(inbox.list.map(it => it.id), [2, 1])
+            compare(inbox.list[1].text, "20%")
+            compare(inbox.unseen, 0)
+            // That is news.
+            inbox.take(one(1, { title: "Copied", text: "" }))
+            compare(inbox.list.map(it => it.id), [1, 2])
+            compare(inbox.unseen, 1)
+        }
+        function test_thereIsAnEnd() {
+            for (let i = 1; i < 80; ++i) inbox.take(one(i))
+            compare(inbox.list.length, 50)
+            compare(inbox.list[0].id, 79)
+        }
+    }
+}

@@ -107,6 +107,7 @@ Window {
         id: home
         anchors.fill: parent
         focus: true
+        messages: mail.unseen
         // Not only out of sight: while it is a child's, no key gets here either.
         enabled: window.stage === "grown"
         // At once, or for a moment the settings would stand on top of it.
@@ -175,6 +176,8 @@ Window {
         visible: shown && window.stage === "grown"
         opacity: starting.shown ? 0 : 1
         typing: keyboard.visible
+        inbox: mail
+        onWantsApp: id => window.goToApp(id)
         onTell: (title, text) => notes.say({ icon: "dialog-warning", title: title, text: text })
         // To the app from which one came here, if it is still open.
         onBack: { const from = window.cameFrom; window.showHome(); if (windows.open.some(app => app.window === from)) windows.goTo(from) }
@@ -318,13 +321,13 @@ Window {
     Connections { target: tv; function onTurnedOff() { window.tvOff = true } }
     Connections {
         target: listen
-        function onCame() { notes.say({ icon: "dialog-information", title: qsTr("The TV can listen now"), text: qsTr("Choose “Find something” and say it.") }) }
+        function onCame() { notes.say({ calm: mail.film, icon: "dialog-information", title: qsTr("The TV can listen now"), text: qsTr("Choose “Find something” and say it.") }) }
         function onFailed(why) {
             const says = { full: [qsTr("The download did not work"), qsTr("There is not enough room on this device.")],
                            lost: [qsTr("The download did not work"), qsTr("Try again in Settings, under Privacy.")],
                            weak: [qsTr("This TV was too slow to understand speech"), qsTr("Choose “Find something” to try it again.")],
                            unable: [qsTr("This TV cannot understand speech"), qsTr("What it needs for that does not run here. You can still type.")] }[why]
-            if (says) notes.say({ icon: "dialog-information", title: says[0], text: says[1] })
+            if (says) notes.say({ calm: mail.film, icon: "dialog-information", title: says[0], text: says[1] })
         }
     }
     Connections { target: keys; function onTouched() { window.tvOff = false } }
@@ -334,6 +337,8 @@ Window {
         screen: window.screen
         keysElsewhere: pinPage.open || ringing.open || magnified.moving
         onLookAround: magnified.begin()
+        messages: mail.list.length
+        onWantsMessages: window.settingsFrom(windows.front, "messages")
         onEndsAt: minutes => {
             const when = new Date(Date.now() + minutes * 60000)
             notes.say({ topic: "bedtime", icon: "clock", title: minutes ? qsTr("The TV turns off at %1").arg(bells.written(when.getHours() * 60 + when.getMinutes())) : qsTr("The sleep timer is off") })
@@ -501,7 +506,31 @@ Window {
             notes.say({ topic: "plugged", icon: "input-gaming", title: qsTr("A controller is connected"), text: [name, leads].filter(one => one).join("\n") })
         }
     }
-    Notes { id: notes; screen: window.screen; seen: magnified.visible ? magnified.seen : null; menuOpen: menu.open; calm: windows.atHome && !window.wayCovered && !window.shut && !window.tvOff && !keys.resting && !starting.shown && !sheet.shown && !keyboard.visible && !listening.visible; onNoteChanged: if (note && !note.again) reader.tell([note.title, note.text], note.id) }
+    // What apps say, to read later. Over a film it waits until nobody is disturbed any more. Listen is in front for its
+    // music, and nobody looks at that all the time.
+    Inbox {
+        id: mail
+        when: device.messages
+        film: window.filmPlays || (filmEnds.running && !windows.atHome)
+        // Nobody needs to be led to what is on the screen already.
+        onUnseenChanged: if (!unseen) notes.drop("missed")
+    }
+    readonly property string frontApp: { const its = windows.open.find(one => one.window === windows.front); return its ? its.id : "" }
+    readonly property bool filmPlays: !windows.atHome && playing.inFront && frontApp !== home.radio
+    // Some stop for a moment to load, or between two parts.
+    Timer { id: filmEnds; interval: 10000 }
+    onFilmPlaysChanged: if (!filmPlays) filmEnds.restart()
+    Timer {
+        interval: 1500
+        running: notes.calm && window.stage === "grown" && mail.missed.length > 0 && !settings.shown
+        onTriggered: {
+            const all = mail.missed
+            if (all.length === 1) notes.say({ topic: "missed", icon: all[0].icon, title: all[0].title, text: all[0].text })
+            else notes.say({ topic: "missed", icon: "dialog-information", title: qsTr("New messages: %1").arg(all.length), text: qsTr("The bell at the top leads to them.") })
+            mail.tell()
+        }
+    }
+    Notes { id: notes; inbox: mail; screen: window.screen; seen: magnified.visible ? magnified.seen : null; menuOpen: menu.open; calm: windows.atHome && !window.wayCovered && !window.shut && !window.tvOff && !keys.resting && !starting.shown && !sheet.shown && !keyboard.visible && !listening.visible; onNoteChanged: if (note && !note.again) reader.tell([note.title, note.text], note.id) }
 
     property string cameFrom: ""       // the window that asked for a page of the settings
     function goToApp(id) {

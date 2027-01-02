@@ -23,6 +23,7 @@ Window {
     /// The part of the screen that the magnifier shows, or null. What is said has to be in it, and no larger than that.
     property var seen: null
     property bool menuOpen: false      // it shows the volume itself
+    property Inbox inbox: null         // keeps what apps say
 
     property var queue: Queue.none
     property var note: null
@@ -37,13 +38,14 @@ Window {
     Timer { id: reading; interval: notes.note ? Queue.time(notes.note) : 0; onTriggered: { if (notes.note.id) notices.gone(notes.note.id, false); notes.take(Queue.next(notes.queue, Date.now())) } }
     Connections {
         target: notices
-        function onShown(id, icon, title, text, urgent) {
-            const what = { id: id, icon: icon, title: title, text: text, urgent: urgent }
+        function onShown(id, icon, title, text, urgent, answers, entry, rings, app, brief) {
+            const what = { id: id, icon: icon, title: title, text: text, urgent: urgent, entry: entry, rings: rings, app: app, brief: brief }
+            if (notes.inbox && !notes.inbox.take(what) && !(notes.note && notes.note.id === id)) { notices.gone(id, false); return }
             // An app that says how far it is replaces what it said before.
             if (notes.note && notes.note.id === id) notes.take({ note: what, waiting: notes.queue.waiting, since: Date.now(), kept: notes.queue.kept })
             else notes.say(what)
         }
-        function onWithdrawn(id) { notes.take(Queue.drop(notes.queue, one => one.id === id, Date.now())) }
+        function onWithdrawn(id) { if (notes.inbox) notes.inbox.withdraw(id); notes.take(Queue.drop(notes.queue, one => one.id === id, Date.now())) }
     }
     Connections { target: sound; function onTurned() { if (notes.menuOpen) return; if (!volume.shown) volume.unseen = true; volume.shown = true; fades.restart() } }
     // From when it can be seen: over a film a slow device takes its time to draw it.

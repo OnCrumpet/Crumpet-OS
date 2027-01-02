@@ -290,5 +290,10 @@
  "Can it turn itself off when I fall asleep?": "眠ってしまったとき、自動で切れるようにできますか？",
  "Hold Home for the quick menu and choose {Sleep timer}.": "ホームボタンを長押ししてクイックメニューを開き、{Sleep timer}を選びます。",
  "Choose the minutes. In the last one you are asked whether it should stay on.": "時間を選びます。最後の 1 分に、つけたままにするか確認が出ます。",
- "What plays is paused then. Whether the TV turns off along with it is set under {TV and its remote}. An alarm does not ring while this device is off or asleep.": "そのとき再生中のものは一時停止します。テレビも一緒に切れるかどうかは、{TV and its remote}で設定します。このデバイスの電源が切れている間やスリープ中は、アラームは鳴りません。"
+ "What plays is paused then. Whether the TV turns off along with it is set under {TV and its remote}. An alarm does not ring while this device is off or asleep.": "そのとき再生中のものは一時停止します。テレビも一緒に切れるかどうかは、{TV and its remote}で設定します。このデバイスの電源が切れている間やスリープ中は、アラームは鳴りません。",
+ "A message went away too fast": "メッセージがすぐに消えてしまいました",
+ "What apps have to say is shown for a moment and then kept until this device is turned off or restarted.": "アプリからのお知らせは少しの間表示され、その後はこの機器の電源を切るか再起動するまで残ります。",
+ "Press the bell at the top of the home screen. It is there while something is new.": "ホーム画面の上にあるベルを押してください。新しいものがある間だけ表示されます。",
+ "Or open {Messages} in the settings. OK on a message leads to its app or takes it away.": "または設定で{Messages}を開きます。メッセージの上でOKを押すと、そのアプリを開いたりメッセージを消したりできます。",
+ "During a film messages wait until you are back on the home screen. {When something comes} changes that.": "映画の再生中は、ホーム画面に戻るまでメッセージは待ちます。{When something comes}で変更できます。"
 }

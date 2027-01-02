@@ -11,7 +11,7 @@ Item {
     QtObject { id: night; property bool able: true; property bool on: false }
     QtObject { id: magnifier; property bool able: true; property bool offered: false; property int level: 0 }
     QtObject { id: music; property bool able: true; property bool on: true; property int volume: 50 }
-    QtObject { id: device; property real size: 1; property bool contrast: false; property bool calm: true; property var modes: []; property string behind; function clearBehind() { behind = "" } property bool clicks: true; property string update; property var added: []; property string version; property string heldBack; property string automatic; property string previous; property bool erasing: false; property bool trial: false; property string updateSays; property string looked; property string updateVersion; property int updateDone; function readPicture() {} function readSystem() {} function regions() { return [] } }
+    QtObject { id: device; property string messages: "film"; property real size: 1; property bool contrast: false; property bool calm: true; property var modes: []; property string behind; function clearBehind() { behind = "" } property bool clicks: true; property string update; property var added: []; property string version; property string heldBack; property string automatic; property string previous; property bool erasing: false; property bool trial: false; property string updateSays; property string looked; property string updateVersion; property int updateDone; function readPicture() {} function readSystem() {} function regions() { return [] } }
     QtObject { id: network; property string kind: "cable"; property string name; property string address; property bool hasWifi: false; property bool wifiOn: false; function look() {} signal couldNotJoin(string name, string why, bool wrongPassword) }
     QtObject { id: bluetooth; property bool able: false; property var devices: []; function look(on) {} signal asks(string kind, string name, string code); signal couldNotConnect(string name, string why) }
     QtObject { id: family; property bool works: false; property bool canPin: false; property var children: [] }
@@ -22,8 +22,11 @@ Item {
     QtObject { id: casting; property bool able: true; property bool on: false; property bool keeps: true; function choose(yes) { if (keeps) on = yes; return keeps } }
     QtObject { id: windows; property bool atHome: true }
     QtObject { id: tv; property bool able: false; function ask() {} }
-    SettingsPage { id: page; anchors.fill: parent }
-    QtObject { id: apps; property var ids: []; property string started; function has(id) { return ids.includes(id) } function start(id) { started = id } }
+    Inbox { id: mail }
+    QtObject { id: bells; function written(minutes) { return String(minutes) } }
+    SettingsPage { id: page; anchors.fill: parent; inbox: mail }
+    SignalSpy { id: wantsApp; target: page; signalName: "wantsApp" }
+    QtObject { id: apps; property var ids: []; property string started; function about(id) { return { name: id } } function has(id) { return ids.includes(id) } function start(id) { started = id } }
     SignalSpy { id: asks; target: page; signalName: "ask" }
     SignalSpy { id: wants; target: page; signalName: "wantsPin" }
     SignalSpy { id: changes; target: page; signalName: "changesPin" }
@@ -61,6 +64,35 @@ Item {
             magnifier.able = false
             compare(glass(), undefined)
             magnifier.able = true
+        }
+        function test_messages() {
+            const said = { title: "Not backed up", text: "Plug in the drive", icon: "", entry: "backup" }
+            mail.take(Object.assign({ id: 1 }, said))
+            mail.take(Object.assign({ id: 2 }, said, { title: "From a website", entry: "" }))
+            compare(mail.unseen, 2)
+            page.show("messages")
+            compare(mail.unseen, 0)
+            // Also what comes while they are on the screen.
+            mail.take(Object.assign({ id: 3 }, said, { title: "Another" }))
+            tryCompare(mail, "unseen", 0)
+            apps.ids = ["backup"]
+            asks.clear()
+            page.lines.find(line => line.label === "Not backed up").run()
+            let choices = asks.signalArguments[0][0].choices
+            choices[0].run()
+            compare(wantsApp.signalArguments[0][0], "backup")
+            choices[1].run()
+            compare(mail.list.map(one => one.id), [3, 2])
+            // Nobody knows what to open for this one.
+            page.lines.find(line => line.label === "From a website").run()
+            compare(asks.signalArguments[1][0].choices.length, 2)
+            page.lines.find(line => line.label === "Take all away").run()
+            compare(mail.list.length, 0)
+            page.lines.find(line => line.label === "When something comes").run()
+            asks.signalArguments[2][0].choices[2].run()
+            compare(device.messages, "never")
+            page.show("sound")
+            apps.ids = []
         }
         function test_aPictureBehindTheHomeScreen() {
             const line = () => page.homeLines().find(one => one.label === "Picture behind the home screen")
