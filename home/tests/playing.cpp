@@ -3,6 +3,7 @@
 #include <QDBusAbstractAdaptor>
 #include <QDBusConnection>
 #include <QDBusMessage>
+#include <QSignalSpy>
 #include <QTest>
 
 /// What an app says about itself.
@@ -192,6 +193,28 @@ private Q_SLOTS:
         QTest::qWait(300);
         QCOMPARE(hives.pauses, 0);
         QCOMPARE(film.pauses, 0);
+    }
+    // Messages wait while somebody watches, and not because the radio plays behind an app.
+    void aFilmIsWhatPlaysInFront()
+    {
+        const QString plays = QStringLiteral("Playing");
+        Player film(QStringLiteral("film"));
+        film.status = plays;
+        Playing playing;
+        QTRY_VERIFY(playing.plays());
+        QVERIFY(!playing.property("inFront").toBool());
+        QSignalSpy changes(&playing, &Playing::changed);
+        playing.setFront({QStringLiteral("letters"), {}});
+        QVERIFY(!playing.property("inFront").toBool());
+        playing.setFront({QStringLiteral("film"), {}});
+        QVERIFY(playing.property("inFront").toBool());
+        QCOMPARE(changes.size(), 1);
+        film.become(QStringLiteral("Paused"));
+        QTRY_VERIFY(!playing.property("inFront").toBool());
+        film.become(plays);
+        QTRY_VERIFY(playing.property("inFront").toBool());
+        playing.setFront({});
+        QVERIFY(!playing.property("inFront").toBool());
     }
     // The sound of a browser comes from another program than its window.
     void whoseItIs()

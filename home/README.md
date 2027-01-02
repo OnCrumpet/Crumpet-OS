@@ -53,6 +53,18 @@ large one and closes it. The radio and Cast cannot be small. It is silent at fir
 Only one app plays at a time, but for that small picture: when another begins, the home screen pauses the one before. Both have to tell
 the system, as below.
 
+**Messages.** What apps say is shown for a few seconds. Afterwards a bell with a number stands at the top of the home
+screen. It leads to Settings > Messages, and so does the quick menu. OK on a message opens its app, or takes it away.
+While a film plays nothing is laid over it. What came is said on the next visit to the home screen. Settings > Messages
+can also show them at any time, or never. What an app marks as urgent is always shown.
+
+![Messages](pictures/messages.jpg)
+
+- A film is whatever plays in the app in front and tells the system so (MPRIS). Most players and browsers do. Most games
+  and some apps do not, and messages are shown over those. Music in Listen is no film.
+- Messages are kept in memory only, the last 50, and are gone when the device is turned off or restarted. They can hold
+  private things, and everybody in the room uses the same screen. A child has no bell and no page for them.
+
 **In the evening.** "Sleep timer" in the quick menu turns the device off after 15 to 120 minutes. In the last one it
 asks over whatever plays, with "30 more minutes" first. Then what plays is paused and the device sleeps, or turns off
 where it cannot sleep; the TV goes along if [that is switched on](#the-tvs-own-remote). If something rings meanwhile, it

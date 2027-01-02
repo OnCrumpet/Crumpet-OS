@@ -106,6 +106,12 @@ void Playing::setSmall(const Whose &small)
     settle();
 }
 
+void Playing::setFront(const Whose &front)
+{
+    m_front = front;
+    settle();
+}
+
 bool Playing::playsFor(const Whose &whose) const
 {
     return std::any_of(m_players.cbegin(), m_players.cend(), [&](const Player &one) { return whose.has(one.id, one.unit) && one.says.value(u"PlaybackStatus"_s) == u"Playing"_s; });
@@ -192,12 +198,13 @@ void Playing::settle()
 {
     m_name = best(false);
     const QVariantMap now = about(m_name), small = about(best(true));
-    const bool any = now.value(u"plays"_s).toBool() || small.value(u"plays"_s).toBool();
-    if (now == m_now && small == m_smallNow && any == m_any)
+    const bool any = now.value(u"plays"_s).toBool() || small.value(u"plays"_s).toBool(), inFront = playsFor(m_front);
+    if (now == m_now && small == m_smallNow && any == m_any && inFront == m_inFront)
         return;
     m_now = now;
     m_smallNow = small;
     m_any = any;
+    m_inFront = inFront;
     Q_EMIT changed();
 }
 

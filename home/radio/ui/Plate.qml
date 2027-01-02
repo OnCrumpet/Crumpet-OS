@@ -10,7 +10,7 @@ Item {
     property bool own: false            // with a heart
     property bool on: false             // it plays now
     property real letters: 34 * Look.u
-    readonly property bool album: item.kind === "album"
+    readonly property bool album: ["album", "playlist"].includes(item.kind)
     /// Always the same one for a station.
     readonly property real hue: { let sum = 7; for (const c of String(item.id || item.name || "")) sum = Math.imul(sum ^ c.charCodeAt(0), 16777619); return (Math.imul(sum ^ sum >>> 15, 2246822519) >>> 0) % 360 / 360 }
     scale: chosen ? 1.05 : 1

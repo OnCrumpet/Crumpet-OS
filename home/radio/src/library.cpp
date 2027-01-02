@@ -653,9 +653,32 @@ QList<Library::Piece> Library::pieces(const QString &id) const
     for (const Known &one : std::as_const(some)) {
         const QString cover = coverOf(one);
         for (const Song &song : one.album->songs)
-            all << Piece{idOf(*one.album, one.place->id), nameOf(*one.album), song.title, song.artist.isEmpty() ? one.album->by : song.artist, cover, song.path, one.place->id, song.length};
+            all << pieceOf(one, song, cover);
     }
     return all;
+}
+
+Library::Piece Library::pieceOf(const Known &known, const Song &song, const QString &cover)
+{
+    return {idOf(*known.album, known.place->id), nameOf(*known.album), song.title, song.artist.isEmpty() ? known.album->by : song.artist, cover, song.path, known.place->id, song.length};
+}
+
+QString Library::keyOf(const QString &id)
+{
+    const QString place = id.section(u'\n', 0, 0), path = id.section(u'\n', 1);
+    return place.startsWith("smb://"_L1) ? place + path : path;
+}
+
+QHash<QString, Library::Piece> Library::find(const QSet<QString> &keys) const
+{
+    QHash<QString, Piece> found;
+    if (keys.isEmpty())
+        return found;
+    for (const Known &one : m_all)
+        for (const Song &song : one.album->songs)
+            if (const QString key = keyOf(QString(one.place->id + u'\n' + song.path)); keys.contains(key) && !found.contains(key))
+                found[key] = pieceOf(one, song, coverOf(one));
+    return found;
 }
 
 void Library::reach(const QStringList &places, std::function<void(const QHash<QString, QString> &, const QStringList &, const QString &)> done)

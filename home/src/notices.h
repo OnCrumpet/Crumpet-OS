@@ -23,8 +23,9 @@ Q_SIGNALS:
     Q_SCRIPTABLE void NotificationClosed(uint id, uint reason);
     Q_SCRIPTABLE void ActionInvoked(uint id, const QString &key);
     /// `answers` has a key and then its words, for each. `entry` is the app's, if it said, and
-    /// `rings` is true for a call that waits to be taken.
-    void shown(uint id, const QString &icon, const QString &title, const QString &text, bool urgent, const QStringList &answers, const QString &entry, bool rings);
+    /// `rings` is true for a call that waits to be taken. `app` is its name for people, and `brief` is true for what
+    /// nobody needs to read later.
+    void shown(uint id, const QString &icon, const QString &title, const QString &text, bool urgent, const QStringList &answers, const QString &entry, bool rings, const QString &app, bool brief);
     void withdrawn(uint id);
 
 private:

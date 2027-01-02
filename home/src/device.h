@@ -32,6 +32,8 @@ class Device : public QObject
     Q_PROPERTY(bool clicks READ clicks WRITE setClicks NOTIFY looksChanged)
     /// The name of a colour in ui/Look.qml.
     Q_PROPERTY(QString colour READ colour WRITE setColour NOTIFY looksChanged)
+    /// When what apps say is shown over everything: "film" is not during one, "always" or "never".
+    Q_PROPERTY(QString messages READ messages WRITE setMessages NOTIFY looksChanged)
     /// "x86_64" or "arm64".
     Q_PROPERTY(QString machine READ machine CONSTANT)
     Q_PROPERTY(qreal size READ size WRITE setSize NOTIFY looksChanged)
@@ -95,6 +97,8 @@ public:
     Q_INVOKABLE void clearBehind();
     QString colour() const { return m_settings.value("colour", "orange").toString(); }
     void setColour(const QString &colour);
+    QString messages() const { return m_settings.value("messages", "film").toString(); }
+    void setMessages(const QString &when);
     static QString machine() { return QSysInfo::currentCpuArchitecture(); }
     /// The language or the country is another one now.
     void speakAgain();

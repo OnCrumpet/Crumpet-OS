@@ -728,5 +728,18 @@
  "The sleep timer is off": "O timer para desligar está desativado",
  "This device could not turn itself off": "Este dispositivo não conseguiu se desligar sozinho",
  "Turn the TV off in": "Desligar a TV em",
- "What plays is paused, and you are asked a minute before.": "O que estiver tocando é pausado, e você é avisado um minuto antes."
+ "What plays is paused, and you are asked a minute before.": "O que estiver tocando é pausado, e você é avisado um minuto antes.",
+ "New messages": "Mensagens novas",
+ "Messages": "Mensagens",
+ "New messages: %1": "Mensagens novas: %1",
+ "The bell at the top leads to them.": "O sino no alto leva até elas.",
+ "Show them, but not during a film": "Mostrar, mas não durante um filme",
+ "Always show them": "Mostrar sempre",
+ "Only keep them": "Só guardar",
+ "No messages": "Nenhuma mensagem",
+ "Take all away": "Tirar todas",
+ "What apps have to say": "O que os apps têm a dizer",
+ "When something comes": "Quando chega algo",
+ "All of it is kept here. What is urgent is always shown.": "Tudo fica guardado aqui. O que é urgente aparece sempre.",
+ "It is kept until this device is turned off or restarted, and not written down anywhere.": "Fica até este aparelho ser desligado ou reiniciado, e não é gravado em lugar nenhum."
 }

@@ -290,5 +290,10 @@
  "Can it turn itself off when I fall asleep?": "क्या मेरे सो जाने पर यह ख़ुद बंद हो सकता है?",
  "Hold Home for the quick menu and choose {Sleep timer}.": "क्विक मेन्यू के लिए होम बटन दबाए रखें और {Sleep timer} चुनें।",
  "Choose the minutes. In the last one you are asked whether it should stay on.": "मिनट चुनें। आख़िरी मिनट में पूछा जाता है कि इसे चालू रहना है या नहीं।",
- "What plays is paused then. Whether the TV turns off along with it is set under {TV and its remote}. An alarm does not ring while this device is off or asleep.": "तब जो चल रहा है वह रुक जाता है। टीवी भी साथ में बंद हो या नहीं, यह {TV and its remote} में तय होता है। यह डिवाइस बंद या स्लीप में हो तो अलार्म नहीं बजता।"
+ "What plays is paused then. Whether the TV turns off along with it is set under {TV and its remote}. An alarm does not ring while this device is off or asleep.": "तब जो चल रहा है वह रुक जाता है। टीवी भी साथ में बंद हो या नहीं, यह {TV and its remote} में तय होता है। यह डिवाइस बंद या स्लीप में हो तो अलार्म नहीं बजता।",
+ "A message went away too fast": "एक संदेश बहुत जल्दी चला गया",
+ "What apps have to say is shown for a moment and then kept until this device is turned off or restarted.": "ऐप्स जो बताते हैं वह थोड़ी देर दिखता है और फिर इस उपकरण के बंद या दोबारा शुरू होने तक रखा जाता है।",
+ "Press the bell at the top of the home screen. It is there while something is new.": "होम स्क्रीन पर ऊपर की घंटी दबाएँ। जब तक कुछ नया है, वह वहाँ रहती है।",
+ "Or open {Messages} in the settings. OK on a message leads to its app or takes it away.": "या सेटिंग में {Messages} खोलें। किसी संदेश पर OK दबाने से उसका ऐप खुलता है या संदेश हटता है।",
+ "During a film messages wait until you are back on the home screen. {When something comes} changes that.": "फ़िल्म के दौरान संदेश तब तक रुकते हैं जब तक आप होम स्क्रीन पर वापस न आएँ। {When something comes} से यह बदलता है।"
 }

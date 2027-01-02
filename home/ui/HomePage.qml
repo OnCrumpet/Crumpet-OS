@@ -6,6 +6,7 @@ FocusScope {
     signal options(var app, bool isWindow, string group)
     signal explain(var news)
     property string moving: ""
+    property int messages: 0           // that nobody has read yet
 
     readonly property var groups: [
         { name: "home", title: "", list: [...liked, ...apps.home.filter(app => !liked.some(one => one.id === app.id))] },
@@ -414,6 +415,7 @@ FocusScope {
         id: bar
         y: 48 * Look.u
         width: parent.width
+        messages: page.messages
         onWanted: what => page.wanted(what)
         onActiveFocusChanged: if (activeFocus) page.at = "bar"
     }

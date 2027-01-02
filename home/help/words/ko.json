@@ -290,5 +290,10 @@
  "Can it turn itself off when I fall asleep?": "잠들면 저절로 꺼지게 할 수 있나요?",
  "Hold Home for the quick menu and choose {Sleep timer}.": "홈 버튼을 길게 눌러 빠른 메뉴를 열고 {Sleep timer} 항목을 고르세요.",
  "Choose the minutes. In the last one you are asked whether it should stay on.": "시간을 고르세요. 마지막 1분에 계속 켜 둘지 물어봅니다.",
- "What plays is paused then. Whether the TV turns off along with it is set under {TV and its remote}. An alarm does not ring while this device is off or asleep.": "그때 재생 중인 것은 일시정지됩니다. TV도 함께 꺼질지는 {TV and its remote} 페이지에서 정합니다. 이 기기가 꺼져 있거나 절전 상태일 때는 알람이 울리지 않습니다."
+ "What plays is paused then. Whether the TV turns off along with it is set under {TV and its remote}. An alarm does not ring while this device is off or asleep.": "그때 재생 중인 것은 일시정지됩니다. TV도 함께 꺼질지는 {TV and its remote} 페이지에서 정합니다. 이 기기가 꺼져 있거나 절전 상태일 때는 알람이 울리지 않습니다.",
+ "A message went away too fast": "메시지가 너무 빨리 사라졌습니다",
+ "What apps have to say is shown for a moment and then kept until this device is turned off or restarted.": "앱이 보내는 알림은 잠시 표시된 뒤 이 기기를 끄거나 다시 시작할 때까지 보관됩니다.",
+ "Press the bell at the top of the home screen. It is there while something is new.": "홈 화면 위쪽의 종 모양을 누르세요. 새로운 것이 있는 동안 나타납니다.",
+ "Or open {Messages} in the settings. OK on a message leads to its app or takes it away.": "또는 설정에서 {Messages}을(를) 여세요. 메시지에서 OK를 누르면 해당 앱으로 가거나 메시지를 지울 수 있습니다.",
+ "During a film messages wait until you are back on the home screen. {When something comes} changes that.": "영화를 보는 동안에는 홈 화면으로 돌아올 때까지 메시지가 기다립니다. {When something comes}에서 바꿀 수 있습니다."
 }

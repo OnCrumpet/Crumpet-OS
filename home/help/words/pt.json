@@ -290,5 +290,10 @@
  "Can it turn itself off when I fall asleep?": "Ele pode se desligar sozinho quando eu pegar no sono?",
  "Hold Home for the quick menu and choose {Sleep timer}.": "Segure Home para abrir o menu rápido e escolha {Sleep timer}.",
  "Choose the minutes. In the last one you are asked whether it should stay on.": "Escolha os minutos. No último, aparece a pergunta se ele deve continuar ligado.",
- "What plays is paused then. Whether the TV turns off along with it is set under {TV and its remote}. An alarm does not ring while this device is off or asleep.": "O que estiver tocando é então pausado. Em {TV and its remote} você escolhe se a TV desliga junto. Um alarme não toca enquanto este aparelho está desligado ou em repouso."
+ "What plays is paused then. Whether the TV turns off along with it is set under {TV and its remote}. An alarm does not ring while this device is off or asleep.": "O que estiver tocando é então pausado. Em {TV and its remote} você escolhe se a TV desliga junto. Um alarme não toca enquanto este aparelho está desligado ou em repouso.",
+ "A message went away too fast": "Uma mensagem sumiu rápido demais",
+ "What apps have to say is shown for a moment and then kept until this device is turned off or restarted.": "O que os apps têm a dizer aparece por um momento e depois fica guardado até este aparelho ser desligado ou reiniciado.",
+ "Press the bell at the top of the home screen. It is there while something is new.": "Aperte o sino no alto da tela inicial. Ele fica ali enquanto houver algo novo.",
+ "Or open {Messages} in the settings. OK on a message leads to its app or takes it away.": "Ou abra {Messages} nas configurações. OK em uma mensagem leva ao app dela ou a tira dali.",
+ "During a film messages wait until you are back on the home screen. {When something comes} changes that.": "Durante um filme, as mensagens esperam até você voltar à tela inicial. {When something comes} muda isso."
 }

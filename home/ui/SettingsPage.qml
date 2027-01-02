@@ -11,6 +11,10 @@ FocusScope {
     signal changesPin()
     signal endsPin()
     signal wantsHelp()
+    signal wantsApp(string id)
+    property Inbox inbox: null
+    property bool seen: true           // nothing is in front of the page, and the screen is on
+    onSeenChanged: readMessages()
     signal givesAway                   // the remote, to whoever says so next
     property bool typing: false
     readonly property string spokenTitle: qsTr("Settings")
@@ -33,12 +37,13 @@ FocusScope {
         { name: "place", label: qsTr("Language and country"), sign: "globe" },
         { name: "time", label: qsTr("Date and time"), sign: "clock" },
         { name: "home", label: qsTr("Home screen"), sign: "home" },
+        { name: "messages", label: qsTr("Messages"), sign: "bell" },
         { name: "privacy", label: qsTr("Privacy"), sign: "eye" },
         { name: "system", label: qsTr("Updates and system"), sign: "update" },
         { name: "help", label: qsTr("Help"), sign: "question" }
     ]
     readonly property var lines: inside ? linesInside() : section === "place" ? placeLines() : section === "network" ? networkLines() : section === "bluetooth" ? bluetoothLines() : section === "tv" ? tvLines() : section === "sound" ? soundLines() : section === "picture" ? pictureLines()
-        : section === "time" ? timeLines() : section === "home" ? homeLines() : section === "privacy" ? privacyLines() : section === "children" ? childrenPages.lines() : section === "help" ? helpLines() : systemLines()
+        : section === "time" ? timeLines() : section === "home" ? homeLines() : section === "messages" ? messageLines() : section === "privacy" ? privacyLines() : section === "children" ? childrenPages.lines() : section === "help" ? helpLines() : systemLines()
 
     ChildrenSettings { id: childrenPages; page: page; onMoved: right.toFirst(); onWantsPin: then => page.wantsPin(then) }
 
@@ -70,6 +75,7 @@ FocusScope {
         if (section === "picture") device.readPicture()
         if (section === "system") { device.readSystem(); if (systemPin.can) systemPin.look() }
         if (section === "tv") tv.ask()
+        readMessages()
     }
 
     function strengthSign(strength) { return strength > 66 ? "wifi-3" : strength > 33 ? "wifi-2" : "wifi-1" }
@@ -271,6 +277,26 @@ FocusScope {
                   { label: qsTr("Use Bigscreen"), run: () => device.useBigscreen() }, { label: qsTr("Stay here") }] }) },
             { kind: "head", label: qsTr("Make it yours") },
             { kind: "says", label: qsTr("Every page is a plain file"), about: qsTr("Copy one from /usr/share/crumpet-home/ui to ~/.local/share/crumpet-home/ui and change it. If it does not work, the original is used.") }]
+    }
+    // One that comes while they are on the screen was read too.
+    function readMessages() { if (inbox && visible && seen && section === "messages") inbox.see() }
+    Connections { target: page; function onVisibleChanged() { page.readMessages() } }
+    Connections { target: page.inbox; function onListChanged() { Qt.callLater(page.readMessages) } }
+    readonly property var showing: ({ film: qsTr("Show them, but not during a film"), always: qsTr("Always show them"), never: qsTr("Only keep them") })
+    function messageLines() {
+        const list = inbox ? inbox.list : []
+        /// "14:05", or the day before that.
+        const came = one => { const at = new Date(one.when), today = new Date().toDateString() === at.toDateString(); return (today ? "" : at.toLocaleDateString(Qt.locale(), Locale.ShortFormat) + " ") + bells.written(at.getHours() * 60 + at.getMinutes()) }
+        const open = one => apps.has(one.entry) ? [{ label: qsTr("Open %1").arg(apps.about(one.entry).name || one.app), sign: "open", run: () => wantsApp(one.entry) }] : []
+        return [
+            ...(list.length ? [] : [{ kind: "says", label: qsTr("No messages"), sign: "bell" }]),
+            ...list.map(one => ({ label: one.title, about: one.text, icon: one.icon || "dialog-information", says: came(one),
+                run: () => ask({ title: one.title, text: one.text, icon: one.icon, choices: [...open(one), { label: qsTr("Take it away"), sign: "bin", run: () => inbox.withdraw(one.id) }, { label: qsTr("Leave it as it is"), sign: "close" }] }) })),
+            ...(list.length > 1 ? [{ label: qsTr("Take all away"), sign: "bin", run: () => inbox.clear() }] : []),
+            { kind: "head", label: qsTr("What apps have to say") },
+            { label: qsTr("When something comes"), sign: "film", says: "", about: showing[device.messages] || showing.film,
+              run: () => ask({ title: qsTr("When something comes"), text: qsTr("All of it is kept here. What is urgent is always shown."), choices: Object.keys(showing).map(when => ({ kind: "choice", label: showing[when], value: when === device.messages, run: () => device.messages = when })) }) },
+            { kind: "says", label: qsTr("It is kept until this device is turned off or restarted, and not written down anywhere.") }]
     }
     // docs/PRIVACY.md has more on each, and where it is written in the system.
     function privacyLines() {

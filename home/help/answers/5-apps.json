@@ -192,6 +192,20 @@
     "remote/src/arrivals.cpp": ["u\"/From phones\"_s"],
     "cast/ui/Main.qml": ["It sends photos, films and sound recordings from any phone, without an app. AirPlay does not work with this TV.", "Get FCast Sender, a free program for Windows, Mac and Linux. A Mac needs it too: AirPlay does not work here."]
    }
+  },
+  {
+   "id": "messages", "ask": "A message went away too fast", "open": "messages",
+   "say": "What apps have to say is shown for a moment and then kept until this device is turned off or restarted.",
+   "do": [
+    "Press the bell at the top of the home screen. It is there while something is new.",
+    "Or open {Messages} in the settings. OK on a message leads to its app or takes it away."
+   ],
+   "then": "During a film messages wait until you are back on the home screen. {When something comes} changes that.",
+   "rests": {
+    "home/ui/TopBar.qml": ["what: \"messages\", sign: \"bell\""],
+    "home/ui/SettingsPage.qml": ["qsTr(\"When something comes\")", "qsTr(\"Take it away\")"],
+    "home/ui/inbox.mjs": ["when !== \"never\" && !film"]
+   }
   }
  ]
 }

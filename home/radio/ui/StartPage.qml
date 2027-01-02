@@ -56,7 +56,7 @@ FocusScope {
     }
     function play(from, item) {
         if (item.kind === "show") { openShow(item.id); return }
-        if (item.kind === "album") radio.playAlbum(item.id); else if (item.kind === "episode") radio.playAgain(item.id); else radio.playStation(item.id, from)
+        if (item.kind === "album") radio.playAlbum(item.id); else if (item.kind === "playlist") radio.playPlaylist(item.id); else if (item.kind === "episode") radio.playAgain(item.id); else radio.playStation(item.id, from)
         playing()
     }
     Press {
@@ -88,7 +88,7 @@ FocusScope {
         /// For the voice: what the remote is on.
         readonly property var spoken: {
             const item = page.on || {}, id = page.rows[page.line].id
-            return [id === "now" ? qsTr("Playing now") : "", item.name, id === "doors" ? item.about : id === "now" ? item.said || item.by : names.about(item), id === "lately" && item.kind === "station" && radio.isOwn(item.id) ? qsTr("One of your stations") : ""]
+            return [id === "now" ? qsTr("Playing now") : "", item.name, id === "doors" ? item.about : id === "now" ? item.said || item.by : item.kind === "playlist" ? qsTr("Playlist") : names.about(item), id === "lately" && item.kind === "station" && radio.isOwn(item.id) ? qsTr("One of your stations") : ""]
         }
         readonly property string spokenTitle: page.rows[page.line].title || ""
         width: parent.width
@@ -238,7 +238,7 @@ FocusScope {
                     width: page.cell - page.gap
                     tall: 150 * Look.u
                     item: one.modelData
-                    about: one.modelData.kind !== "station" ? one.modelData.about : names.about(one.modelData)
+                    about: one.modelData.kind === "playlist" ? qsTr("Playlist") : one.modelData.kind !== "station" ? one.modelData.about : names.about(one.modelData)
                     own: line.name === "lately" && one.modelData.kind === "station" && radio.own.some(station => station.id === one.modelData.id)
                     on: one.on
                     chosen: line.here && page.at === one.index && page.activeFocus

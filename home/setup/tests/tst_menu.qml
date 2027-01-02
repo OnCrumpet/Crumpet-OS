@@ -245,6 +245,22 @@ Item {
                 menu.hide()
             }
         }
+        function test_messages() {
+            begin()
+            verify(!labels().includes("Messages"))
+            // One that comes now has its line the next time.
+            menu.messages = 2
+            verify(!labels().includes("Messages"))
+            menu.hide()
+            begin()
+            verify(labels().includes("Messages"))
+            menu.hide()
+            family.who = "c1"; family.child = { id: "c1", left: null, apps: [] }
+            begin()
+            verify(!labels().includes("Messages"))
+            menu.hide()
+            family.child = null; family.who = "grown"; menu.messages = 0
+        }
         // Another app that opens while one was there before adds nothing under somebody's thumb.
         function test_overAnAppNothingChanges() {
             begin()

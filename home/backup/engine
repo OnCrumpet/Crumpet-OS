@@ -1625,7 +1625,7 @@ def remind(known):
     change(note=True, reminded=now)
     title, text = words("Your things have not been backed up for a while"), (words("“%1” could not be reached. Open Backup to see why.") if known["drive"] in known.get("far", {}) else words("Plug in the drive “%1”, and it goes on by itself.")).replace("%1", drive.get("name", ""))
     quiet_run("busctl", "--user", "call", "org.freedesktop.Notifications", "/org/freedesktop/Notifications", "org.freedesktop.Notifications", "Notify",
-                    "susssasa{sv}i", words("Backup"), "0", "io.github.oncrumpet.backup", title, text, "0", "0", "-1")
+                    "susssasa{sv}i", words("Backup"), "0", "io.github.oncrumpet.backup", title, text, "0", "1", "desktop-entry", "s", "io.github.oncrumpet.backup", "-1")
 
 
 # ---- connecting a place on the network -----------------------------------------------------------
